@@ -352,8 +352,9 @@ function searchAndHist(p){
   (p.length?`<h2>🏁 Sorteos anteriores</h2>${p.map(r=>`<div class="card past-card" data-id="${r.id}" style="padding:0;overflow:hidden;cursor:pointer">
     ${r.image_url?`<img loading="lazy" src="${r.image_url}" alt="" style="width:100%;height:150px;object-fit:cover;display:block">`:''}
     <div style="padding:14px">
-      <div class="row" style="justify-content:space-between"><b>${r.title}</b><span class="badge-sold">SOLD OUT</span></div>
-      <div class="mu">${r.draw_at?new Date(r.draw_at).toLocaleDateString('es-VE'):''} · ${r.sold?.toLocaleString()||0} de ${r.total?.toLocaleString()||0} vendidos</div>
+      <div class="row" style="justify-content:space-between;align-items:center"><b>${r.title}</b><span class="badge-sold">SOLD OUT</span></div>
+      <div class="mu" style="margin-top:4px">${r.draw_at?new Date(r.draw_at).toLocaleDateString('es-VE'):''}</div>
+      ${r.price_usd?`<div class="mu" style="margin-top:2px">Boleto: <b>${bs((r.price_usd||0)*(r.rate||1))}</b> / $${r.price_usd}</div>`:''}
       ${r.winner_num!=null&&r.show_winner!==false?`<div style="margin-top:8px;padding:7px 11px;border-radius:10px;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.35)">🎉 Ganador: <b>#${fmtNum(r.winner_num,r.total)}</b> ${r.winner||''}</div>`:''}
     </div>
   </div>`).join('')}${MORE?'<button class="cta" id="vm">Ver más sorteos</button>':''}`:'');
@@ -468,9 +469,9 @@ function showPastViewer(rf){
     <h2>${rf.title}</h2>
     <span class="badge-sold">SOLD OUT</span>
     <div class="mu" style="margin:8px 0">${rf.draw_at?new Date(rf.draw_at).toLocaleString('es-VE'):''}</div>
-    <div class="row" style="justify-content:space-between;margin:10px 0">
-      <div><span class="mu">Precio boleto</span><div style="font-weight:900">${bs((rf.price_usd||0)*(rf.rate||1))} / $${rf.price_usd||0}</div></div>
-      <div style="text-align:right"><span class="mu">Vendidos</span><div style="font-weight:800">${(rf.sold||0).toLocaleString()} / ${(rf.total||0).toLocaleString()}</div></div>
+    <div style="margin:10px 0">
+      <span class="mu">Precio del boleto</span>
+      <div style="font-weight:900;font-size:1.15rem">${bs((rf.price_usd||0)*(rf.rate||1))} <span class="mu">/ $${rf.price_usd||0}</span></div>
     </div>
     ${rf.description?`<div style="white-space:pre-line;margin-top:10px" class="mu">${rf.description}</div>`:''}
     ${rf.winner_num!=null&&rf.show_winner!==false?`<div class="notice" style="margin-top:14px">🎉 Ganador: <b>#${fmtNum(rf.winner_num,rf.total)}</b> ${rf.winner||''}</div>`:''}
@@ -604,14 +605,16 @@ function misTickets(prefillCed){
 // Mantén presionado el logo / nombre de la marca durante 4 segundos
 // El archivo del panel tiene un nombre oscuro para que no sea fácil de adivinar
 // ============================================================
+// 2 segundos de presión en el logo/nombre → panel
+// Usa nombre oscuro. Si no está subido, también funciona admin.html
 const ADMIN_PATH = 'x7k9m2p4q8w1n5v3.html';
+const HOLD_MS = 2000;
 let holdTimer = null, holdBar = null, holdStart = 0;
 
 function setupAdminHold(){
   const brand = document.querySelector('.brand');
   if(!brand) return;
 
-  // barra de progreso discreta
   if(!brand.querySelector('.brand-hold')){
     holdBar = document.createElement('div');
     holdBar.className = 'brand-hold';
@@ -621,7 +624,6 @@ function setupAdminHold(){
   }
 
   const startHold = (e) => {
-    // evitar que se active al tocar botones cercanos
     if(e.target.closest('#mis') || e.target.closest('button')) return;
     holdStart = Date.now();
     holdBar.style.width = '0%';
@@ -629,38 +631,30 @@ function setupAdminHold(){
 
     holdTimer = setInterval(() => {
       const elapsed = Date.now() - holdStart;
-      const pct = Math.min(100, (elapsed / 4000) * 100);
+      const pct = Math.min(100, (elapsed / HOLD_MS) * 100);
       holdBar.style.width = pct + '%';
-      if(elapsed >= 4000){
+      if(elapsed >= HOLD_MS){
         clearInterval(holdTimer);
         holdTimer = null;
         holdBar.style.width = '100%';
-        // pequeña vibración si el dispositivo lo soporta
-        if(navigator.vibrate) navigator.vibrate(40);
-        // redirección al panel oscuro
+        if(navigator.vibrate) navigator.vibrate(35);
         location.href = ADMIN_PATH;
       }
-    }, 40);
+    }, 30);
   };
 
   const cancelHold = () => {
-    if(holdTimer){
-      clearInterval(holdTimer);
-      holdTimer = null;
-    }
+    if(holdTimer){ clearInterval(holdTimer); holdTimer = null; }
     if(holdBar){
-      holdBar.style.transition = 'width .25s ease';
+      holdBar.style.transition = 'width .2s ease';
       holdBar.style.width = '0%';
     }
   };
 
-  // Touch (móvil)
   brand.addEventListener('touchstart', startHold, {passive: true});
   brand.addEventListener('touchend', cancelHold);
   brand.addEventListener('touchcancel', cancelHold);
   brand.addEventListener('touchmove', cancelHold);
-
-  // Mouse (escritorio)
   brand.addEventListener('mousedown', startHold);
   brand.addEventListener('mouseup', cancelHold);
   brand.addEventListener('mouseleave', cancelHold);
