@@ -269,10 +269,12 @@ function confirmDelete(r){
   $('#cx').onclick=()=>modal.remove();
   ok.onclick=async()=>{
     ok.disabled=true;ok.textContent='Borrando…';
-    // eliminar tickets y orders primero (si no hay cascade)
-    await sb.from('tickets').delete().eq('raffle_id',r.id);
-    await sb.from('orders').delete().eq('raffle_id',r.id);
-    await sb.from('raffles').delete().eq('id',r.id);
+    const{data,error}=await sb.rpc('delete_raffle_complete',{p_id:r.id});
+    if(error || (data && data.ok===false)){
+      ok.disabled=false;ok.textContent='Eliminar para siempre';
+      alert(error?.message || data?.error || 'No se pudo borrar. Revisa permisos en Supabase.');
+      return;
+    }
     RID=null;
     modal.remove();
     home();
@@ -607,7 +609,12 @@ function renderPayMethods(methods){
           <select data-c>
             <option value="VES" ${m.currency=='VES'?'selected':''}>Bs (VES)</option>
             <option value="USD" ${m.currency=='USD'?'selected':''}>USD</option>
-            <option value="USDT" ${m.currency=='USDT'?'selected':''}>USDT</option>
+            <option value="USDT" ${m.currency=='USDT'?'selected':''}>USDT (Crypto)</option>
+            <option value="COP" ${m.currency=='COP'?'selected':''}>COP (Colombia)</option>
+            <option value="PEN" ${m.currency=='PEN'?'selected':''}>PEN (Perú)</option>
+            <option value="MXN" ${m.currency=='MXN'?'selected':''}>MXN (México)</option>
+            <option value="EUR" ${m.currency=='EUR'?'selected':''}>EUR</option>
+            <option value="OTHER" ${m.currency=='OTHER'?'selected':''}>Otra moneda</option>
           </select>
         </div>
         <div><label>Titular / Nombre</label><input data-a value="${m.account_name||''}" placeholder="Nombre de quien recibe"></div>
