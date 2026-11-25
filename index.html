@@ -270,7 +270,7 @@ if (typeof supabase == 'undefined' || !SB_URL || /PEGA/.test(SB_URL)) {
 }
 const sb = supabase.createClient(SB_URL, SB_KEY);
 const $ = s => document.querySelector(s);
-const ESTADOS = ['Amazonas','Anzoátegui','Apure','Aragua','Barinas','Bolívar','Carabobo','Cojedes','Delta Amacuro','Distrito Capital','Falcón','Guárico','La Guaira','Lara','Mérida','Miranda','Monagas','Nueva Esparta','Portuguesa','Sucre','Táchira','Trujillo','Yaracuy','Zulia'];
+
 const bs = n => 'Bs ' + Number(n || 0).toLocaleString('es-VE', {maximumFractionDigits: 2});
 
 function ticketDigits(total) {
@@ -308,7 +308,7 @@ function formatMoneyForMethod(ticketQty, raffle, methodObj) {
 }
 
 let ACTIVES = [], ALL_RAFFLES = [], IDX = 0, R = null, PAST = [], OFF = 0, MORE = false;
-let qty = 1, picked = [], SMODE = 'num', CAR_TIMER = null, CD_TIMER = null, FX_TIMER = null, SETTINGS = null;
+let qty = 1, picked = [], SMODE = 'num', CAR_TIMER = null, CD_TIMER = null, FX_TIMER = null, SETTINGS = null, CAR_PAUSED = false, qtyInvalid = false;
 
 function applyThemeAndFx() {
   const theme = SETTINGS?.theme || 'default';
@@ -374,11 +374,19 @@ async function loadSettings() {
   document.title = SETTINGS.brand_name || BRAND || 'Rifas';
 }
 
-function clampQty(val) {
-  const minQ = Math.max(1, Number(R?.min_qty) || 1);
-  const maxQ = Math.max(minQ, Number(R?.max_qty) || 100);
-  const parsed = parseInt(val, 10);
-  if (!Number.isFinite(parsed)) return minQ;
+function raffleLimits(raffle = R) {
+  const total = Math.max(1, Math.floor(Number(raffle?.total) || 100));
+  const minQ = Math.min(total, Math.max(1, Math.floor(Number(raffle?.min_qty) || 1)));
+  const configuredMax = Math.floor(Number(raffle?.max_qty) || 100);
+  const maxQ = Math.max(minQ, Math.min(total, configuredMax));
+  return {minQ, maxQ};
+}
+function clampQty(val, raffle = R) {
+  const {minQ, maxQ} = raffleLimits(raffle);
+  const raw = String(val ?? '').trim();
+  if (!/^\d+$/.test(raw)) return minQ;
+  const parsed = Number(raw);
+  if (!Number.isSafeInteger(parsed)) return maxQ;
   return Math.min(maxQ, Math.max(minQ, parsed));
 }
 
@@ -406,11 +414,13 @@ async function load(more) {
   render(PAST, top || []);
 }
 
-function selectRaffle(newIdx) {
+function selectRaffle(newIdx, manual = true) {
   if (!ACTIVES.length) return;
+  if (manual) CAR_PAUSED = true;
   IDX = (newIdx + ACTIVES.length) % ACTIVES.length;
   R = ACTIVES[IDX];
   qty = clampQty(R.min_qty);
+  qtyInvalid = false;
   picked = [];
   sb.rpc('top_buyers', {r: R.id}).then(({data: top}) => render(PAST, top || []));
 }
@@ -431,11 +441,12 @@ function render(past, top) {
   }
 
   qty = clampQty(qty);
-  const maxQ = Math.max(Number(R.min_qty) || 1, Number(R.max_qty) || 100);
+  const {maxQ} = raffleLimits(R);
   const pct = Math.min(100, (R.sold || 0) / R.total * 100).toFixed(1);
   const showPct = R.show_pct !== false;
-  const popular = Array.isArray(R.popular_qtys) && R.popular_qtys.length ? R.popular_qtys : [5, 10, 20];
-  const presets = [1, 2, 5, 10, 20, 50].filter(n => n >= R.min_qty && n <= maxQ);
+  const popular = Array.isArray(R.popular_qtys) ? R.popular_qtys.map(Number) : [];
+  const configuredPresets = Array.isArray(R.quantity_presets) ? R.quantity_presets : [1, 5, 10, 20, 50];
+  const presets = [...new Set([Number(R.min_qty) || 1, ...configuredPresets.map(Number)].filter(n => Number.isInteger(n) && n >= R.min_qty && n <= maxQ))].sort((a,b) => a-b);
 
   let heroHtml = '';
   if (ACTIVES.length > 1) {
@@ -558,8 +569,8 @@ function searchAndHist(p) {
       <select id="sr">${searchList.length
         ? searchList.map(r => `<option value="${r.id}" data-tot="${r.total}" data-status="${r.status}" ${currentSel && r.id == currentSel.id ? 'selected' : ''}>${esc(r.title)} ${r.status === 'finalizada' ? '(Finalizada)' : ''}</option>`).join('')
         : '<option value="">No hay rifas disponibles para consulta</option>'}</select>
-      <div class="row"><input id="sn" inputmode="numeric" maxlength="${reqDigits}" placeholder="${'0'.repeat(reqDigits)}" style="flex:1;margin:0"><button id="sb2" class="cta" style="width:auto;padding:12px 18px">Buscar</button></div>
-      <div class="mu" id="sn-hint" style="margin-top:4px;font-size:.78rem">Esta rifa usa números de <b>${reqDigits} dígitos</b>.</div>
+      <div class="row"><input id="sn" data-invalid="0" inputmode="numeric" maxlength="${reqDigits + 1}" placeholder="${'0'.repeat(reqDigits)}" style="flex:1;margin:0"><button id="sb2" class="cta" style="width:auto;padding:12px 18px">Buscar</button></div>
+      <div class="mu" id="sn-hint" style="margin-top:4px;font-size:.78rem">Esta rifa usa números de <b>${reqDigits} dígitos</b>.</div><p class="err-txt" id="sn-error" aria-live="polite"></p>
     ` : `
       <div class="row"><select id="sct" style="width:74px;margin:0"><option>V</option><option>E</option><option>J</option></select><input id="scv" inputmode="numeric" placeholder="Ej: 24551789" style="flex:1;margin:0"><button id="sb2" class="cta" style="width:auto;padding:12px 18px">Buscar</button></div>
     `}
@@ -596,15 +607,19 @@ function startCountdown() {
 
 function startCarousel() {
   if (ACTIVES.length <= 1) return;
-  let paused = false, sx = 0;
-  CAR_TIMER = setInterval(() => { if (!paused && !$('#dlg').open) selectRaffle(IDX + 1); }, 3500);
+  let sx = 0;
+  CAR_TIMER = setInterval(() => {
+    if (!CAR_PAUSED && !$('#dlg').open) selectRaffle(IDX + 1, false);
+  }, 5000);
   const el = $('#car');
   if (!el) return;
-  el.ontouchstart = e => { paused = true; sx = e.touches[0].clientX; };
+  const pauseOnIntent = () => { CAR_PAUSED = true; };
+  el.addEventListener('pointerdown', pauseOnIntent, {passive:true});
+  el.addEventListener('focusin', pauseOnIntent);
+  el.ontouchstart = e => { CAR_PAUSED = true; sx = e.touches[0].clientX; };
   el.ontouchend = e => {
     const dx = e.changedTouches[0].clientX - sx;
-    if (Math.abs(dx) > 40) selectRaffle(dx < 0 ? IDX + 1 : IDX - 1);
-    setTimeout(() => paused = false, 4000);
+    if (Math.abs(dx) > 40) selectRaffle(dx < 0 ? IDX + 1 : IDX - 1, true);
   };
 }
 
@@ -616,8 +631,7 @@ function upd() {
 }
 
 function syncQuantityUI(newVal, showLimitMsg = false) {
-  const minQ = Math.max(1, Number(R?.min_qty) || 1);
-  const maxQ = Math.max(minQ, Number(R?.max_qty) || 100);
+  const {minQ, maxQ} = raffleLimits(R);
   const rawNum = parseInt(newVal, 10);
   qty = clampQty(newVal);
 
@@ -639,6 +653,8 @@ function syncQuantityUI(newVal, showLimitMsg = false) {
 }
 
 function bind() {
+  const selector = $('#selector');
+  if (selector) ['pointerdown','focusin','input','change'].forEach(evt => selector.addEventListener(evt, () => { CAR_PAUSED = true; }, {passive:true}));
   $('#cprev') && ($('#cprev').onclick = e => { e.stopPropagation(); selectRaffle(IDX - 1); });
   $('#cnext') && ($('#cnext').onclick = e => { e.stopPropagation(); selectRaffle(IDX + 1); });
   document.querySelectorAll('[data-dot]').forEach(d => d.onclick = e => { e.stopPropagation(); selectRaffle(+d.dataset.dot); });
@@ -649,14 +665,28 @@ function bind() {
   $('#tnum') && ($('#tnum').onclick = () => { SMODE = 'num'; render(PAST, []); });
   $('#tced') && ($('#tced').onclick = () => { SMODE = 'ced'; render(PAST, []); });
 
+  const publicNumInput = $('#sn');
+  if (publicNumInput) publicNumInput.oninput = () => {
+    const sel = $('#sr'), total = +(sel?.options[sel.selectedIndex]?.dataset.tot || R?.total || 10000);
+    const digits = ticketDigits(total), err = $('#sn-error');
+    if (publicNumInput.value.length > digits) {
+      publicNumInput.dataset.invalid = '1';
+      if (err) err.textContent = `Esta rifa usa números de ${digits} dígitos.`;
+      publicNumInput.value = publicNumInput.value.slice(0, digits);
+    } else {
+      publicNumInput.dataset.invalid = '0';
+      if (err) err.textContent = '';
+    }
+  };
   const sr = $('#sr');
   if (sr) {
     sr.onchange = () => {
       const tot = +(sr.options[sr.selectedIndex]?.dataset.tot || 10000);
       const d = ticketDigits(tot);
       const sn = $('#sn');
-      if (sn) { sn.maxLength = d; sn.placeholder = '0'.repeat(d); }
+      if (sn) { sn.maxLength = d + 1; sn.placeholder = '0'.repeat(d); sn.value = ''; sn.dataset.digits = d; sn.dataset.invalid = '0'; }
       if ($('#sn-hint')) $('#sn-hint').innerHTML = `Esta rifa usa números de <b>${d} dígitos</b>.`;
+      if ($('#sn-error')) $('#sn-error').textContent = '';
       $('#sres').innerHTML = '';
     };
   }
@@ -679,6 +709,10 @@ function bind() {
         return;
       }
       const raw = ($('#sn')?.value || '').trim();
+      if ($('#sn')?.dataset.invalid === '1') {
+        out.innerHTML = `<div class="err-txt">Corrige el número: esta rifa usa números de ${ticketDigits(+(sel.options[sel.selectedIndex]?.dataset.tot || 10000))} dígitos.</div>`;
+        return;
+      }
       const tot = +(sel.options[sel.selectedIndex]?.dataset.tot || 10000);
       const rStatus = sel.options[sel.selectedIndex]?.dataset.status || 'activa';
       const reqLen = ticketDigits(tot);
@@ -720,18 +754,21 @@ function bind() {
   });
 
   document.querySelectorAll('.pk button[data-n]').forEach(b => b.onclick = () => {
+    qtyInvalid = false;
     syncQuantityUI(+b.dataset.n, false);
   });
-  $('#m') && ($('#m').onclick = () => syncQuantityUI(qty - 1, true));
-  $('#p') && ($('#p').onclick = () => syncQuantityUI(qty + 1, true));
+  $('#m') && ($('#m').onclick = () => { qtyInvalid = false; syncQuantityUI(qty - 1, true); });
+  $('#p') && ($('#p').onclick = () => { qtyInvalid = false; syncQuantityUI(qty + 1, true); });
   const qInp = $('#q-input');
   if (qInp) {
     qInp.oninput = () => {
-      const v = parseInt(qInp.value, 10);
-      if (Number.isFinite(v)) {
-        qty = v;
-        upd();
-      }
+      CAR_PAUSED = true;
+      const raw = qInp.value.trim(), {minQ,maxQ} = raffleLimits(R), err = $('#qty-err');
+      if (!/^\d+$/.test(raw)) { qtyInvalid = true; if (err) err.textContent = 'Escribe una cantidad válida.'; return; }
+      const n = Number(raw);
+      if (n > maxQ) { qtyInvalid = true; if (err) err.textContent = `El máximo por compra en esta rifa es ${maxQ}.`; return; }
+      if (n < minQ) { qtyInvalid = true; if (err) err.textContent = `El mínimo por compra en esta rifa es ${minQ}.`; return; }
+      qtyInvalid = false; qty = n; if (err) err.textContent = ''; upd();
     };
     qInp.onchange = () => syncQuantityUI(qInp.value, true);
     qInp.onblur = () => syncQuantityUI(qInp.value, true);
@@ -741,7 +778,7 @@ function bind() {
     const raw = ($('#pn').value || '').trim();
     const errEl = $('#pick-err');
     const reqLen = ticketDigits(R.total);
-    const maxQ = Math.max(Number(R.min_qty) || 1, Number(R.max_qty) || 100);
+    const {maxQ} = raffleLimits(R);
 
     if (!/^\d+$/.test(raw) || raw.length !== reqLen) {
       if (errEl) errEl.textContent = `Esta rifa usa números de ${reqLen} dígitos.`;
@@ -771,11 +808,16 @@ function bind() {
 
   const goAction = () => {
     if (!R) return;
+    if (qtyInvalid) {
+      const limits = raffleLimits(R);
+      const msg = `Corrige la cantidad para esta rifa (mínimo ${limits.minQ}, máximo ${limits.maxQ}).`;
+      if ($('#qty-err')) $('#qty-err').textContent = msg;
+      return;
+    }
     if (R.pick_mode !== 'choose') {
       syncQuantityUI($('#q-input') ? $('#q-input').value : qty, true);
     }
-    const minQ = Math.max(1, Number(R.min_qty) || 1);
-    const maxQ = Math.max(minQ, Number(R.max_qty) || 100);
+    const {minQ, maxQ} = raffleLimits(R);
     if (cnt() < minQ) {
       const msg = `Selecciona al menos ${minQ} boleto(s).`;
       if ($('#qty-err')) $('#qty-err').textContent = msg;
@@ -847,154 +889,81 @@ function buildCopyFieldsHtml(m) {
   return rows.join('') || `<div class="mu">Consulta los datos con el organizador.</div>`;
 }
 
-// Flujo limpio sin órdenes fantasma: los datos del comprador viven en memoria hasta
-// completar comprobante + referencia y enviarse en una sola operación.
-function openPaymentFlow(draft) {
+// Checkout de dos pasos; el estado de la orden no depende de un estado venezolano.
+function openPaymentFlow(draft = {}) {
   const d = $('#dlg');
   const methods = Array.isArray(SETTINGS?.payment_methods) ? SETTINGS.payment_methods : [];
-  const initialMethodName = draft?.method || (methods[0]?.name || 'Otro');
-
-  const getSelectedMethodObj = (name) => methods.find(m => m.name === name) || {
-    name: name || 'Otro',
-    currency: 'VES',
-    fields: {},
-    details: R.payment_info || ''
-  };
-
+  const initialMethodName = draft.method || methods[0]?.name || 'Otro';
+  const getMethod = name => methods.find(m => m.name === name) || {name:name || 'Otro',currency:'VES',fields:{},details:R.payment_info || ''};
   const methodOptions = methods.length
     ? methods.map(m => `<option value="${esc(m.name)}" ${m.name === initialMethodName ? 'selected' : ''}>${esc(m.name)} (${esc(m.currency || 'VES')})</option>`).join('') + `<option value="Otro" ${initialMethodName === 'Otro' ? 'selected' : ''}>Otro método</option>`
     : `<option value="Pago Móvil" selected>Pago Móvil (VES)</option><option value="Zelle">Zelle (USD)</option><option value="Binance">Binance (USDT)</option>`;
 
-  d.innerHTML = `<button class="back-btn" id="x">← Volver</button>
-  <h2>💳 Pago y comprobante</h2>
-  <p class="mu" style="margin-top:-4px">Rifa: <b>${esc(R.title)}</b> · ${cnt()} boleto(s)</p>
-
-  <label class="mu">Método de pago</label>
-  <select id="me">${methodOptions}</select>
-
-  <div id="selected-method-box"></div>
-
-  <div class="total-box" id="method-total-box"></div>
-
-  <div class="row" style="margin-top:6px">
-    <select id="ty" style="width:82px;margin:0"><option ${(draft?.ty || 'V')=='V'?'selected':''}>V</option><option ${(draft?.ty || 'V')=='E'?'selected':''}>E</option><option ${(draft?.ty || 'V')=='J'?'selected':''}>J</option></select>
-    <input id="ce" inputmode="numeric" value="${esc(draft?.ce || '')}" placeholder="Número de cédula" style="flex:1;margin:0">
-  </div>
-  <input id="nm" value="${esc(draft?.nm || '')}" placeholder="Nombre y apellido">
-  <input id="ph" inputmode="tel" value="${esc(draft?.ph || '')}" placeholder="WhatsApp (ej: 04121234567)">
-  <input id="em" type="email" value="${esc(draft?.em || '')}" placeholder="Correo electrónico (opcional)">
-  <select id="es"><option value="">Selecciona tu estado…</option>${ESTADOS.map(e => `<option ${draft?.es === e ? 'selected' : ''}>${e}</option>`).join('')}</select>
-  <input id="rf" value="${esc(draft?.rf || '')}" placeholder="Número de referencia del pago">
-  <label class="mu">Adjunta captura legible del comprobante:</label>
-  <input id="fl" type="file" accept="image/*">
-  <button class="cta" id="sd">Completar y enviar comprobante</button>
-  <p id="er" class="err-txt"></p>`;
-
-  if (!d.open) d.showModal();
-  $('#x').onclick = () => d.close();
-
-  const renderSelectedMethod = () => {
-    const mName = $('#me').value;
-    const mObj = getSelectedMethodObj(mName);
-    const money = formatMoneyForMethod(cnt(), R, mObj);
-
-    $('#selected-method-box').innerHTML = methods.length
-      ? `<div class="pay-card">
-          <div class="row" style="justify-content:space-between;margin-bottom:6px">
-            <b>${esc(mObj.name)}</b>
-            <span class="badge-live" style="margin:0">${esc(money.code)}</span>
-          </div>
-          ${buildCopyFieldsHtml(mObj)}
-        </div>`
-      : `<div class="pay-card" style="white-space:pre-line">${esc(R.payment_info || 'Solicita los datos de pago al organizador.')}</div>`;
-
-    $('#method-total-box').innerHTML = `
-      <div class="row" style="justify-content:space-between;align-items:baseline">
-        <span class="mu">Total a pagar (${esc(money.code)})</span>
-        <b style="color:var(--ac);font-size:1.25rem">${esc(money.text)}</b>
-      </div>
-      <div class="mu" style="font-size:.78rem;margin-top:2px">Referencia base: ${bs(cnt() * R.price_usd * R.rate)} · $${(cnt() * R.price_usd).toFixed(2)}</div>`;
-
-    d.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => {
-      const txt = b.dataset.copy;
-      navigator.clipboard?.writeText(txt).catch(() => {});
-      const prev = b.textContent;
-      b.textContent = '✓ Copiado';
-      setTimeout(() => { b.textContent = prev; }, 1400);
-    });
+  const personalStep = () => {
+    d.innerHTML = `<button class="back-btn" id="x">← Cerrar</button>
+      <div class="mu">PASO 1 DE 2</div><h2>👤 Tus datos</h2>
+      <p class="mu">Rifa: <b>${esc(R.title)}</b> · ${cnt()} boleto(s)</p>
+      <div class="row"><select id="ty" style="width:82px;margin:0"><option ${(draft.ty||'V')=='V'?'selected':''}>V</option><option ${(draft.ty||'V')=='E'?'selected':''}>E</option><option ${(draft.ty||'V')=='J'?'selected':''}>J</option></select>
+      <input id="ce" inputmode="numeric" value="${esc(draft.ce||'')}" placeholder="Cédula / documento" style="flex:1;margin:0"></div>
+      <input id="nm" value="${esc(draft.nm||'')}" placeholder="Nombre y apellido">
+      <input id="ph" inputmode="tel" value="${esc(draft.ph||'')}" placeholder="WhatsApp con código de país">
+      <input id="em" type="email" value="${esc(draft.em||'')}" placeholder="Correo electrónico (opcional)">
+      <p id="er" class="err-txt" aria-live="polite"></p><button class="cta" id="next-pay">Continuar al pago →</button>`;
+    if (!d.open) d.showModal();
+    $('#x').onclick = () => d.close();
+    $('#next-pay').onclick = () => {
+      draft.ty=$('#ty').value; draft.ce=$('#ce').value.trim(); draft.nm=$('#nm').value.trim();
+      draft.ph=$('#ph').value.trim(); draft.em=$('#em').value.trim();
+      if (!draft.ce || !draft.nm || draft.ph.replace(/\D/g,'').length < 10)
+        return $('#er').textContent='Completa documento, nombre y un WhatsApp válido (mínimo 10 dígitos).';
+      paymentStep();
+    };
   };
 
-  $('#me').onchange = renderSelectedMethod;
-  renderSelectedMethod();
-
-  $('#sd').onclick = async () => {
-    const v = id => $(id).value.trim();
-    const f = $('#fl').files[0];
-    if (!v('#ce') || !v('#nm') || v('#ph').length < 10 || !v('#es') || !v('#me')) {
-      return $('#er').textContent = 'Completa cédula, nombre, WhatsApp, estado y método de pago.';
-    }
-    if (!v('#rf') || !f) {
-      return $('#er').textContent = 'Para registrar la orden debes ingresar la referencia y adjuntar el comprobante.';
-    }
-
-    const minQ = Math.max(1, Number(R.min_qty) || 1);
-    const maxQ = Math.max(minQ, Number(R.max_qty) || 100);
-    if (cnt() < minQ || cnt() > maxQ) {
-      return $('#er').textContent = `Cantidad fuera de límites (${minQ} a ${maxQ} boletos).`;
-    }
-
-    const fullCed = v('#ty') + v('#ce');
-    const mObj = getSelectedMethodObj(v('#me'));
-    const money = formatMoneyForMethod(cnt(), R, mObj);
-
-    $('#sd').disabled = true;
-    $('#er').textContent = 'Creando orden y subiendo comprobante…';
-
-    const pickArg = R.pick_mode == 'choose' ? picked : null;
-    const {data: oid, error} = await sb.rpc('create_order', {
-      r: R.id, ced: fullCed, nm: v('#nm'), ph: v('#ph'), st: v('#es'),
-      q: cnt(), mth: v('#me'), pick: pickArg
-    });
-
-    if (error || !oid) {
-      $('#sd').disabled = false;
-      return $('#er').textContent = error?.message || 'No se pudo crear la orden.';
-    }
-
-    const ext = (f.name && f.name.includes('.')) ? f.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '') : 'jpg';
-    const path = `${R.id}/${oid}-${Date.now()}.${ext || 'jpg'}`;
-    const up = await sb.storage.from('comprobantes').upload(path, f);
-
-    if (up.error) {
-      // Limpia la orden si falló la subida del comprobante para no dejar órdenes sin soporte
-      await sb.from('orders').delete().eq('id', oid).catch(() => {});
-      $('#sd').disabled = false;
-      return $('#er').textContent = 'Error al subir el comprobante. Intenta de nuevo.';
-    }
-
-    await sb.rpc('attach_proof', {oid, rf: v('#rf'), url: path});
-    await sb.from('orders').update({
-      email: v('#em') || null,
-      currency: money.code,
-      amount_currency: money.amount,
-      requested_nums: pickArg || null
-    }).eq('id', oid).catch(() => {});
-
-    if (R.pick_mode == 'choose') picked = [];
-
-    d.innerHTML = `<div style="text-align:center;padding:8px 0">
-      <div style="font-size:2.6rem">✅</div>
-      <h2 style="justify-content:center;font-size:1.3rem">¡Orden enviada a revisión!</h2>
-      <div class="notice">
-        Tu compra quedó registrada como <b>PENDIENTE DE APROBACIÓN</b> con referencia <b>${esc(v('#rf'))}</b>.<br><br>
-        Consulta <b>“Mis tickets”</b> con tu cédula (<b>${esc(fullCed)}</b>) para ver tus números una vez aprobado el pago.
-      </div>
-      <button class="cta" id="gomis">Ir a Mis tickets ahora →</button>
-      <button id="clz" style="width:100%;background:none;border:0;color:var(--mu);padding:12px;cursor:pointer">Cerrar</button>
-    </div>`;
-    $('#gomis').onclick = () => misTickets(fullCed);
-    $('#clz').onclick = () => { d.close(); load(); };
+  const paymentStep = () => {
+    d.innerHTML = `<button class="back-btn" id="x">← Volver a tus datos</button>
+      <div class="mu">PASO 2 DE 2</div><h2>💳 Método de pago</h2>
+      <p class="mu">Rifa: <b>${esc(R.title)}</b> · ${cnt()} boleto(s)</p>
+      <label>Método de pago</label><select id="me">${methodOptions}</select>
+      <div id="selected-method-box"></div><div class="total-box" id="method-total-box"></div>
+      <input id="rf" value="${esc(draft.rf||'')}" placeholder="Número de referencia del pago">
+      <label class="mu">Adjunta una captura legible del comprobante:</label><input id="fl" type="file" accept="image/*">
+      <p id="er" class="err-txt" aria-live="polite"></p><button class="cta" id="sd">Enviar comprobante para revisión</button>`;
+    $('#x').onclick=personalStep;
+    const renderSelectedMethod=()=>{
+      const m=getMethod($('#me').value), money=formatMoneyForMethod(cnt(),R,m);
+      $('#selected-method-box').innerHTML=methods.length
+        ? `<div class="pay-card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b>${esc(m.name)}</b><span class="badge-live" style="margin:0">${esc(money.code)}</span></div>${buildCopyFieldsHtml(m)}</div>`
+        : `<div class="pay-card" style="white-space:pre-line">${esc(R.payment_info||'Solicita los datos de pago al organizador.')}</div>`;
+      $('#method-total-box').innerHTML=`<div class="row" style="justify-content:space-between;align-items:baseline"><span class="mu">Total a pagar (${esc(money.code)})</span><b style="color:var(--ac);font-size:1.25rem">${esc(money.text)}</b></div><div class="mu" style="font-size:.78rem;margin-top:2px">Referencia base: ${bs(cnt()*R.price_usd*R.rate)} · $${(cnt()*R.price_usd).toFixed(2)}</div>`;
+      d.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{
+        const txt=b.dataset.copy; if(navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).catch(()=>{});
+        b.textContent='✓ Copiado'; setTimeout(()=>{if(b.isConnected)b.textContent='Copiar';},1400);
+      });
+    };
+    $('#me').onchange=()=>{draft.method=$('#me').value;renderSelectedMethod();};
+    renderSelectedMethod();
+    $('#sd').onclick=async()=>{
+      draft.rf=$('#rf').value.trim(); const f=$('#fl').files[0]; const {minQ,maxQ}=raffleLimits(R);
+      if(cnt()<minQ||cnt()>maxQ)return $('#er').textContent=`Cantidad fuera de límites (${minQ} a ${maxQ} boletos).`;
+      if(!draft.rf||!f)return $('#er').textContent='Ingresa la referencia y adjunta el comprobante.';
+      if(f.size>8*1024*1024)return $('#er').textContent='El comprobante pesa más de 8 MB. Elige una imagen más ligera.';
+      const fullCed=draft.ty+draft.ce, m=getMethod($('#me').value), money=formatMoneyForMethod(cnt(),R,m);
+      $('#sd').disabled=true;$('#er').textContent='Creando orden y subiendo comprobante…';
+      const pickArg=R.pick_mode=='choose'?picked:null;
+      const {data:oid,error}=await sb.rpc('create_order',{r:R.id,ced:fullCed,nm:draft.nm,ph:draft.ph,st:'',q:cnt(),mth:$('#me').value,pick:pickArg});
+      if(error||!oid){$('#sd').disabled=false;return $('#er').textContent=error?.message||'No se pudo crear la orden.';}
+      const ext=(f.name&&f.name.includes('.'))?f.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g,''):'jpg';
+      const path=`${R.id}/${oid}-${Date.now()}.${ext||'jpg'}`,up=await sb.storage.from('comprobantes').upload(path,f);
+      if(up.error){await sb.from('orders').delete().eq('id',oid).catch(()=>{});$('#sd').disabled=false;return $('#er').textContent='Error al subir el comprobante. Intenta de nuevo.';}
+      await sb.rpc('attach_proof',{oid,rf:draft.rf,url:path});
+      await sb.from('orders').update({email:draft.em||null,currency:money.code,amount_currency:money.amount,requested_nums:pickArg||null}).eq('id',oid).catch(()=>{});
+      if(R.pick_mode=='choose')picked=[];
+      d.innerHTML=`<div style="text-align:center;padding:8px 0"><div style="font-size:2.6rem">✅</div><h2 style="justify-content:center;font-size:1.3rem">¡Orden enviada a revisión!</h2><div class="notice">Tu compra quedó registrada como <b>PENDIENTE DE APROBACIÓN</b> con referencia <b>${esc(draft.rf)}</b>.<br><br>Consulta <b>“Mis tickets”</b> con tu documento (<b>${esc(fullCed)}</b>) para ver tus números una vez aprobado el pago.</div><button class="cta" id="gomis">Ir a Mis tickets ahora →</button><button id="clz" style="width:100%;background:none;border:0;color:var(--mu);padding:12px;cursor:pointer">Cerrar</button></div>`;
+      $('#gomis').onclick=()=>misTickets(fullCed);$('#clz').onclick=()=>{d.close();load();};
+    };
   };
+  personalStep();
 }
 
 function renderOrdersList(list) {
