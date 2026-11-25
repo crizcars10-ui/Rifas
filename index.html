@@ -36,7 +36,6 @@ body{
   position:relative
 }
 
-/* Fondo animado suave tipo ondas/gradientes */
 body.anim-bg::before{
   content:"";
   position:fixed;
@@ -56,10 +55,8 @@ body.anim-bg::before{
   100%{transform:translate3d(-1%,3%,0) scale(1.02) rotate(-1deg)}
 }
 
-/* Temas estacionales y visuales */
 body.theme-navidad{
-  --bg:#071912;
-  --bg2:#0d281c;
+  --bg:#071912;--bg2:#0d281c;
   font-family:'Trebuchet MS','Inter',system-ui,sans-serif;
   background:
     radial-gradient(circle at 18% 0%,rgba(239,68,68,.24),transparent 45%),
@@ -67,8 +64,7 @@ body.theme-navidad{
     linear-gradient(180deg,#071912 0%,#0b2218 100%)
 }
 body.theme-halloween{
-  --bg:#16081d;
-  --bg2:#240c2b;
+  --bg:#16081d;--bg2:#240c2b;
   font-family:'Georgia','Inter',system-ui,serif;
   background:
     radial-gradient(circle at 20% 0%,rgba(249,115,22,.28),transparent 45%),
@@ -76,56 +72,30 @@ body.theme-halloween{
     linear-gradient(180deg,#16081d 0%,#1f0b29 100%)
 }
 body.theme-azul{
-  --bg:#051024;
-  --bg2:#0b1d3d;
-  background:
-    radial-gradient(circle at 15% 0%,rgba(59,130,246,.26),transparent 45%),
-    linear-gradient(180deg,#051024 0%,#0a1933 100%)
+  --bg:#051024;--bg2:#0b1d3d;
+  background:radial-gradient(circle at 15% 0%,rgba(59,130,246,.26),transparent 45%),linear-gradient(180deg,#051024 0%,#0a1933 100%)
 }
 body.theme-negro{
-  --bg:#050507;
-  --bg2:#0c0d12;
+  --bg:#050507;--bg2:#0c0d12;
   background:linear-gradient(180deg,#050507 0%,#0c0d12 100%)
 }
 body.theme-blanco{
-  --bg:#f1f5f9;
-  --bg2:#e2e8f0;
-  --card:rgba(255,255,255,.92);
-  --card-solid:#ffffff;
-  --line:rgba(15,23,42,.12);
-  --tx:#0f172a;
-  --mu:#475569;
+  --bg:#f1f5f9;--bg2:#e2e8f0;--card:rgba(255,255,255,.92);--card-solid:#ffffff;
+  --line:rgba(15,23,42,.12);--tx:#0f172a;--mu:#475569;
   background:linear-gradient(180deg,#f8fafc 0%,#eef2f6 100%)
 }
 body.theme-blanco input,body.theme-blanco select{background:#f8fafc;color:#0f172a}
-body.theme-blanco .cd div,body.theme-blanco .pay-card,body.theme-blanco .qty-box{background:#f1f5f9}
+body.theme-blanco .cd div,body.theme-blanco .pay-card,body.theme-blanco .qty-box,body.theme-blanco .total-box{background:#f1f5f9}
 body.theme-blanco .pk button{background:#f8fafc;color:#0f172a}
 
-/* Contenedor de partículas sutiles */
-#fx-layer{
-  position:fixed;
-  inset:0;
-  pointer-events:none;
-  z-index:1;
-  overflow:hidden
-}
-.particle{
-  position:absolute;
-  top:-24px;
-  user-select:none;
-  pointer-events:none;
-  animation:fallParticle linear forwards
-}
+#fx-layer{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.particle{position:absolute;top:-24px;user-select:none;pointer-events:none;animation:fallParticle linear forwards}
 @keyframes fallParticle{
   0%{transform:translate3d(0,-20px,0) rotate(0deg);opacity:0}
-  12%{opacity:.85}
-  88%{opacity:.85}
+  12%{opacity:.85}88%{opacity:.85}
   100%{transform:translate3d(var(--drift,24px),105vh,0) rotate(var(--rot,220deg));opacity:0}
 }
-
-@media (prefers-reduced-motion:reduce){
-  body.anim-bg::before,.particle,.pop-badge,.bar i,.brand-dot{animation:none!important}
-}
+@media (prefers-reduced-motion:reduce){body.anim-bg::before,.particle,.pop-badge,.bar i,.brand-dot{animation:none!important}}
 
 main{max-width:540px;margin:auto;padding:14px;position:relative;z-index:2}
 
@@ -144,18 +114,20 @@ main{max-width:540px;margin:auto;padding:14px;position:relative;z-index:2}
 .brand img{height:32px;width:32px;border-radius:8px;object-fit:cover}
 .brand-dot{width:10px;height:10px;border-radius:50%;background:var(--ac);box-shadow:0 0 12px var(--ac);animation:pulse 2s infinite}
 @keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.65}}
-.brand-hold{position:absolute;left:0;bottom:0;height:2.5px;width:0;background:linear-gradient(90deg,var(--ac),var(--ac2));border-radius:99px;transition:none}
+.brand-hold{position:absolute;left:0;bottom:0;height:2.5px;width:0;background:linear-gradient(90deg,var(--ac),var(--ac2));border-radius:99px}
 
 .card{
   background:var(--card);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
   border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0;
-  box-shadow:0 12px 32px rgba(0,0,0,.25);animation:fadeUp .42s cubic-bezier(.16,1,.3,1) both
+  box-shadow:0 12px 32px rgba(0,0,0,.25);animation:fadeUp .38s cubic-bezier(.16,1,.3,1) both
 }
-@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 
 h1{font-size:1.55rem;line-height:1.18;margin:10px 0 6px;font-weight:900;letter-spacing:-.02em}
 h2{font-size:1.05rem;margin:0 0 10px;font-weight:800;display:flex;align-items:center;gap:7px}
 .mu{color:var(--mu);font-size:.88rem}
+.err-txt{color:#fda4af;font-size:.85rem;font-weight:600;margin:6px 0}
+.ok-txt{color:#6ee7b7;font-size:.85rem;font-weight:600;margin:6px 0}
 .row{display:flex;gap:8px;align-items:center}
 
 .car-wrap{position:relative;margin:4px 0 16px;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:var(--card-solid);box-shadow:0 18px 40px rgba(0,0,0,.4)}
@@ -188,12 +160,11 @@ h2{font-size:1.05rem;margin:0 0 10px;font-weight:800;display:flex;align-items:ce
 button,input,select{font:inherit;color:var(--tx)}
 .pk button{
   padding:14px 0;border:1px solid var(--line);background:rgba(9,18,36,.8);border-radius:14px;
-  font-weight:800;font-size:1.05rem;cursor:pointer;transition:transform .15s,background .2s,box-shadow .2s;position:relative
+  font-weight:800;font-size:1.05rem;cursor:pointer;transition:transform .14s,background .2s,box-shadow .2s;position:relative
 }
 .pk button:active{transform:scale(.95)}
 .pk button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#0b0f19;border-color:var(--ac);box-shadow:0 6px 20px var(--glow)}
 
-/* Etiqueta POPULAR con animación sutil y atractiva */
 .pop-badge{
   position:absolute;top:-9px;right:-6px;
   background:linear-gradient(135deg,#ef4444,#f97316);
@@ -201,14 +172,15 @@ button,input,select{font:inherit;color:var(--tx)}
   letter-spacing:.03em;box-shadow:0 4px 12px rgba(239,68,68,.45);
   animation:popFloat 2.4s ease-in-out infinite
 }
-@keyframes popFloat{
-  0%,100%{transform:translateY(0) scale(1)}
-  50%{transform:translateY(-2.5px) scale(1.06)}
-}
+@keyframes popFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-2.5px) scale(1.06)}}
 
-.qty-box{display:flex;align-items:center;gap:10px;margin-top:12px;background:rgba(8,16,32,.75);border:1px solid var(--line);border-radius:14px;padding:6px}
-.qty-btn{width:46px;height:44px;border:0;border-radius:10px;background:rgba(255,255,255,.08);font-size:1.3rem;font-weight:900;cursor:pointer}
+.qty-box{display:flex;align-items:center;gap:8px;margin-top:12px;background:rgba(8,16,32,.75);border:1px solid var(--line);border-radius:14px;padding:6px}
+.qty-btn{width:44px;height:44px;border:0;border-radius:10px;background:rgba(255,255,255,.08);font-size:1.3rem;font-weight:900;cursor:pointer;flex-shrink:0}
 .qty-btn:active{transform:scale(.92)}
+.qty-input{
+  width:96px;text-align:center;font-weight:900;font-size:1.15rem;margin:0;padding:8px 6px;
+  border-radius:10px;font-variant-numeric:tabular-nums
+}
 
 input,select{width:100%;padding:12px 13px;margin:5px 0 10px;background:rgba(8,16,32,.8);border:1px solid var(--line);border-radius:12px;outline:none;transition:border-color .2s}
 input:focus,select:focus{border-color:var(--ac)}
@@ -216,7 +188,7 @@ input:focus,select:focus{border-color:var(--ac)}
   width:100%;padding:15px;border:0;border-radius:14px;
   background:linear-gradient(135deg,var(--ac),var(--ac2));color:#0b0f19;
   font-weight:900;font-size:1.02rem;cursor:pointer;box-shadow:0 8px 24px var(--glow);
-  transition:transform .15s,filter .2s
+  transition:transform .14s,filter .2s
 }
 .cta:active{transform:scale(.97)}.cta:disabled{opacity:.55;cursor:not-allowed}
 .btn-ghost{border:1px solid color-mix(in srgb,var(--ac) 50%,transparent);background:color-mix(in srgb,var(--ac) 12%,transparent);border-radius:11px;padding:8px 13px;color:var(--ac);font-weight:800;cursor:pointer;font-size:.88rem}
@@ -233,7 +205,7 @@ input:focus,select:focus{border-color:var(--ac)}
 .bot .in{max-width:540px;margin:auto;display:flex;gap:10px;align-items:center}
 
 .st{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.76rem;font-weight:800;color:#0b0f19;text-transform:uppercase}
-.pendiente{background:#ffd166}.aprobado{background:#34d399}.cancelado{background:#fb7185}
+.pendiente,.reservado{background:#ffd166}.aprobado,.regenerado{background:#34d399}.cancelado,.liberado{background:#fb7185}
 .nums{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .nums span{
   background:linear-gradient(180deg,#162647,#0b1426);border:1px solid rgba(255,183,3,.35);
@@ -244,19 +216,20 @@ dialog{
   background:#0d172a;color:#f8fafc;border:1px solid rgba(255,255,255,.15);border-radius:22px;
   width:min(94vw,500px);max-height:88vh;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.75);overflow:auto
 }
-dialog[open]{animation:popIn .28s cubic-bezier(.16,1,.3,1)}
-@keyframes popIn{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:none}}
+dialog[open]{animation:popIn .26s cubic-bezier(.16,1,.3,1)}
+@keyframes popIn{from{opacity:0;transform:translateY(20px) scale(.96)}to{opacity:1;transform:none}}
 dialog::backdrop{background:rgba(2,6,15,.78);backdrop-filter:blur(5px)}
 .hid{display:none!important}
 
 .copy-pill{
   display:inline-flex;align-items:center;gap:4px;
   background:rgba(255,183,3,.14);border:1px solid rgba(255,183,3,.38);
-  color:#fde68a;border-radius:8px;padding:3px 8px;font-size:.76rem;font-weight:700;cursor:pointer;margin:2px
+  color:#fde68a;border-radius:8px;padding:4px 9px;font-size:.76rem;font-weight:700;cursor:pointer;margin:2px;flex-shrink:0
 }
 .copy-pill:active{transform:scale(.95)}
-.pay-row-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.08);font-size:.88rem}
+.pay-row-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed rgba(255,255,255,.08);font-size:.88rem}
 .pay-row-item:last-child{border-bottom:0}
+.total-box{background:rgba(8,16,32,.85);border:1px solid color-mix(in srgb,var(--ac) 40%,transparent);border-radius:14px;padding:12px 14px;margin:10px 0}
 
 .notice{background:rgba(245,158,11,.13);border:1px solid rgba(245,158,11,.4);border-radius:14px;padding:13px;margin:12px 0;color:#fde68a;font-size:.92rem}
 
@@ -271,7 +244,7 @@ dialog::backdrop{background:rgba(2,6,15,.78);backdrop-filter:blur(5px)}
 .footer img{height:40px;border-radius:8px}
 .socials{display:flex;justify-content:center;gap:14px;margin:12px 0;flex-wrap:wrap}
 .socials a{color:var(--ac);font-weight:800;text-decoration:none;font-size:.9rem}
-.pay-card{background:rgba(8,16,32,.75);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}
+.pay-card{background:rgba(8,16,32,.8);border:1px solid var(--line);border-radius:14px;padding:13px;margin:10px 0}
 .back-btn{display:inline-flex;align-items:center;gap:6px;color:var(--ac);font-weight:800;background:none;border:0;padding:6px 0;cursor:pointer;margin-bottom:6px}
 </style>
 </head>
@@ -298,17 +271,43 @@ if (typeof supabase == 'undefined' || !SB_URL || /PEGA/.test(SB_URL)) {
 const sb = supabase.createClient(SB_URL, SB_KEY);
 const $ = s => document.querySelector(s);
 const ESTADOS = ['Amazonas','Anzoátegui','Apure','Aragua','Barinas','Bolívar','Carabobo','Cojedes','Delta Amacuro','Distrito Capital','Falcón','Guárico','La Guaira','Lara','Mérida','Miranda','Monagas','Nueva Esparta','Portuguesa','Sucre','Táchira','Trujillo','Yaracuy','Zulia'];
-const bs = n => 'Bs ' + Number(n).toLocaleString('es-VE', {maximumFractionDigits: 2});
+const bs = n => 'Bs ' + Number(n || 0).toLocaleString('es-VE', {maximumFractionDigits: 2});
+
+function ticketDigits(total) {
+  const maxVal = Math.max(1, (Number(total) || 1000) - 1);
+  return Math.max(2, String(maxVal).length);
+}
 function fmtNum(n, total) {
-  const maxVal = Math.max(0, (Number(total) || 1000) - 1);
-  const len = Math.max(2, String(maxVal).length);
-  return String(n).padStart(len, '0');
+  return String(n).padStart(ticketDigits(total), '0');
 }
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 }
 
-let ACTIVES = [], IDX = 0, R = null, PAST = [], OFF = 0, MORE = false;
+function getCurrencyRate(raffle, currency) {
+  const code = (currency || 'VES').toUpperCase();
+  const rates = (raffle?.currency_rates && typeof raffle.currency_rates === 'object') ? raffle.currency_rates : {};
+  if (rates[code] && Number(rates[code]) > 0) return Number(rates[code]);
+  if (code === 'VES' || code === 'BS') return Number(raffle?.rate || 1);
+  if (code === 'USD' || code === 'USDT') return 1;
+  return 1;
+}
+
+function formatMoneyForMethod(ticketQty, raffle, methodObj) {
+  const code = (methodObj?.currency || 'VES').toUpperCase();
+  const baseUsd = Number(ticketQty || 0) * Number(raffle?.price_usd || 0);
+  if (code === 'VES' || code === 'BS') {
+    const val = baseUsd * Number(raffle?.rate || 1);
+    return {code: 'VES', amount: val, text: bs(val)};
+  }
+  const rate = getCurrencyRate(raffle, code);
+  const val = baseUsd * rate;
+  const symbolMap = {USD: '$', USDT: 'USDT ', COP: 'COP ', PEN: 'S/ ', MXN: 'MXN ', EUR: '€'};
+  const sym = symbolMap[code] || (code + ' ');
+  return {code, amount: val, text: `${sym}${val.toLocaleString('es-VE', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`};
+}
+
+let ACTIVES = [], ALL_RAFFLES = [], IDX = 0, R = null, PAST = [], OFF = 0, MORE = false;
 let qty = 1, picked = [], SMODE = 'num', CAR_TIMER = null, CD_TIMER = null, FX_TIMER = null, SETTINGS = null;
 
 function applyThemeAndFx() {
@@ -375,17 +374,27 @@ async function loadSettings() {
   document.title = SETTINGS.brand_name || BRAND || 'Rifas';
 }
 
+function clampQty(val) {
+  const minQ = Math.max(1, Number(R?.min_qty) || 1);
+  const maxQ = Math.max(minQ, Number(R?.max_qty) || 100);
+  const parsed = parseInt(val, 10);
+  if (!Number.isFinite(parsed)) return minQ;
+  return Math.min(maxQ, Math.max(minQ, parsed));
+}
+
 async function load(more) {
   if (!more) {
     await loadSettings();
-    const {data} = await sb.from('raffles').select('*').eq('status', 'activa').eq('paused', false).order('created_at', {ascending: false});
-    ACTIVES = data || [];
+    const {data: all} = await sb.from('raffles').select('*').order('created_at', {ascending: false});
+    ALL_RAFFLES = all || [];
+    ACTIVES = ALL_RAFFLES.filter(x => x.status === 'activa' && !x.paused);
     for (const rf of ACTIVES) {
       const s = await sb.rpc('raffle_sold', {r: rf.id});
       rf.sold = s.data || 0;
     }
     if (IDX >= ACTIVES.length) IDX = 0;
     R = ACTIVES[IDX] || null;
+    if (R) qty = clampQty(qty);
     OFF = 0;
     PAST = [];
   }
@@ -401,7 +410,7 @@ function selectRaffle(newIdx) {
   if (!ACTIVES.length) return;
   IDX = (newIdx + ACTIVES.length) % ACTIVES.length;
   R = ACTIVES[IDX];
-  qty = Math.max(1, R.min_qty);
+  qty = clampQty(R.min_qty);
   picked = [];
   sb.rpc('top_buyers', {r: R.id}).then(({data: top}) => render(PAST, top || []));
 }
@@ -421,11 +430,12 @@ function render(past, top) {
     return;
   }
 
-  qty = Math.max(qty, R.min_qty);
+  qty = clampQty(qty);
+  const maxQ = Math.max(Number(R.min_qty) || 1, Number(R.max_qty) || 100);
   const pct = Math.min(100, (R.sold || 0) / R.total * 100).toFixed(1);
   const showPct = R.show_pct !== false;
   const popular = Array.isArray(R.popular_qtys) && R.popular_qtys.length ? R.popular_qtys : [5, 10, 20];
-  const presets = [1, 2, 5, 10, 20, 50].filter(n => n >= R.min_qty);
+  const presets = [1, 2, 5, 10, 20, 50].filter(n => n >= R.min_qty && n <= maxQ);
 
   let heroHtml = '';
   if (ACTIVES.length > 1) {
@@ -455,7 +465,6 @@ function render(past, top) {
     heroHtml = `<div class="car-wrap"><div class="car-slide"><img src="${esc(R.image_url)}" alt=""><div class="car-grad"></div><div class="car-info"><span class="badge-live">● RIFA ACTIVA</span></div></div></div>`;
   }
 
-  // Si show_pct es false, no mostrar porcentaje ni textos de boletos vendidos/totales
   const progressBlock = showPct
     ? `<div class="row" style="margin-bottom:7px"><span class="mu" style="flex:1">Progreso</span><b style="color:var(--ac)">${pct}%</b></div>
        <div class="bar"><i style="width:${pct}%"></i></div>`
@@ -469,7 +478,7 @@ function render(past, top) {
     ${progressBlock}
     <div class="row" style="margin-top:12px;justify-content:space-between">
       <div><span class="mu">Valor del boleto</span><div style="font-size:1.25rem;font-weight:900">${bs(R.price_usd * R.rate)} <span class="mu" style="font-size:.9rem">/ $${R.price_usd}</span></div></div>
-      <div style="text-align:right"><span class="mu">Compra mínima</span><div style="font-weight:800">${R.min_qty} boleto(s)</div></div>
+      <div style="text-align:right"><span class="mu">Límites por compra</span><div style="font-weight:800">Mín ${R.min_qty} · Máx ${maxQ}</div></div>
     </div>
   </div>
 
@@ -478,7 +487,9 @@ function render(past, top) {
   <div class="card" id="selector">
     ${R.pick_mode == 'choose' ? `
       <h2>🎯 Escoge tus números (${fmtNum(0, R.total)} – ${fmtNum(R.total - 1, R.total)})</h2>
-      <div class="row"><input id="pn" inputmode="numeric" placeholder="Ej: ${fmtNum(333, R.total)}" style="margin:0;flex:1"><button class="cta" id="addn" style="width:auto;padding:12px 18px">Agregar</button></div>
+      <p class="mu" style="margin-top:-4px">Mínimo ${R.min_qty} · Máximo ${maxQ} boletos (${ticketDigits(R.total)} dígitos).</p>
+      <div class="row"><input id="pn" inputmode="numeric" maxlength="${ticketDigits(R.total)}" placeholder="Ej: ${fmtNum(333, R.total)}" style="margin:0;flex:1"><button class="cta" id="addn" style="width:auto;padding:12px 18px">Agregar</button></div>
+      <p id="pick-err" class="err-txt"></p>
       <div class="nums" id="pl">${picked.map(x => `<span data-rm="${x}" style="cursor:pointer">${fmtNum(x, R.total)} ✕</span>`).join('')}</div>
     ` : `
       <h2>🎟️ Selecciona cantidad de boletos</h2>
@@ -487,12 +498,16 @@ function render(past, top) {
         return `<button data-n="${n}" class="${n == qty ? 'on' : ''}">${n}${isPop ? `<span class="pop-badge">POPULAR</span>` : ''}</button>`;
       }).join('')}</div>
       <div class="qty-box">
-        <button class="qty-btn" id="m">−</button>
-        <div style="flex:1;text-align:center"><b id="q" style="font-size:1.35rem">${qty}</b><div class="mu" style="font-size:.75rem">boletos al azar</div></div>
-        <button class="qty-btn" id="p">+</button>
+        <button type="button" class="qty-btn" id="m">−</button>
+        <div style="flex:1;text-align:center">
+          <input type="number" id="q-input" class="qty-input" min="${R.min_qty}" max="${maxQ}" value="${qty}">
+          <div class="mu" style="font-size:.75rem">boletos al azar (mín ${R.min_qty}, máx ${maxQ})</div>
+        </div>
+        <button type="button" class="qty-btn" id="p">+</button>
       </div>
+      <p id="qty-err" class="err-txt"></p>
     `}
-    <button class="cta" id="go2" style="margin-top:14px">Participar ahora →</button>
+    <button class="cta" id="go2" style="margin-top:10px">Participar ahora →</button>
   </div>
 
   ${top.length ? `<div class="card"><h2>🏆 Top compradores</h2>${top.map((t, i) => `<div class="row" style="padding:5px 0;border-bottom:1px solid var(--line)"><span style="flex:1">${i == 0 ? '🥇' : i == 1 ? '🥈' : i == 2 ? '🥉' : '#' + (i + 1)} ${esc(t.name)}</span><b>${t.qty} boletos</b></div>`).join('')}</div>` : ''}
@@ -520,8 +535,19 @@ function footerHtml() {
   </div>`;
 }
 
+function getSearchableRaffles() {
+  return ALL_RAFFLES.filter(rf => {
+    if (rf.status === 'activa' && !rf.paused) return true;
+    if (rf.status === 'finalizada' && rf.show_public_history !== false) return true;
+    return false;
+  });
+}
+
 function searchAndHist(p) {
-  const searchList = ACTIVES;
+  const searchList = getSearchableRaffles();
+  const currentSel = searchList.find(x => x.id === (R?.id || searchList[0]?.id)) || searchList[0];
+  const reqDigits = currentSel ? ticketDigits(currentSel.total) : 4;
+
   return `<div class="card">
     <h2>🔍 Buscar boletos</h2>
     <div class="tabs">
@@ -529,15 +555,18 @@ function searchAndHist(p) {
       <button id="tced" class="${SMODE == 'ced' ? 'on' : ''}">Por Cédula</button>
     </div>
     ${SMODE == 'num' ? `
-      <select id="sr">${searchList.length ? searchList.map(r => `<option value="${r.id}" data-tot="${r.total}" ${R && r.id == R.id ? 'selected' : ''}>${esc(r.title)}</option>`).join('') : '<option>No hay rifas activas</option>'}</select>
-      <div class="row"><input id="sn" inputmode="numeric" placeholder="Ej: 0333" style="flex:1;margin:0"><button id="sb2" class="cta" style="width:auto;padding:12px 18px">Buscar</button></div>
+      <select id="sr">${searchList.length
+        ? searchList.map(r => `<option value="${r.id}" data-tot="${r.total}" data-status="${r.status}" ${currentSel && r.id == currentSel.id ? 'selected' : ''}>${esc(r.title)} ${r.status === 'finalizada' ? '(Finalizada)' : ''}</option>`).join('')
+        : '<option value="">No hay rifas disponibles para consulta</option>'}</select>
+      <div class="row"><input id="sn" inputmode="numeric" maxlength="${reqDigits}" placeholder="${'0'.repeat(reqDigits)}" style="flex:1;margin:0"><button id="sb2" class="cta" style="width:auto;padding:12px 18px">Buscar</button></div>
+      <div class="mu" id="sn-hint" style="margin-top:4px;font-size:.78rem">Esta rifa usa números de <b>${reqDigits} dígitos</b>.</div>
     ` : `
       <div class="row"><select id="sct" style="width:74px;margin:0"><option>V</option><option>E</option><option>J</option></select><input id="scv" inputmode="numeric" placeholder="Ej: 24551789" style="flex:1;margin:0"><button id="sb2" class="cta" style="width:auto;padding:12px 18px">Buscar</button></div>
     `}
     <div id="sres" style="margin-top:10px"></div>
   </div>` +
   (p.length ? `<h2>🏁 Sorteos finalizados</h2>${p.map(r => {
-    const soldOutText = esc(R?.sold_out_label || SETTINGS?.sold_out_label || 'SOLD OUT');
+    const soldOutText = esc(r.sold_out_label || R?.sold_out_label || SETTINGS?.sold_out_label || 'SOLD OUT');
     return `<div class="card past-card" data-id="${r.id}" style="padding:0;overflow:hidden;cursor:pointer">
       ${r.image_url ? `<img loading="lazy" src="${esc(r.image_url)}" alt="" style="width:100%;height:155px;object-fit:cover;display:block">` : ''}
       <div style="padding:14px">
@@ -586,6 +615,29 @@ function upd() {
     : `<div style="font-weight:800">Elige tus boletos</div>`;
 }
 
+function syncQuantityUI(newVal, showLimitMsg = false) {
+  const minQ = Math.max(1, Number(R?.min_qty) || 1);
+  const maxQ = Math.max(minQ, Number(R?.max_qty) || 100);
+  const rawNum = parseInt(newVal, 10);
+  qty = clampQty(newVal);
+
+  document.querySelectorAll('.pk button[data-n]').forEach(x => x.classList.toggle('on', +x.dataset.n == qty));
+  const inp = $('#q-input');
+  if (inp && document.activeElement !== inp) inp.value = qty;
+
+  const errEl = $('#qty-err');
+  if (errEl) {
+    if (showLimitMsg && Number.isFinite(rawNum) && rawNum < minQ) {
+      errEl.textContent = `El mínimo por compra en esta rifa es ${minQ} boleto(s).`;
+    } else if (showLimitMsg && Number.isFinite(rawNum) && rawNum > maxQ) {
+      errEl.textContent = `El máximo por compra en esta rifa es ${maxQ} boleto(s).`;
+    } else {
+      errEl.textContent = '';
+    }
+  }
+  upd();
+}
+
 function bind() {
   $('#cprev') && ($('#cprev').onclick = e => { e.stopPropagation(); selectRaffle(IDX - 1); });
   $('#cnext') && ($('#cnext').onclick = e => { e.stopPropagation(); selectRaffle(IDX + 1); });
@@ -596,6 +648,18 @@ function bind() {
   $('#mis') && ($('#mis').onclick = () => misTickets());
   $('#tnum') && ($('#tnum').onclick = () => { SMODE = 'num'; render(PAST, []); });
   $('#tced') && ($('#tced').onclick = () => { SMODE = 'ced'; render(PAST, []); });
+
+  const sr = $('#sr');
+  if (sr) {
+    sr.onchange = () => {
+      const tot = +(sr.options[sr.selectedIndex]?.dataset.tot || 10000);
+      const d = ticketDigits(tot);
+      const sn = $('#sn');
+      if (sn) { sn.maxLength = d; sn.placeholder = '0'.repeat(d); }
+      if ($('#sn-hint')) $('#sn-hint').innerHTML = `Esta rifa usa números de <b>${d} dígitos</b>.`;
+      $('#sres').innerHTML = '';
+    };
+  }
 
   setupAdminHold();
 
@@ -609,17 +673,42 @@ function bind() {
   $('#sb2') && ($('#sb2').onclick = async () => {
     const out = $('#sres');
     if (SMODE == 'num') {
-      const raw = $('#sn').value.trim();
-      if (raw === '') return;
-      const sel = $('#sr'), tot = +(sel.options[sel.selectedIndex]?.dataset.tot || 10000);
+      const sel = $('#sr');
+      if (!sel || !sel.value) {
+        out.innerHTML = `<div class="err-txt">No hay una rifa válida seleccionada para buscar.</div>`;
+        return;
+      }
+      const raw = ($('#sn')?.value || '').trim();
+      const tot = +(sel.options[sel.selectedIndex]?.dataset.tot || 10000);
+      const rStatus = sel.options[sel.selectedIndex]?.dataset.status || 'activa';
+      const reqLen = ticketDigits(tot);
+
+      if (!/^\d+$/.test(raw) || raw.length !== reqLen) {
+        out.innerHTML = `<div class="err-txt">Esta rifa usa números de <b>${reqLen} dígitos</b> (ej: ${'0'.repeat(Math.max(0, reqLen - 1))}${Math.min(9, reqLen)}).</div>`;
+        return;
+      }
+
+      const numVal = parseInt(raw, 10);
+      if (numVal < 0 || numVal >= tot) {
+        out.innerHTML = `<div class="err-txt">Número fuera de rango. Esta rifa usa números de <b>${reqLen} dígitos</b>.</div>`;
+        return;
+      }
+
       out.innerHTML = '<span class="mu">Consultando…</span>';
-      const {data} = await sb.rpc('ticket_owner', {r: sel.value, n: +raw});
-      const o = (data || [])[0], code = fmtNum(+raw, tot);
-      out.innerHTML = !o
-        ? `<span class="mu">El boleto <b>#${code}</b> aún está disponible.</span>`
-        : o.status == 'aprobado'
-          ? `<div style="padding:10px;border-radius:11px;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.35)">✅ Boleto <b>#${code}</b> pertenece a <b>${esc(o.name)}</b></div>`
-          : `<div style="padding:10px;border-radius:11px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.35)">⏳ Boleto <b>#${code}</b> reservado (pago en revisión)</div>`;
+      const {data} = await sb.rpc('ticket_owner', {r: sel.value, n: numVal});
+      const o = (data || [])[0], code = fmtNum(numVal, tot);
+
+      if (!o) {
+        if (rStatus !== 'activa') {
+          out.innerHTML = `<div style="padding:10px;border-radius:11px;background:rgba(148,163,184,.14);border:1px solid rgba(148,163,184,.35)">🔒 Sorteo finalizado: el boleto <b>#${code}</b> no tuvo comprador asignado.</div>`;
+        } else {
+          out.innerHTML = `<span class="mu">El boleto <b>#${code}</b> está libre y disponible.</span>`;
+        }
+      } else if (o.status == 'aprobado') {
+        out.innerHTML = `<div style="padding:10px;border-radius:11px;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.35)">✅ Boleto <b>#${code}</b> pertenece a <b>${esc(o.name)}</b></div>`;
+      } else {
+        out.innerHTML = `<div style="padding:10px;border-radius:11px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.35)">⏳ Boleto <b>#${code}</b> reservado (pago en revisión)</div>`;
+      }
     } else {
       const num = $('#scv').value.trim();
       if (!num) return;
@@ -631,19 +720,48 @@ function bind() {
   });
 
   document.querySelectorAll('.pk button[data-n]').forEach(b => b.onclick = () => {
-    qty = +b.dataset.n;
-    document.querySelectorAll('.pk button[data-n]').forEach(x => x.classList.toggle('on', +x.dataset.n == qty));
-    if ($('#q')) $('#q').textContent = qty;
-    upd();
+    syncQuantityUI(+b.dataset.n, false);
   });
-  $('#m') && ($('#m').onclick = () => { qty = Math.max(R.min_qty, qty - 1); $('#q').textContent = qty; upd(); });
-  $('#p') && ($('#p').onclick = () => { qty = Math.min(1000, qty + 1); $('#q').textContent = qty; upd(); });
+  $('#m') && ($('#m').onclick = () => syncQuantityUI(qty - 1, true));
+  $('#p') && ($('#p').onclick = () => syncQuantityUI(qty + 1, true));
+  const qInp = $('#q-input');
+  if (qInp) {
+    qInp.oninput = () => {
+      const v = parseInt(qInp.value, 10);
+      if (Number.isFinite(v)) {
+        qty = v;
+        upd();
+      }
+    };
+    qInp.onchange = () => syncQuantityUI(qInp.value, true);
+    qInp.onblur = () => syncQuantityUI(qInp.value, true);
+  }
 
   $('#addn') && ($('#addn').onclick = () => {
-    const raw = $('#pn').value.trim();
-    if (raw === '') return;
-    const n = +raw;
-    if (Number.isInteger(n) && n >= 0 && n < R.total && !picked.includes(n)) picked.push(n);
+    const raw = ($('#pn').value || '').trim();
+    const errEl = $('#pick-err');
+    const reqLen = ticketDigits(R.total);
+    const maxQ = Math.max(Number(R.min_qty) || 1, Number(R.max_qty) || 100);
+
+    if (!/^\d+$/.test(raw) || raw.length !== reqLen) {
+      if (errEl) errEl.textContent = `Esta rifa usa números de ${reqLen} dígitos.`;
+      return;
+    }
+    const n = parseInt(raw, 10);
+    if (!Number.isInteger(n) || n < 0 || n >= R.total) {
+      if (errEl) errEl.textContent = `Número inválido. Usa números de ${reqLen} dígitos.`;
+      return;
+    }
+    if (picked.includes(n)) {
+      if (errEl) errEl.textContent = `Ya agregaste el #${fmtNum(n, R.total)}.`;
+      return;
+    }
+    if (picked.length >= maxQ) {
+      if (errEl) errEl.textContent = `Máximo ${maxQ} boletos por compra.`;
+      return;
+    }
+    if (errEl) errEl.textContent = '';
+    picked.push(n);
     $('#pn').value = '';
     $('#pl').innerHTML = picked.map(x => `<span data-rm="${x}" style="cursor:pointer">${fmtNum(x, R.total)} ✕</span>`).join('');
     bindPickedRemove();
@@ -652,8 +770,25 @@ function bind() {
   bindPickedRemove();
 
   const goAction = () => {
-    if (R && cnt() >= R.min_qty) checkout();
-    else alert('Selecciona al menos ' + (R ? R.min_qty : 1) + ' boleto(s)');
+    if (!R) return;
+    if (R.pick_mode !== 'choose') {
+      syncQuantityUI($('#q-input') ? $('#q-input').value : qty, true);
+    }
+    const minQ = Math.max(1, Number(R.min_qty) || 1);
+    const maxQ = Math.max(minQ, Number(R.max_qty) || 100);
+    if (cnt() < minQ) {
+      const msg = `Selecciona al menos ${minQ} boleto(s).`;
+      if ($('#qty-err')) $('#qty-err').textContent = msg;
+      if ($('#pick-err')) $('#pick-err').textContent = msg;
+      return;
+    }
+    if (cnt() > maxQ) {
+      const msg = `El máximo por compra es ${maxQ} boleto(s).`;
+      if ($('#qty-err')) $('#qty-err').textContent = msg;
+      if ($('#pick-err')) $('#pick-err').textContent = msg;
+      return;
+    }
+    openPaymentFlow();
   };
   $('#go').onclick = goAction;
   $('#go2') && ($('#go2').onclick = goAction);
@@ -687,59 +822,12 @@ function showPastViewer(rf) {
   $('#x').onclick = () => d.close();
 }
 
-function checkout() {
-  const d = $('#dlg');
-  const methods = Array.isArray(SETTINGS?.payment_methods) ? SETTINGS.payment_methods : [];
-  const methodOptions = methods.length
-    ? methods.map(m => `<option value="${esc(m.name)}">${esc(m.name)} (${esc(m.currency || '')})</option>`).join('')
-    : '';
-
-  d.innerHTML = `<button class="back-btn" id="x">← Cancelar</button>
-  <h2>📋 Tus datos</h2>
-  <p class="mu" style="margin-top:-4px">Rifa: <b>${esc(R.title)}</b> · ${cnt()} boleto(s)</p>
-  <div class="row"><select id="ty" style="width:82px"><option>V</option><option>E</option><option>J</option></select>
-  <input id="ce" inputmode="numeric" placeholder="Número de cédula" style="flex:1"></div>
-  <input id="nm" placeholder="Nombre y apellido">
-  <input id="ph" inputmode="tel" placeholder="WhatsApp (ej: 04121234567)">
-  <select id="es"><option value="">Selecciona tu estado…</option>${ESTADOS.map(e => `<option>${e}</option>`).join('')}</select>
-  ${methodOptions
-    ? `<select id="me"><option value="">Selecciona método de pago…</option>${methodOptions}<option value="Otro">Otro método</option></select>`
-    : `<input id="me" placeholder="Método de pago (Pago Móvil, Zelle, Binance…)">`
-  }
-  <button class="cta" id="ok">Continuar al pago →</button><p class="mu" id="er"></p>`;
-  d.showModal();
-  $('#x').onclick = () => d.close();
-
-  $('#ok').onclick = async () => {
-    const v = id => $(id).value.trim();
-    if (!v('#ce') || !v('#nm') || v('#ph').length < 10 || !v('#es') || !v('#me')) {
-      return $('#er').textContent = 'Por favor completa todos los campos.';
-    }
-    const fullCed = v('#ty') + v('#ce');
-    $('#ok').disabled = true;
-    $('#er').textContent = 'Preparando tu orden…';
-    const pickArg = R.pick_mode == 'choose' ? picked : null;
-    const {data, error} = await sb.rpc('create_order', {
-      r: R.id, ced: fullCed, nm: v('#nm'), ph: v('#ph'), st: v('#es'),
-      q: cnt(), mth: v('#me'), pick: pickArg
-    });
-    if (error) {
-      $('#ok').disabled = false;
-      return $('#er').textContent = error.message;
-    }
-    if (pickArg && pickArg.length && data) {
-      await sb.from('orders').update({requested_nums: pickArg}).eq('id', data).catch(() => {});
-    }
-    pay(data, fullCed, v('#me'));
-  };
-}
-
 function buildCopyFieldsHtml(m) {
   const rows = [];
   const addField = (label, val) => {
     if (!val) return;
     rows.push(`<div class="pay-row-item">
-      <div><span class="mu">${esc(label)}:</span> <b>${esc(val)}</b></div>
+      <div style="min-width:0"><span class="mu">${esc(label)}:</span> <b>${esc(val)}</b></div>
       <button type="button" class="copy-pill" data-copy="${esc(val)}">Copiar</button>
     </div>`);
   };
@@ -755,77 +843,151 @@ function buildCopyFieldsHtml(m) {
     addField('País / Moneda', f.country);
     addField('Nota', f.note);
   }
-  if (m.details) {
-    addField('Datos', m.details);
-  }
+  if (m.details) addField('Datos', m.details);
   return rows.join('') || `<div class="mu">Consulta los datos con el organizador.</div>`;
 }
 
-function pay(oid, fullCed, selectedMethodName) {
+// Flujo limpio sin órdenes fantasma: los datos del comprador viven en memoria hasta
+// completar comprobante + referencia y enviarse en una sola operación.
+function openPaymentFlow(draft) {
   const d = $('#dlg');
-  const allMethods = Array.isArray(SETTINGS?.payment_methods) ? SETTINGS.payment_methods : [];
-  const orderedMethods = selectedMethodName
-    ? [...allMethods].sort((a, b) => (a.name === selectedMethodName ? -1 : b.name === selectedMethodName ? 1 : 0))
-    : allMethods;
+  const methods = Array.isArray(SETTINGS?.payment_methods) ? SETTINGS.payment_methods : [];
+  const initialMethodName = draft?.method || (methods[0]?.name || 'Otro');
 
-  let payHtml = '';
-  if (orderedMethods.length) {
-    payHtml = orderedMethods.map(m => `
-      <div class="pay-card">
-        <div class="row" style="justify-content:space-between;margin-bottom:6px">
-          <div><b>${esc(m.name)}</b> <span class="mu">(${esc(m.currency || '')})</span></div>
-        </div>
-        ${buildCopyFieldsHtml(m)}
-      </div>`).join('');
-  } else {
-    payHtml = `<div class="card" style="white-space:pre-line;margin:8px 0">
-      <button class="copy-pill" id="cp">Copiar datos</button>
-      <div id="pinfo">${esc(R.payment_info || 'Solicita los datos de pago al organizador.')}</div>
-    </div>`;
-  }
+  const getSelectedMethodObj = (name) => methods.find(m => m.name === name) || {
+    name: name || 'Otro',
+    currency: 'VES',
+    fields: {},
+    details: R.payment_info || ''
+  };
 
-  d.innerHTML = `<button class="back-btn" id="x">← Atrás</button>
-  <h2>💳 Realiza tu pago</h2>
-  ${payHtml}
-  <p style="font-size:1.1rem">Total a transferir: <b style="color:var(--ac)">${bs(cnt() * R.price_usd * R.rate)}</b> <span class="mu">($${(cnt() * R.price_usd).toFixed(2)})</span></p>
-  <input id="rf" placeholder="Número de referencia del pago">
+  const methodOptions = methods.length
+    ? methods.map(m => `<option value="${esc(m.name)}" ${m.name === initialMethodName ? 'selected' : ''}>${esc(m.name)} (${esc(m.currency || 'VES')})</option>`).join('') + `<option value="Otro" ${initialMethodName === 'Otro' ? 'selected' : ''}>Otro método</option>`
+    : `<option value="Pago Móvil" selected>Pago Móvil (VES)</option><option value="Zelle">Zelle (USD)</option><option value="Binance">Binance (USDT)</option>`;
+
+  d.innerHTML = `<button class="back-btn" id="x">← Volver</button>
+  <h2>💳 Pago y comprobante</h2>
+  <p class="mu" style="margin-top:-4px">Rifa: <b>${esc(R.title)}</b> · ${cnt()} boleto(s)</p>
+
+  <label class="mu">Método de pago</label>
+  <select id="me">${methodOptions}</select>
+
+  <div id="selected-method-box"></div>
+
+  <div class="total-box" id="method-total-box"></div>
+
+  <div class="row" style="margin-top:6px">
+    <select id="ty" style="width:82px;margin:0"><option ${(draft?.ty || 'V')=='V'?'selected':''}>V</option><option ${(draft?.ty || 'V')=='E'?'selected':''}>E</option><option ${(draft?.ty || 'V')=='J'?'selected':''}>J</option></select>
+    <input id="ce" inputmode="numeric" value="${esc(draft?.ce || '')}" placeholder="Número de cédula" style="flex:1;margin:0">
+  </div>
+  <input id="nm" value="${esc(draft?.nm || '')}" placeholder="Nombre y apellido">
+  <input id="ph" inputmode="tel" value="${esc(draft?.ph || '')}" placeholder="WhatsApp (ej: 04121234567)">
+  <input id="em" type="email" value="${esc(draft?.em || '')}" placeholder="Correo electrónico (opcional)">
+  <select id="es"><option value="">Selecciona tu estado…</option>${ESTADOS.map(e => `<option ${draft?.es === e ? 'selected' : ''}>${e}</option>`).join('')}</select>
+  <input id="rf" value="${esc(draft?.rf || '')}" placeholder="Número de referencia del pago">
   <label class="mu">Adjunta captura legible del comprobante:</label>
   <input id="fl" type="file" accept="image/*">
-  <button class="cta" id="sd">Enviar comprobante</button><p class="mu" id="er"></p>`;
+  <button class="cta" id="sd">Completar y enviar comprobante</button>
+  <p id="er" class="err-txt"></p>`;
 
-  d.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => {
-    const txt = b.dataset.copy;
-    navigator.clipboard?.writeText(txt).catch(() => {});
-    const prev = b.textContent;
-    b.textContent = '✓ Copiado';
-    setTimeout(() => { b.textContent = prev; }, 1400);
-  });
-  $('#cp') && ($('#cp').onclick = () => {
-    navigator.clipboard?.writeText($('#pinfo').innerText).catch(() => {});
-    $('#cp').textContent = '✓ Copiado';
-  });
-  $('#x').onclick = () => checkout();
+  if (!d.open) d.showModal();
+  $('#x').onclick = () => d.close();
+
+  const renderSelectedMethod = () => {
+    const mName = $('#me').value;
+    const mObj = getSelectedMethodObj(mName);
+    const money = formatMoneyForMethod(cnt(), R, mObj);
+
+    $('#selected-method-box').innerHTML = methods.length
+      ? `<div class="pay-card">
+          <div class="row" style="justify-content:space-between;margin-bottom:6px">
+            <b>${esc(mObj.name)}</b>
+            <span class="badge-live" style="margin:0">${esc(money.code)}</span>
+          </div>
+          ${buildCopyFieldsHtml(mObj)}
+        </div>`
+      : `<div class="pay-card" style="white-space:pre-line">${esc(R.payment_info || 'Solicita los datos de pago al organizador.')}</div>`;
+
+    $('#method-total-box').innerHTML = `
+      <div class="row" style="justify-content:space-between;align-items:baseline">
+        <span class="mu">Total a pagar (${esc(money.code)})</span>
+        <b style="color:var(--ac);font-size:1.25rem">${esc(money.text)}</b>
+      </div>
+      <div class="mu" style="font-size:.78rem;margin-top:2px">Referencia base: ${bs(cnt() * R.price_usd * R.rate)} · $${(cnt() * R.price_usd).toFixed(2)}</div>`;
+
+    d.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => {
+      const txt = b.dataset.copy;
+      navigator.clipboard?.writeText(txt).catch(() => {});
+      const prev = b.textContent;
+      b.textContent = '✓ Copiado';
+      setTimeout(() => { b.textContent = prev; }, 1400);
+    });
+  };
+
+  $('#me').onchange = renderSelectedMethod;
+  renderSelectedMethod();
 
   $('#sd').onclick = async () => {
+    const v = id => $(id).value.trim();
     const f = $('#fl').files[0];
-    if (!f || !$('#rf').value.trim()) return $('#er').textContent = 'Ingresa la referencia y adjunta la captura.';
+    if (!v('#ce') || !v('#nm') || v('#ph').length < 10 || !v('#es') || !v('#me')) {
+      return $('#er').textContent = 'Completa cédula, nombre, WhatsApp, estado y método de pago.';
+    }
+    if (!v('#rf') || !f) {
+      return $('#er').textContent = 'Para registrar la orden debes ingresar la referencia y adjuntar el comprobante.';
+    }
+
+    const minQ = Math.max(1, Number(R.min_qty) || 1);
+    const maxQ = Math.max(minQ, Number(R.max_qty) || 100);
+    if (cnt() < minQ || cnt() > maxQ) {
+      return $('#er').textContent = `Cantidad fuera de límites (${minQ} a ${maxQ} boletos).`;
+    }
+
+    const fullCed = v('#ty') + v('#ce');
+    const mObj = getSelectedMethodObj(v('#me'));
+    const money = formatMoneyForMethod(cnt(), R, mObj);
+
     $('#sd').disabled = true;
-    $('#er').textContent = 'Subiendo comprobante…';
+    $('#er').textContent = 'Creando orden y subiendo comprobante…';
+
+    const pickArg = R.pick_mode == 'choose' ? picked : null;
+    const {data: oid, error} = await sb.rpc('create_order', {
+      r: R.id, ced: fullCed, nm: v('#nm'), ph: v('#ph'), st: v('#es'),
+      q: cnt(), mth: v('#me'), pick: pickArg
+    });
+
+    if (error || !oid) {
+      $('#sd').disabled = false;
+      return $('#er').textContent = error?.message || 'No se pudo crear la orden.';
+    }
+
     const ext = (f.name && f.name.includes('.')) ? f.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '') : 'jpg';
     const path = `${R.id}/${oid}-${Date.now()}.${ext || 'jpg'}`;
-    const u = await sb.storage.from('comprobantes').upload(path, f);
-    if (u.error) {
+    const up = await sb.storage.from('comprobantes').upload(path, f);
+
+    if (up.error) {
+      // Limpia la orden si falló la subida del comprobante para no dejar órdenes sin soporte
+      await sb.from('orders').delete().eq('id', oid).catch(() => {});
       $('#sd').disabled = false;
-      return $('#er').textContent = 'Error al subir imagen. Intenta de nuevo.';
+      return $('#er').textContent = 'Error al subir el comprobante. Intenta de nuevo.';
     }
-    await sb.rpc('attach_proof', {oid, rf: $('#rf').value.trim(), url: path});
+
+    await sb.rpc('attach_proof', {oid, rf: v('#rf'), url: path});
+    await sb.from('orders').update({
+      email: v('#em') || null,
+      currency: money.code,
+      amount_currency: money.amount,
+      requested_nums: pickArg || null
+    }).eq('id', oid).catch(() => {});
+
+    if (R.pick_mode == 'choose') picked = [];
 
     d.innerHTML = `<div style="text-align:center;padding:8px 0">
-      <div style="font-size:2.6rem">⏳</div>
-      <h2 style="justify-content:center;font-size:1.3rem">¡Comprobante recibido!</h2>
+      <div style="font-size:2.6rem">✅</div>
+      <h2 style="justify-content:center;font-size:1.3rem">¡Orden enviada a revisión!</h2>
       <div class="notice">
-        Tu compra quedó registrada como <b>PENDIENTE DE APROBACIÓN</b>.<br><br>
-        Dirígete a <b>“Mis tickets”</b> con tu cédula (<b>${esc(fullCed)}</b>) y espera a que el organizador apruebe tu pago.
+        Tu compra quedó registrada como <b>PENDIENTE DE APROBACIÓN</b> con referencia <b>${esc(v('#rf'))}</b>.<br><br>
+        Consulta <b>“Mis tickets”</b> con tu cédula (<b>${esc(fullCed)}</b>) para ver tus números una vez aprobado el pago.
       </div>
       <button class="cta" id="gomis">Ir a Mis tickets ahora →</button>
       <button id="clz" style="width:100%;background:none;border:0;color:var(--mu);padding:12px;cursor:pointer">Cerrar</button>
@@ -871,7 +1033,6 @@ function misTickets(prefillCed) {
   if (digits) runSearch();
 }
 
-// Acceso al panel: mantener presionado el logo/nombre 2 segundos
 const ADMIN_PATH = 'x7k9m2p4q8w1n5v3.html';
 const HOLD_MS = 2000;
 let holdTimer = null, holdBar = null, holdStart = 0;
@@ -891,10 +1052,7 @@ function setupAdminHold() {
     if (navigator.vibrate) navigator.vibrate(35);
     try {
       const resp = await fetch(ADMIN_PATH, {method: 'HEAD', cache: 'no-store'});
-      if (resp.ok) {
-        location.href = ADMIN_PATH;
-        return;
-      }
+      if (resp.ok) { location.href = ADMIN_PATH; return; }
     } catch (_) {}
     location.href = ADMIN_FALLBACK || 'admin.html';
   };
@@ -904,16 +1062,13 @@ function setupAdminHold() {
     holdStart = Date.now();
     holdBar.style.width = '0%';
     holdBar.style.transition = 'none';
-
     clearInterval(holdTimer);
     holdTimer = setInterval(() => {
-      const elapsed = Date.now() - holdStart;
-      const pct = Math.min(100, (elapsed / HOLD_MS) * 100);
+      const pct = Math.min(100, ((Date.now() - holdStart) / HOLD_MS) * 100);
       holdBar.style.width = pct + '%';
-      if (elapsed >= HOLD_MS) {
+      if (pct >= 100) {
         clearInterval(holdTimer);
         holdTimer = null;
-        holdBar.style.width = '100%';
         navigateToAdmin();
       }
     }, 30);
@@ -921,10 +1076,7 @@ function setupAdminHold() {
 
   const cancelHold = () => {
     if (holdTimer) { clearInterval(holdTimer); holdTimer = null; }
-    if (holdBar) {
-      holdBar.style.transition = 'width .2s ease';
-      holdBar.style.width = '0%';
-    }
+    if (holdBar) { holdBar.style.transition = 'width .2s ease'; holdBar.style.width = '0%'; }
   };
 
   brand.addEventListener('touchstart', startHold, {passive: true});
