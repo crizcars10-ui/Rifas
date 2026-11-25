@@ -198,25 +198,102 @@ function renderBuyerSearch() {
     <div id="bq-results" style="margin-top:12px"></div>
   </div>`;
 
+  const bindActions = (box, runFn) => {
+    box.querySelectorAll('[data-p]').forEach(b => {
+      b.onclick = () => openProof(b.dataset.p);
+    });
+
+    box.querySelectorAll('[data-a]').forEach(b => {
+      b.onclick = async () => {
+        b.disabled = true;
+        const {error} = await sb.rpc('set_order_status', {oid: b.dataset.a, st: 'aprobado'});
+        if (error) {
+          alert('Error al aprobar: ' + error.message);
+          b.disabled = false;
+          return;
+        }
+        await runFn();
+      };
+    });
+
+    box.querySelectorAll('[data-c]').forEach(b => {
+      b.onclick = async () => {
+        if (!confirm('¿Cancelar este pedido? Sus boletos quedan libres y el comprador verá el motivo.')) return;
+        const m = prompt('Motivo de la cancelación (el comprador lo verá):');
+        if (m === null) return;
+        b.disabled = true;
+        const {error} = await sb.rpc('set_order_status', {oid: b.dataset.c, st: 'cancelado', reason: m});
+        if (error) {
+          alert('Error al cancelar: ' + error.message);
+          b.disabled = false;
+          return;
+        }
+        await runFn();
+      };
+    });
+
+    box.querySelectorAll('[data-regen]').forEach(b => {
+      b.onclick = async () => {
+        if (!confirm('¿Regenerar los boletos libres de este pedido cancelado?')) return;
+        b.disabled = true;
+        const {data: res, error} = await sb.rpc('reassign_cancelled_order', {
+          p_order_id: b.dataset.regen,
+          p_preferred_nums: null
+        });
+        if (error) {
+          alert('Error al regenerar: ' + error.message);
+          b.disabled = false;
+          return;
+        }
+        alert(res?.ok ? res.message : (res?.error || 'No se pudo regenerar'));
+        await runFn();
+      };
+    });
+  };
+
   const run = async () => {
     const q = ($('#bq-input').value || '').trim();
     const box = $('#bq-results');
-    if (!q) { box.innerHTML = '<p class="mu">Escribe un criterio para buscar.</p>'; return; }
+    const btn = $('#bq-btn');
+
+    if (!q) {
+      box.innerHTML = '<p class="mu">Escribe un criterio para buscar.</p>';
+      return;
+    }
+
+    btn.disabled = true;
     box.innerHTML = '<p class="mu">Buscando…</p>';
+
     const {data, error} = await sb.rpc('admin_search_buyers', {p_query: q});
-    if (error) { box.innerHTML = `<p class="mu" style="color:#fda4af">${esc(error.message)}</p>`; return; }
+    btn.disabled = false;
+
+    if (error) {
+      box.innerHTML = `<p class="mu" style="color:#fda4af">${esc(error.message)}</p>`;
+      return;
+    }
+
     const rows = Array.isArray(data) ? data : [];
-    if (!rows.length) { box.innerHTML = '<p class="mu">No se encontraron registros.</p>'; return; }
+    if (!rows.length) {
+      box.innerHTML = '<p class="mu">No se encontraron registros.</p>';
+      return;
+    }
 
     const grouped = new Map();
     rows.forEach(item => {
-      const key = (item.cedula || item.name || item.order_id).toLowerCase();
-      if (!grouped.has(key)) grouped.set(key, {name: item.name, cedula: item.cedula, phone: item.phone, email: item.email, items: []});
+      const key = String(item.cedula || item.name || item.order_id || item.id || Math.random()).toLowerCase();
+      if (!grouped.has(key)) {
+        grouped.set(key, {
+          name: item.name,
+          cedula: item.cedula,
+          phone: item.phone,
+          email: item.email,
+          items: []
+        });
+      }
       grouped.get(key).items.push(item);
     });
 
-    
-  };box.innerHTML = Array.from(grouped.values()).map(person => `
+    box.innerHTML = Array.from(grouped.values()).map(person => `
       <div class="card" style="margin:10px 0;padding:14px">
         <div class="row" style="justify-content:space-between">
           <div>
@@ -232,48 +309,30 @@ function renderBuyerSearch() {
           const amtText = (o.currency && o.currency !== 'VES' && Number(o.amount_currency) > 0)
             ? `${Number(o.amount_currency).toFixed(2)} ${esc(o.currency)} (${bs(o.amount_bs)})`
             : bs(o.amount_bs);
-          return `<div class="pay-card" style="margin:8px 0 0">
-            <div class="row" style="justify-content:space-between">
-              <b>${esc(o.raffle_title)} <span class="mu">(${esc(o.raffle_status)})</span></b>
-              <span class="st ${esc(o.status)}">${esc(o.status)}</span>
-            </div>
-            <div class="mu" style="margin-top:4px">${o.qty} boleto(s) · ${amtText} · Método: <b>${esc(o.method || '—')}</b> · Ref: <b>${esc(o.ref || '—')}</b></div>
-            <div class="mu">${new Date(o.created_at).toLocaleString('es-VE')}</div>
-            ${o.cancel_reason ? `<div style="color:#fda4af;font-size:.85rem;margin-top:4px">Motivo: ${esc(o.cancel_reason)}</div>` : ''}
-            ${nums.length ? `<div class="nums">${nums.map(n => `<span>${n}</span>`).join('')}</div>` : ''}
-            <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">
-              ${o.proof_url ? `<button class="btn" data-p="${esc(o.proof_url)}">Ver comprobante</button>` : ''}
-              ${phone ? `<a class="btn" href="https://wa.me/${String(phone).replace(/\D/g,'').replace(/^0/,'58')}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
-              ${o.status !== 'aprobado' ? `<button class="btn ok" data-a="${oid}">Aprobar</button>` : ''}
-              ${o.status !== 'cancelado' ? `<button class="btn no" data-c="${oid}">Cancelar</button>` : ''}
-              ${o.status === 'cancelado' ? `<button class="btn ac" data-regen="${oid}">Regenerar libres</button>` : ''}
-            </div>
-          </div>`;
+
+          return `
+            <div class="pay-card" style="margin:8px 0 0">
+              <div class="row" style="justify-content:space-between">
+                <b>${esc(o.raffle_title)} <span class="mu">(${esc(o.raffle_status)})</span></b>
+                <span class="st ${esc(o.status)}">${esc(o.status)}</span>
+              </div>
+              <div class="mu" style="margin-top:4px">${o.qty} boleto(s) · ${amtText} · Método: <b>${esc(o.method || '—')}</b> · Ref: <b>${esc(o.ref || '—')}</b></div>
+              <div class="mu">${new Date(o.created_at).toLocaleString('es-VE')}</div>
+              ${o.cancel_reason ? `<div style="color:#fda4af;font-size:.85rem;margin-top:4px">Motivo: ${esc(o.cancel_reason)}</div>` : ''}
+              ${nums.length ? `<div class="nums">${nums.map(n => `<span>${n}</span>`).join('')}</div>` : ''}
+              <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">
+                ${o.proof_url ? `<button class="btn" data-p="${esc(o.proof_url)}">Ver comprobante</button>` : ''}
+                ${phone ? `<a class="btn" href="https://wa.me/${String(phone).replace(/\D/g,'').replace(/^0/,'58')}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
+                ${o.status !== 'aprobado' ? `<button class="btn ok" data-a="${oid}">Aprobar</button>` : ''}
+                ${o.status !== 'cancelado' ? `<button class="btn no" data-c="${oid}">Cancelar</button>` : ''}
+                ${o.status === 'cancelado' ? `<button class="btn ac" data-regen="${oid}">Regenerar libres</button>` : ''}
+              </div>
+            </div>`;
         }).join('')}
       </div>`).join('');
 
-box.querySelectorAll('[data-p]').forEach(b => b.onclick = () => openProof(b.dataset.p));
-box.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
-  b.disabled = true;
-  await sb.rpc('set_order_status', {oid: b.dataset.a, st: 'aprobado'});
-  await run();
-});
-box.querySelectorAll('[data-c]').forEach(b => b.onclick = async () => {
-  if (!confirm('¿Cancelar este pedido? Sus boletos quedan libres y el comprador verá el motivo.')) return;
-  const m = prompt('Motivo de la cancelación (el comprador lo verá):');
-  if (m === null) return;
-  b.disabled = true;
-  await sb.rpc('set_order_status', {oid: b.dataset.c, st: 'cancelado', reason: m});
-  await run();
-});
-box.querySelectorAll('[data-regen]').forEach(b => b.onclick = async () => {
-  if (!confirm('¿Regenerar los boletos libres de este pedido cancelado?')) return;
-  b.disabled = true;
-  const {data: res} = await sb.rpc('reassign_cancelled_order', {p_order_id: b.dataset.regen, p_preferred_nums: null});
-  alert(res?.ok ? res.message : (res?.error || 'No se pudo regenerar'));
-  await run();
-});
-  
+    bindActions(box, run);
+  };
 
   $('#bq-btn').onclick = run;
   $('#bq-input').onkeydown = e => { if (e.key === 'Enter') run(); };
