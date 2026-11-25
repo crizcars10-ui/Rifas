@@ -1,0 +1,338 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rifas</title>
+<style>
+:root{
+  --bg:#060b16;--bg2:#0c1528;--card:rgba(19,31,56,.78);--card-solid:#131f38;
+  --line:rgba(255,255,255,.1);--ac:#ffb703;--ac2:#fb8500;--tx:#f8fafc;--mu:#94a3b8;
+  --ok:#10b981;--warn:#f59e0b;--err:#ef4444;--glow:rgba(255,183,3,.28)
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0;color:var(--tx);font:15px/1.45 'Inter',system-ui,-apple-system,sans-serif;padding-bottom:98px;
+  background:
+    radial-gradient(circle at 15% 0%,rgba(255,183,3,.14),transparent 42%),
+    radial-gradient(circle at 90% 18%,rgba(59,130,246,.16),transparent 45%),
+    linear-gradient(180deg,var(--bg) 0%,#091122 100%);
+  min-height:100vh;overflow-x:hidden
+}
+main{max-width:540px;margin:auto;padding:14px}
+
+/* Topbar */
+.top{
+  position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;
+  padding:12px 14px;margin:-14px -14px 14px;
+  background:rgba(6,11,22,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line)
+}
+.brand{display:flex;align-items:center;gap:9px;flex:1;font-weight:900;font-size:1.1rem;letter-spacing:-.02em}
+.brand-dot{width:10px;height:10px;border-radius:50%;background:var(--ac);box-shadow:0 0 12px var(--ac);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.65}}
+
+/* Cards & Animations */
+.card{
+  background:var(--card);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0;
+  box-shadow:0 12px 32px rgba(0,0,0,.32);animation:fadeUp .45s cubic-bezier(.16,1,.3,1) both
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+h1{font-size:1.55rem;line-height:1.18;margin:10px 0 6px;font-weight:900;letter-spacing:-.02em}
+h2{font-size:1.05rem;margin:0 0 10px;font-weight:800;display:flex;align-items:center;gap:7px}
+.mu{color:var(--mu);font-size:.88rem}
+.row{display:flex;gap:8px;align-items:center}
+
+/* Carousel for Multiple Active Raffles */
+.car-wrap{position:relative;margin:4px 0 16px;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:var(--card-solid);box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.car-track{display:flex;transition:transform .55s cubic-bezier(.22,1,.36,1);will-change:transform}
+.car-slide{min-width:100%;position:relative;cursor:pointer;user-select:none}
+.car-slide img{width:100%;height:240px;object-fit:cover;display:block;filter:brightness(.92)}
+.car-noimg{height:180px;background:linear-gradient(135deg,#17284a,#0c162c);display:flex;align-items:center;justify-content:center;font-size:2.4rem}
+.car-grad{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,11,22,.1) 25%,rgba(6,11,22,.96) 100%)}
+.car-info{position:absolute;left:16px;right:16px;bottom:14px}
+.badge-live{display:inline-flex;align-items:center;gap:6px;background:rgba(16,185,129,.2);border:1px solid rgba(16,185,129,.45);color:#6ee7b7;padding:3px 10px;border-radius:99px;font-size:.75rem;font-weight:800;margin-bottom:6px}
+.car-title{font-size:1.3rem;font-weight:900;margin:0 0 4px;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.car-meta{display:flex;justify-content:space-between;align-items:center;font-size:.85rem;color:#e2e8f0}
+.car-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:5;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(6,11,22,.65);color:#fff;font-weight:900;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(6px)}
+.car-prev{left:10px}.car-next{right:10px}
+.car-dots{display:flex;justify-content:center;gap:6px;padding:9px;background:rgba(6,11,22,.7)}
+.car-dots i{display:block;height:6px;width:6px;border-radius:99px;background:rgba(255,255,255,.25);transition:all .3s;cursor:pointer}
+.car-dots i.on{width:22px;background:var(--ac)}
+
+/* Progress Bar */
+.bar{height:12px;background:#070d1a;border-radius:99px;overflow:hidden;border:1px solid rgba(255,255,255,.06);position:relative}
+.bar i{
+  display:block;height:100%;border-radius:99px;
+  background:linear-gradient(90deg,var(--ac2),var(--ac),#ffe066);
+  background-size:200% 100%;animation:shimmer 2.2s linear infinite;transition:width .8s cubic-bezier(.22,1,.36,1)
+}
+@keyframes shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+
+/* Countdown */
+.cd{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.cd div{background:#081020;border:1px solid var(--line);border-radius:11px;padding:7px 4px;text-align:center}
+.cd b{display:block;font-size:1.05rem;color:var(--ac);font-variant-numeric:tabular-nums}
+.cd span{font-size:.7rem;color:var(--mu);text-transform:uppercase}
+
+/* Ticket Selector */
+.pk{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+button,input,select{font:inherit;color:var(--tx)}
+.pk button{
+  padding:14px 0;border:1px solid var(--line);background:#091224;border-radius:14px;font-weight:800;font-size:1.05rem;
+  cursor:pointer;transition:transform .15s,background .2s,box-shadow .2s
+}
+.pk button:active{transform:scale(.95)}
+.pk button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#0b0f19;border-color:var(--ac);box-shadow:0 6px 20px var(--glow)}
+.qty-box{display:flex;align-items:center;gap:10px;margin-top:12px;background:#081020;border:1px solid var(--line);border-radius:14px;padding:6px}
+.qty-btn{width:46px;height:44px;border:0;border-radius:10px;background:#152340;font-size:1.3rem;font-weight:900;cursor:pointer}
+.qty-btn:active{transform:scale(.92)}
+
+/* Inputs & Buttons */
+input,select{width:100%;padding:12px 13px;margin:5px 0 10px;background:#081020;border:1px solid var(--line);border-radius:12px;outline:none;transition:border-color .2s}
+input:focus,select:focus{border-color:var(--ac)}
+.cta{
+  width:100%;padding:15px;border:0;border-radius:14px;
+  background:linear-gradient(135deg,var(--ac),var(--ac2));color:#0b0f19;
+  font-weight:900;font-size:1.02rem;cursor:pointer;box-shadow:0 8px 24px var(--glow);
+  transition:transform .15s,filter .2s
+}
+.cta:active{transform:scale(.97)}.cta:disabled{opacity:.55;cursor:not-allowed}
+.btn-ghost{border:1px solid rgba(255,183,3,.45);background:rgba(255,183,3,.1);border-radius:11px;padding:8px 13px;color:var(--ac);font-weight:800;cursor:pointer;font-size:.88rem}
+.tabs{display:flex;background:#081020;padding:4px;border-radius:12px;border:1px solid var(--line);margin-bottom:10px}
+.tabs button{flex:1;padding:9px;border:0;background:none;border-radius:9px;font-weight:700;color:var(--mu);cursor:pointer;transition:all .2s}
+.tabs button.on{background:var(--ac);color:#0b0f19}
+
+/* Floating Bottom Bar */
+.bot{
+  position:fixed;left:0;right:0;bottom:0;z-index:25;
+  background:rgba(8,14,28,.9);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-top:1px solid var(--line);padding:11px 14px calc(11px + env(safe-area-inset-bottom))
+}
+.bot .in{max-width:540px;margin:auto;display:flex;gap:12px;align-items:center}
+
+/* Badges & Ticket Pills */
+.st{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.76rem;font-weight:800;color:#0b0f19;text-transform:uppercase}
+.pendiente{background:#ffd166}.aprobado{background:#34d399}.cancelado{background:#fb7185}
+.nums{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.nums span{
+  background:linear-gradient(180deg,#162647,#0b1426);border:1px solid rgba(255,183,3,.35);
+  color:#fde68a;border-radius:9px;padding:4px 10px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.04em
+}
+
+/* Modal */
+dialog{
+  background:#0d172a;color:var(--tx);border:1px solid rgba(255,255,255,.15);border-radius:22px;
+  width:min(94vw,500px);max-height:88vh;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.75)
+}
+dialog[open]{animation:popIn .28s cubic-bezier(.16,1,.3,1)}
+@keyframes popIn{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:none}}
+dialog::backdrop{background:rgba(2,6,15,.78);backdrop-filter:blur(5px)}
+.hid{display:none!important}
+.copy-btn{float:right;background:rgba(255,183,3,.16);border:1px solid rgba(255,183,3,.4);color:var(--ac);border-radius:8px;padding:4px 9px;font-size:.78rem;font-weight:700;cursor:pointer}
+.notice{background:rgba(245,158,11,.13);border:1px solid rgba(245,158,11,.4);border-radius:14px;padding:13px;margin:12px 0;color:#fde68a;font-size:.92rem}
+</style></head><body><main id="app"><p class="mu">Cargando plataforma…</p></main>
+<div class="bot hid" id="bot"><div class="in"><div id="botp" style="flex:1"></div><button class="cta" style="width:auto;padding:13px 24px" id="go">Participar</button></div></div>
+<dialog id="dlg"></dialog>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const{SB_URL,SB_KEY,BRAND}=window.CFG||{};
+if(typeof supabase=='undefined'||!SB_URL||/PEGA/.test(SB_URL)){
+  document.querySelector('main').innerHTML='<div class="card"><h2>Falta configurar</h2><p class="mu">Verifica tu archivo config.js y tu conexión a internet.</p></div>';
+  throw 'CFG';
+}
+const sb=supabase.createClient(SB_URL,SB_KEY),$=s=>document.querySelector(s);
+const ESTADOS=['Amazonas','Anzoátegui','Apure','Aragua','Barinas','Bolívar','Carabobo','Cojedes','Delta Amacuro','Distrito Capital','Falcón','Guárico','La Guaira','Lara','Mérida','Miranda','Monagas','Nueva Esparta','Portuguesa','Sucre','Táchira','Trujillo','Yaracuy','Zulia'];
+const bs=n=>'Bs '+Number(n).toLocaleString('es-VE',{maximumFractionDigits:2});
+
+// Formatea números con ceros a la izquierda según el total (ej. 10000 -> 4 dígitos: 0333)
+function fmtNum(n,total){
+  const maxVal=Math.max(0,(Number(total)||1000)-1);
+  const len=Math.max(2,String(maxVal).length);
+  return String(n).padStart(len,'0');
+}
+
+let ACTIVES=[],IDX=0,R=null,PAST=[],OFF=0,MORE=false,qty=1,picked=[],SMODE='num',CAR_TIMER=null,CD_TIMER=null;
+document.title=BRAND||'Rifas';
+
+async function load(more){
+  if(!more){
+    const{data}=await sb.from('raffles').select('*').eq('status','activa').order('created_at',{ascending:false});
+    ACTIVES=data||[];
+    for(const rf of ACTIVES){
+      const s=await sb.rpc('raffle_sold',{r:rf.id});
+      rf.sold=s.data||0;
+    }
+    if(IDX>=ACTIVES.length)IDX=0;
+    R=ACTIVES[IDX]||null;
+    OFF=0;PAST=[];
+  }
+  const h=await sb.rpc('raffle_history',{p_off:OFF});
+  PAST=PAST.concat(h.data||[]);OFF+=12;MORE=(h.data||[]).length==12;
+  const{data:top}=R?await sb.rpc('top_buyers',{r:R.id}):{data:[]};
+  render(PAST,top||[]);
+}
+
+function selectRaffle(newIdx){
+  if(!ACTIVES.length)return;
+  IDX=(newIdx+ACTIVES.length)%ACTIVES.length;
+  R=ACTIVES[IDX];
+  qty=Math.max(1,R.min_qty);
+  picked=[];
+  sb.rpc('top_buyers',{r:R.id}).then(({data:top})=>render(PAST,top||[]));
+}
+
+function render(past,top){
+  clearInterval(CAR_TIMER);clearInterval(CD_TIMER);
+  const app=$('#app');
+  const topBar=`<div class="top"><div class="brand"><span class="brand-dot"></span><span>${BRAND||'Rifas'}</span></div><button id="mis" class="btn-ghost">🎟️ Mis tickets</button></div>`;
+
+  if(!R){
+    app.innerHTML=`${topBar}<div class="card"><h2>Sin sorteos activos</h2><p class="mu">Vuelve pronto o consulta tus boletos comprados y sorteos anteriores.</p></div>${searchAndHist(past)}`;
+    $('#bot').classList.add('hid');bind();return;
+  }
+
+  qty=Math.max(qty,R.min_qty);
+  const pct=Math.min(100,R.sold/R.total*100).toFixed(1);
+  const showPct=R.show_pct!==false;
+  const presets=[1,2,5,10,20,50].filter(n=>n>=R.min_qty);
+
+  // Carrusel si hay 2 o más rifas activas, o banner hero si hay 1
+  let heroHtml='';
+  if(ACTIVES.length>1){
+    heroHtml=`<div class="car-wrap" id="car">
+      <div class="car-track" id="ctrack" style="transform:translateX(-${IDX*100}%)">
+        ${ACTIVES.map((rf,i)=>{
+          const p=Math.min(100,rf.sold/rf.total*100).toFixed(1);
+          return `<div class="car-slide" data-slide="${i}">
+            ${rf.image_url?`<img src="${rf.image_url}" alt="">`:`<div class="car-noimg">🏆</div>`}
+            <div class="car-grad"></div>
+            <div class="car-info">
+              <span class="badge-live">● RIFA ACTIVA ${i+1}/${ACTIVES.length}</span>
+              <div class="car-title">${rf.title}</div>
+              <div class="car-meta">
+                <span><b>${bs(rf.price_usd*rf.rate)}</b> ($${rf.price_usd})</span>
+                <span>${rf.show_pct!==false?`Vendido: <b>${p}%</b>`:'Disponible'}</span>
+              </div>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+      <button class="car-arrow car-prev" id="cprev" aria-label="Anterior">‹</button>
+      <button class="car-arrow car-next" id="cnext" aria-label="Siguiente">›</button>
+      <div class="car-dots">${ACTIVES.map((_,i)=>`<i data-dot="${i}" class="${i==IDX?'on':''}"></i>`).join('')}</div>
+    </div>`;
+  }else if(R.image_url){
+    heroHtml=`<div class="car-wrap"><div class="car-slide"><img src="${R.image_url}" alt=""><div class="car-grad"></div><div class="car-info"><span class="badge-live">● RIFA ACTIVA</span></div></div></div>`;
+  }
+
+  app.innerHTML=`${topBar}${heroHtml}
+  <h1>${R.title}</h1>
+  ${R.draw_at?`<div class="mu">📅 Sorteo: ${new Date(R.draw_at).toLocaleString('es-VE')}</div><div class="cd" id="cd"></div>`:''}
+
+  <div class="card">
+    ${showPct?`<div class="row" style="margin-bottom:7px"><span class="mu" style="flex:1">Progreso vendido</span><b style="color:var(--ac)">${pct}%</b></div>
+    <div class="bar"><i style="width:${pct}%"></i></div>`:`<div class="mu">🎟️ Sorteo activo — boletos numerados del <b>${fmtNum(0,R.total)}</b> al <b>${fmtNum(R.total-1,R.total)}</b></div>`}
+    <div class="row" style="margin-top:12px;justify-content:space-between">
+      <div><span class="mu">Valor del boleto</span><div style="font-size:1.25rem;font-weight:900">${bs(R.price_usd*R.rate)} <span class="mu" style="font-size:.9rem">/ $${R.price_usd}</span></div></div>
+      <div style="text-align:right"><span class="mu">Compra mínima</span><div style="font-weight:800">${R.min_qty} boleto(s)</div></div>
+    </div>
+  </div>
+
+  ${R.description?`<div class="card"><h2>🎁 Premios y detalles</h2><div style="white-space:pre-line" class="mu">${R.description}</div></div>`:''}
+
+  <div class="card">
+    ${R.pick_mode=='choose'?`
+      <h2>🎯 Escoge tus números (${fmtNum(0,R.total)} – ${fmtNum(R.total-1,R.total)})</h2>
+      <div class="row"><input id="pn" inputmode="numeric" placeholder="Ej: ${fmtNum(333,R.total)}" style="margin:0;flex:1"><button class="cta" id="addn" style="width:auto;padding:12px 18px">Agregar</button></div>
+      <div class="nums" id="pl">${picked.map(x=>`<span data-rm="${x}" style="cursor:pointer">${fmtNum(x,R.total)} ✕</span>`).join('')}</div>
+    `:`
+      <h2>🎟️ Selecciona cantidad de boletos</h2>
+      <div class="pk">${presets.map(n=>`<button data-n="${n}" class="${n==qty?'on':''}">${n}</button>`).join('')}</div>
+      <div class="qty-box">
+        <button class="qty-btn" id="m">−</button>
+        <div style="flex:1;text-align:center"><b id="q" style="font-size:1.35rem">${qty}</b><div class="mu" style="font-size:.75rem">boletos al azar</div></div>
+        <button class="qty-btn" id="p">+</button>
+      </div>
+    `}
+  </div>
+
+  ${top.length?`<div class="card"><h2>🏆 Top compradores</h2>${top.map((t,i)=>`<div class="row" style="padding:5px 0;border-bottom:1px solid rgba(255,255,255,.05)"><span style="flex:1">${i==0?'🥇':i==1?'🥈':i==2?'🥉':'#'+(i+1)} ${t.name}</span><b>${t.qty} boletos</b></div>`).join('')}</div>`:''}
+  ${searchAndHist(past)}`;
+
+  $('#bot').classList.remove('hid');
+  upd();
+  startCountdown();
+  startCarousel();
+  bind();
+}
+
+function searchAndHist(p){
+  const all=ACTIVES.concat(p);
+  return `<div class="card">
+    <h2>🔍 Buscar boletos</h2>
+    <div class="tabs">
+      <button id="tnum" class="${SMODE=='num'?'on':''}">Por Nº de boleto</button>
+      <button id="tced" class="${SMODE=='ced'?'on':''}">Por Cédula</button>
+    </div>
+    ${SMODE=='num'?`
+      <select id="sr">${all.map(r=>`<option value="${r.id}" data-tot="${r.total}" ${R&&r.id==R.id?'selected':''}>${r.title}</option>`).join('')}</select>
+      <div class="row"><input id="sn" inputmode="numeric" placeholder="Ej: 0333" style="flex:1;margin:0"><button id="sb2" class="cta" style="width:auto;padding:12px 18px">Buscar</button></div>
+    `:`
+      <div class="row"><select id="sct" style="width:74px;margin:0"><option>V</option><option>E</option><option>J</option></select><input id="scv" inputmode="numeric" placeholder="Ej: 24551789" style="flex:1;margin:0"><button id="sb2" class="cta" style="width:auto;padding:12px 18px">Buscar</button></div>
+    `}
+    <div id="sres" style="margin-top:10px"></div>
+  </div>`+
+  (p.length?`<h2>🏁 Sorteos anteriores</h2>${p.map(r=>`<div class="card" style="padding:0;overflow:hidden">
+    ${r.image_url?`<img loading="lazy" src="${r.image_url}" alt="" style="width:100%;height:150px;object-fit:cover;display:block">`:''}
+    <div style="padding:14px"><b>${r.title}</b>
+      <div class="mu">${r.draw_at?new Date(r.draw_at).toLocaleDateString('es-VE'):''} · ${r.sold.toLocaleString()} de ${r.total.toLocaleString()} vendidos</div>
+      ${r.winner_num!=null?`<div style="margin-top:8px;padding:7px 11px;border-radius:10px;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.35)">🎉 Ganador: <b>#${fmtNum(r.winner_num,r.total)}</b> ${r.winner||''}</div>`:''}
+    </div></div>`).join('')}${MORE?'<button class="cta" id="vm">Ver más sorteos</button>':''}`:'');
+}
+
+function startCountdown(){
+  if(!R||!R.draw_at||!$('#cd'))return;
+  const target=new Date(R.draw_at).getTime();
+  const tick=()=>{
+    const diff=Math.max(0,target-Date.now());
+    const d=Math.floor(diff/864e5),h=Math.floor(diff%864e5/36e5),m=Math.floor(diff%36e5/6e4),s=Math.floor(diff%6e4/1e3);
+    if($('#cd'))$('#cd').innerHTML=`<div><b>${String(d).padStart(2,'0')}</b><span>Días</span></div><div><b>${String(h).padStart(2,'0')}</b><span>Horas</span></div><div><b>${String(m).padStart(2,'0')}</b><span>Min</span></div><div><b>${String(s).padStart(2,'0')}</b><span>Seg</span></div>`;
+  };
+  tick();CD_TIMER=setInterval(tick,1000);
+}
+
+function startCarousel(){
+  if(ACTIVES.length<=1)return;
+  let paused=false,sx=0;
+  CAR_TIMER=setInterval(()=>{if(!paused&&!$('#dlg').open)selectRaffle(IDX+1)},3500);
+  const el=$('#car');if(!el)return;
+  el.ontouchstart=e=>{paused=true;sx=e.touches[0].clientX};
+  el.ontouchend=e=>{const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>40)selectRaffle(dx<0?IDX+1:IDX-1);setTimeout(()=>paused=false,4000)};
+}
+
+function cnt(){return R.pick_mode=='choose'?picked.length:qty}
+function upd(){
+  $('#botp').innerHTML=cnt()
+    ?`<div style="font-size:.82rem;color:var(--mu)">${cnt()} boleto(s)</div><div style="font-weight:900;font-size:1.1rem">${bs(cnt()*R.price_usd*R.rate)}</div>`
+    :`<div style="font-weight:800">Elige tus boletos</div>`;
+}
+
+function bind(){
+  $('#cprev')&&($('#cprev').onclick=e=>{e.stopPropagation();selectRaffle(IDX-1)});
+  $('#cnext')&&($('#cnext').onclick=e=>{e.stopPropagation();selectRaffle(IDX+1)});
+  document.querySelectorAll('[data-dot]').forEach(d=>d.onclick=e=>{e.stopPropagation();selectRaffle(+d.dataset.dot)});
+  document.querySelectorAll('[data-slide]').forEach(s=>s.onclick=()=>{if(+s.dataset.slide!=IDX)selectRaffle(+s.dataset.slide)});
+
+  $('#vm')&&($('#vm').onclick=()=>load(true));
+  $('#mis')&&($('#mis').onclick=()=>misTickets());
+  $('#tnum')&&($('#tnum').onclick=()=>{SMODE='num';render(PAST,[])});
+  $('#tced')&&($('#tced').onclick=()=>{SMODE='ced';render(PAST,[])});
+
+  $('#sb2')&&($('#sb2').onclick=async()=>{
+    const out=$('#sres');
+    if(SMODE=='num'){
+      const raw=$('#sn').value.trim();if(raw==='')return;
+      const sel=$('#sr'),tot=+(sel.options[sel.selectedIndex]?.dataset.tot||10000);
+      out.innerHTML='<span class="mu">Consultando…</span>';
+      const{data}=await sb.rpc('ticket_owner',{r:sel.value,n:+raw});
+      const o

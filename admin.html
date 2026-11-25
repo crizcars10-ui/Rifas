@@ -1,0 +1,253 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Panel Organizador</title>
+<style>
+:root{
+  --bg:#060b16;--card:rgba(19,31,56,.82);--line:rgba(255,255,255,.1);
+  --ac:#ffb703;--ac2:#fb8500;--tx:#f8fafc;--mu:#94a3b8;
+  --ok:#34d399;--no:#fb7185;--warn:#ffd166
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0;color:var(--tx);font:15px/1.45 'Inter',system-ui,-apple-system,sans-serif;
+  background:radial-gradient(circle at 20% 0%,rgba(255,183,3,.12),transparent 45%),var(--bg);
+  min-height:100vh;padding-bottom:36px
+}
+main{max-width:660px;margin:auto;padding:14px}
+.card{background:var(--card);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:18px;padding:15px;margin:12px 0;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+h2{font-size:1.15rem;margin:0 0 8px;font-weight:900}.mu{color:var(--mu);font-size:.86rem}
+input,select,textarea,button{font:inherit;color:var(--tx)}
+input,select,textarea{width:100%;padding:11px 12px;margin:4px 0 10px;background:#081020;border:1px solid var(--line);border-radius:11px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--ac)}
+button{padding:10px 15px;border:1px solid var(--line);background:#0d172c;border-radius:11px;font-weight:800;cursor:pointer;transition:transform .12s}
+button:active{transform:scale(.96)}
+.ac{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#0b0f19;border:0}
+.ok{background:var(--ok);color:#062318;border:0}.no{background:var(--no);color:#2b090e;border:0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.stat{background:#081020;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:1.1rem;color:var(--ac)}.stat span{font-size:.74rem;color:var(--mu)}
+.st{padding:3px 10px;border-radius:99px;font-size:.75rem;font-weight:900;color:#0b0f19;text-transform:uppercase}
+.pendiente{background:var(--warn)}.aprobado{background:var(--ok)}.cancelado{background:var(--no)}
+.active-pill{background:rgba(52,211,153,.18);color:#6ee7b7;border:1px solid rgba(52,211,153,.4);padding:2px 9px;border-radius:99px;font-size:.75rem;font-weight:800}
+.closed-pill{background:rgba(251,113,133,.18);color:#fda4af;border:1px solid rgba(251,113,133,.4);padding:2px 9px;border-radius:99px;font-size:.75rem;font-weight:800}
+label{font-size:.82rem;color:var(--mu);font-weight:600}
+.chk-row{display:flex;align-items:center;gap:10px;background:#081020;border:1px solid var(--line);padding:11px 13px;border-radius:12px;margin:8px 0 12px;cursor:pointer}
+.chk-row input{width:20px;height:20px;margin:0;accent-color:var(--ac)}
+.nums span{display:inline-block;background:#081020;border:1px solid rgba(255,183,3,.35);color:#fde68a;border-radius:7px;padding:2px 7px;margin:2px;font-size:.82rem;font-weight:800}
+</style></head><body><main id="app"></main>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const{SB_URL,SB_KEY,BRAND}=window.CFG||{};
+if(typeof supabase=='undefined'||!SB_URL||/PEGA/.test(SB_URL)){
+  document.getElementById('app').innerHTML='<div class="card"><h2>Falta configurar</h2><p class="mu">Verifica config.js y tu internet.</p></div>';throw 'CFG';
+}
+const sb=supabase.createClient(SB_URL,SB_KEY),$=s=>document.querySelector(s);
+const bs=n=>'Bs '+Number(n).toLocaleString('es-VE',{maximumFractionDigits:2});
+function fmtNum(n,total){const len=Math.max(2,String(Math.max(0,(Number(total)||1000)-1)).length);return String(n).padStart(len,'0')}
+
+let RID=null,FLT='pendiente';
+
+async function start(){
+  const{data:{session}}=await sb.auth.getSession();
+  if(!session)return login();
+  home();
+}
+
+function login(){
+  $('#app').innerHTML=`<div class="card" style="max-width:420px;margin:40px auto">
+    <h2>🔐 Panel del organizador</h2>
+    <p class="mu">Ingresa con tu cuenta de administrador.</p>
+    <input id="em" type="email" placeholder="Correo electrónico">
+    <input id="pw" type="password" placeholder="Contraseña">
+    <button class="ac" id="lg" style="width:100%">Entrar al panel</button>
+    <p class="mu" id="er" style="color:#fda4af"></p>
+  </div>`;
+  $('#lg').onclick=async()=>{
+    const{error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});
+    error?$('#er').textContent='Correo o contraseña incorrectos':start();
+  };
+}
+
+async function home(){
+  const{data:rs}=await sb.from('raffles').select('*').order('created_at',{ascending:false});
+  const list=rs||[];
+  RID=(list.some(x=>x.id==RID)?RID:(list[0]&&list[0].id))||null;
+  const activeCount=list.filter(x=>x.status=='activa').length;
+
+  $('#app').innerHTML=`<div class="row" style="margin-bottom:6px">
+    <div style="flex:1"><h2>⚙️ Panel · ${BRAND||'Rifas'}</h2><span class="mu">${activeCount} rifa(s) activa(s) en carrusel público</span></div>
+    <button id="so">Salir</button>
+  </div>
+  <div class="card">
+    <div class="row">
+      <select id="sel" style="flex:1;margin:0">${list.length?list.map(r=>`<option value="${r.id}" ${r.id==RID?'selected':''}>${r.status=='activa'?'🟢':'🔴'} ${r.title}</option>`).join(''):'<option>Sin rifas aún</option>'}</select>
+      <button class="ac" id="nw">+ Nueva rifa</button>
+    </div>
+    <div id="ed" style="margin-top:12px"></div>
+  </div>
+  <div id="od"></div>`;
+
+  $('#so').onclick=async()=>{await sb.auth.signOut();location.reload()};
+  $('#sel').onchange=e=>{RID=e.target.value;home()};
+  $('#nw').onclick=()=>form(null);
+
+  const r=list.find(x=>x.id==RID);
+  if(!r){form(null);return}
+
+  const sold=(await sb.rpc('raffle_sold',{r:r.id})).data||0;
+  const pct=Math.min(100,sold/r.total*100).toFixed(1);
+  const {data:allOrd}=await sb.from('orders').select('status,amount_bs,qty').eq('raffle_id',r.id);
+  const pendCnt=(allOrd||[]).filter(o=>o.status=='pendiente').length;
+  const approvedBs=(allOrd||[]).filter(o=>o.status=='aprobado').reduce((a,b)=>a+Number(b.amount_bs||0),0);
+
+  $('#ed').innerHTML=`
+    <div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <span class="${r.status=='activa'?'active-pill':'closed-pill'}">${r.status=='activa'?'● RIFA ABIERTA (ACTIVA)':'■ RIFA CERRADA (FINALIZADA)'}</span>
+      <span class="mu">% en público: <b>${r.show_pct!==false?'Visible':'Oculto'}</b></span>
+    </div>
+    <div class="g3">
+      <div class="stat"><b>${sold.toLocaleString()} / ${r.total.toLocaleString()}</b><span>Vendidos (${pct}%)</span></div>
+      <div class="stat"><b>${bs(approvedBs)}</b><span>Recaudado aprobado</span></div>
+      <div class="stat"><b>${pendCnt}</b><span>Pagos pendientes</span></div>
+    </div>
+    <div class="row">
+      <button id="ev" style="flex:1">✏️ Editar rifa</button>
+      <button id="tgst" class="${r.status=='activa'?'no':'ok'}" style="flex:1">${r.status=='activa'?'🔒 Cerrar rifa':'🔓 Abrir rifa'}</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <input id="wn" inputmode="numeric" placeholder="Buscar boleto (ej: ${fmtNum(333,r.total)})" style="flex:1;margin:0">
+      <button id="wb">🔍 Dueño</button>
+    </div>
+    <p id="wr" class="mu" style="margin:6px 0 0"></p>`;
+
+  $('#ev').onclick=()=>form(r);
+  $('#tgst').onclick=async()=>{
+    const next=r.status=='activa'?'finalizada':'activa';
+    if(!confirm(next=='finalizada'?'¿Cerrar esta rifa? Dejará de recibir compras en el público.':'¿Volver a abrir esta rifa en el público?'))return;
+    await sb.from('raffles').update({status:next}).eq('id',r.id);
+    home();
+  };
+  $('#wb').onclick=async()=>{
+    const raw=$('#wn').value.trim();if(raw==='')return;
+    const{data}=await sb.from('tickets').select('num,orders(name,cedula,phone,status)').eq('raffle_id',RID).eq('num',+raw);
+    const o=data&&data[0]&&data[0].orders;
+    $('#wr').innerHTML=o?`Boleto <b>#${fmtNum(data[0].num,r.total)}</b>: ${o.name} · ${o.cedula} · ${o.phone} (<b>${o.status}</b>)`:`Nadie tiene el boleto #${fmtNum(+raw,r.total)}.`;
+  };
+  orders(r);
+}
+
+function form(r){
+  const v=r||{title:'',description:'',payment_info:'',price_usd:1,rate:1,total:10000,min_qty:1,pick_mode:'random',status:'activa',show_pct:true,image_url:'',draw_at:null};
+  $('#ed').innerHTML=`<hr style="border:0;border-top:1px solid var(--line);margin:10px 0">
+  <h2>${r?'✏️ Editando: '+r.title:'✨ Nueva rifa'}</h2>
+  <label>Título del sorteo</label><input id="t" value="${v.title}" placeholder="Ej: Gran Rifa Moto 0KM">
+  <label>Descripción / premios</label><textarea id="d" rows="3" placeholder="Premios, condiciones, lotería...">${v.description||''}</textarea>
+  <label>Datos de pago (Pago Móvil, Zelle, Binance, Zinli)</label><textarea id="pi" rows="4">${v.payment_info||''}</textarea>
+  <div class="g2">
+    <div><label>Precio USD</label><input id="pu" type="number" step="0.01" value="${v.price_usd}"></div>
+    <div><label>Tasa (Bs por $)</label><input id="rt" type="number" step="0.01" value="${v.rate}"></div>
+    <div><label>Total boletos (ej: 1000 o 10000)</label><input id="tt" type="number" value="${v.total}" ${r?'disabled':''}></div>
+    <div><label>Mínimo por compra</label><input id="mq" type="number" value="${v.min_qty}"></div>
+  </div>
+  <label>Asignación de boletos</label>
+  <select id="pm" ${r?'disabled':''}><option value="random" ${v.pick_mode=='random'?'selected':''}>Al azar (automático)</option><option value="choose" ${v.pick_mode=='choose'?'selected':''}>El comprador escoge</option></select>
+  <label>Fecha y hora del sorteo</label>
+  <input id="dt" type="datetime-local" value="${v.draw_at?new Date(new Date(v.draw_at)-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):''}">
+  <div class="g2">
+    <div><label>Estado de la rifa</label><select id="ss"><option value="activa" ${v.status=='activa'?'selected':''}>activa (abierta)</option><option value="finalizada" ${v.status=='finalizada'?'selected':''}>finalizada (cerrada)</option></select></div>
+    <div><label>Número ganador (al cerrar)</label><input id="wi" type="number" value="${v.winner_num??''}" placeholder="Ej: 0333"></div>
+  </div>
+  <label class="chk-row"><input type="checkbox" id="sp" ${v.show_pct!==false?'checked':''}><span>Mostrar porcentaje (%) de vendido en la página pública</span></label>
+  <label>Foto o GIF del premio (máx 8 MB)</label><input id="im" type="file" accept="image/*">
+  <div class="row">
+    <button class="ac" id="sv" style="flex:1">💾 Guardar rifa</button>
+    ${r?'<button id="cn">Cancelar</button>':''}
+  </div>
+  <p class="mu" id="er" style="color:#fda4af"></p>`;
+
+  $('#cn')&&($('#cn').onclick=()=>home());
+  $('#sv').onclick=async()=>{
+    let img=v.image_url,f=$('#im').files[0];
+    if(f){
+      if(f.type=='image/gif'&&f.size>8e6)return $('#er').textContent='El GIF pesa más de 8 MB.';
+      if(f.type!='image/gif')f=await shrink(f);
+      const p=`${Date.now()}-${(f.name||'img').replace(/\W/g,'')}`;
+      const u=await sb.storage.from('rifas').upload(p,f);
+      if(u.error)return $('#er').textContent='Error subiendo imagen';
+      img=sb.storage.from('rifas').getPublicUrl(p).data.publicUrl;
+    }
+    const row={
+      title:$('#t').value.trim(),description:$('#d').value,payment_info:$('#pi').value,
+      price_usd:+$('#pu').value,rate:+$('#rt').value,min_qty:+$('#mq').value,
+      status:$('#ss').value,show_pct:$('#sp').checked,
+      winner_num:$('#wi').value===''?null:+$('#wi').value,
+      image_url:img,draw_at:$('#dt').value?new Date($('#dt').value).toISOString():null
+    };
+    if(!row.title)return $('#er').textContent='Escribe un título para la rifa.';
+    if(!r){row.total=Math.min(10000000,+$('#tt').value);row.pick_mode=$('#pm').value}
+    const q=r?sb.from('raffles').update(row).eq('id',r.id):sb.from('raffles').insert(row).select();
+    const{data,error}=await q;
+    if(error)return $('#er').textContent=error.message;
+    if(!r&&data)RID=data[0].id;
+    home();
+  };
+}
+
+async function shrink(f){
+  try{
+    const b=await createImageBitmap(f),k=Math.min(1,1280/Math.max(b.width,b.height)),c=document.createElement('canvas');
+    c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);
+    const bl=await new Promise(r=>c.toBlob(r,'image/webp',.82));
+    return bl&&bl.size<f.size?new File([bl],'img.webp',{type:'image/webp'}):f;
+  }catch(e){return f}
+}
+
+async function orders(r){
+  const{data}=await sb.from('orders').select('*,tickets(num)').eq('raffle_id',RID).eq('status',FLT).order('created_at',{ascending:false}).limit(100);
+  $('#od').innerHTML=`<div class="row" style="margin:12px 0">
+    ${['pendiente','aprobado','cancelado'].map(s=>`<button class="${s==FLT?'ac':''}" style="flex:1;text-transform:capitalize" data-s="${s}">${s}</button>`).join('')}
+  </div>
+  ${(data||[]).map(o=>{
+    const wa=o.phone.replace(/\D/g,'').replace(/^0/,'58');
+    const nums=(o.tickets||[]).map(t=>fmtNum(t.num,r.total)).sort();
+    return `<div class="card">
+      <div class="row" style="justify-content:space-between"><b>${o.name} · ${o.cedula}</b><span class="st ${o.status}">${o.status}</span></div>
+      <div class="mu">${o.phone} · ${o.state||''} · ${o.method||''}</div>
+      <div style="margin:6px 0"><b>${o.qty} boleto(s)</b> · ${bs(o.amount_bs)} · Ref: <b>${o.ref||'—'}</b></div>
+      ${nums.length&&o.status=='aprobado'?`<div class="nums">${nums.map(n=>`<span>${n}</span>`).join('')}</div>`:''}
+      ${o.cancel_reason?`<p class="mu" style="color:#fda4af">Motivo: ${o.cancel_reason}</p>`:''}
+      <div class="row" style="margin-top:10px">
+        ${o.proof_url?`<button data-p="${o.proof_url}">🧾 Comprobante</button>`:''}
+        <a href="https://wa.me/${wa}" target="_blank" style="text-decoration:none"><button type="button">💬 WhatsApp</button></a>
+        ${o.status!='aprobado'?`<button class="ok" data-a="${o.id}">✓ Aprobar</button>`:''}
+        ${o.status!='cancelado'?`<button class="no" data-c="${o.id}">✕ Cancelar</button>`:''}
+      </div>
+    </div>`;
+  }).join('')||'<div class="card"><p class="mu" style="margin:0">No hay pedidos en esta categoría.</p></div>'}`;
+
+  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{FLT=b.dataset.s;orders(r)});
+  document.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{
+    const{data}=await sb.storage.from('comprobantes').createSignedUrl(b.dataset.p,300);
+    window.open(data.signedUrl);
+  });
+  document.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{
+    b.disabled=true;
+    await sb.rpc('set_order_status',{oid:b.dataset.a,st:'aprobado'});
+    home();
+  });
+  document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{
+    const m=prompt('Motivo de la cancelación (el comprador lo verá):');
+    if(m===null)return;
+    b.disabled=true;
+    await sb.rpc('set_order_status',{oid:b.dataset.c,st:'cancelado',reason:m});
+    home();
+  });
+}
+
+sb.channel('o').on('postgres_changes',{event:'*',schema:'public',table:'orders'},()=>{if(RID&&$('#od'))home()}).subscribe();
+start();
+</script></body></html>
