@@ -7,7 +7,7 @@
 <title>Panel Organizador</title>
 <style>
 :root{
-  --bg:#060b16;--card:rgba(19,31,56,.9);--line:rgba(255,255,255,.11);
+  --bg:#060b16;--card:rgba(17,28,50,.92);--line:rgba(255,255,255,.11);
   --ac:#ffb703;--ac2:#fb8500;--tx:#f8fafc;--mu:#94a3b8;
   --ok:#34d399;--no:#fb7185;--warn:#ffd166
 }
@@ -17,7 +17,7 @@ body{
   background:radial-gradient(circle at 20% 0%,color-mix(in srgb,var(--ac) 16%,transparent),transparent 45%),var(--bg);
   min-height:100vh;padding-bottom:48px
 }
-main{max-width:720px;margin:auto;padding:14px}
+main{max-width:740px;margin:auto;padding:14px}
 .card{background:var(--card);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 12px 30px rgba(0,0,0,.35)}
 h2{font-size:1.15rem;margin:0 0 8px;font-weight:900}
 .mu{color:var(--mu);font-size:.86rem}
@@ -38,7 +38,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
 @media(max-width:520px){.g2{grid-template-columns:1fr}}
 .stat{background:#081020;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
-.stat b{display:block;font-size:1.1rem;color:var(--ac)}.stat span{font-size:.74rem;color:var(--mu)}
+.stat b{display:block;font-size:1.08rem;color:var(--ac)}.stat span{font-size:.74rem;color:var(--mu)}
 .st{padding:3px 10px;border-radius:99px;font-size:.75rem;font-weight:900;color:#0b0f19;text-transform:uppercase}
 .pendiente,.reservado{background:var(--warn)}.aprobado,.regenerado{background:var(--ok)}.cancelado,.liberado{background:var(--no)}
 .active-pill{background:rgba(52,211,153,.18);color:#6ee7b7;border:1px solid rgba(52,211,153,.4);padding:3px 10px;border-radius:99px;font-size:.75rem;font-weight:800}
@@ -53,10 +53,10 @@ label{font-size:.82rem;color:var(--mu);font-weight:600;display:block;margin-top:
 .tabs button.on{background:var(--ac);color:#0b0f19}
 .danger-zone{border:1px solid rgba(251,113,133,.4);background:rgba(251,113,133,.08)}
 .modal-bg{position:fixed;inset:0;background:rgba(2,6,15,.85);backdrop-filter:blur(6px);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
-.modal{background:#0d172a;border:1px solid rgba(255,255,255,.15);border-radius:20px;width:min(94vw,500px);max-height:88vh;overflow:auto;padding:20px;animation:pop .24s cubic-bezier(.16,1,.3,1)}
+.modal{background:#0d172a;border:1px solid rgba(255,255,255,.15);border-radius:20px;width:min(94vw,520px);max-height:88vh;overflow:auto;padding:20px;animation:pop .24s cubic-bezier(.16,1,.3,1)}
 @keyframes pop{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
 .viewer-img{max-width:100%;max-height:70vh;border-radius:12px;cursor:zoom-in;transition:transform .3s}
-.viewer-img.zoomed{transform:scale(1.8);cursor:zoom-out}
+.viewer-img.zoomed{transform:scale(1.85);cursor:zoom-out}
 .pay-card{background:#081020;border:1px solid var(--line);border-radius:14px;padding:13px;margin:10px 0}
 .hist-item{border-left:3px solid var(--line);padding:8px 12px;margin:6px 0;background:#081020;border-radius:0 10px 10px 0}
 .hist-item.aprobado,.hist-item.regenerado{border-color:var(--ok)}.hist-item.pendiente,.hist-item.reservado{border-color:var(--warn)}.hist-item.cancelado,.hist-item.liberado{border-color:var(--no)}
@@ -83,7 +83,6 @@ const $ = s => document.querySelector(s);
 const bs = n => 'Bs ' + Number(n || 0).toLocaleString('es-VE', {maximumFractionDigits: 2});
 function ticketDigits(total) { return Math.max(2, String(Math.max(1, (Number(total) || 1000) - 1)).length); }
 function fmtNum(n, total) { return String(n).padStart(ticketDigits(total), '0'); }
-/* Campo numérico con tope de dígitos: recorta y avisa si escriben de más */
 function bindDigits(inp, digits, msg) {
   inp.removeAttribute('maxlength');
   inp.oninput = () => {
@@ -105,7 +104,7 @@ const PAYMENT_TYPES = [
   {code: 'internacional', label: 'Otro país / Moneda (COP, PEN, MXN, EUR...)', currency: 'OTHER'}
 ];
 
-let RID = null, FLT = 'pendiente', VIEW = 'home', SETTINGS = null, RAFFLES_CACHE = [];
+let RID = null, FLT = 'pendiente', VIEW = 'home', SETTINGS = null, RAFFLES_CACHE = [], ORD_FILTER = '';
 
 async function start() {
   const {data: {session}} = await sb.auth.getSession();
@@ -191,9 +190,9 @@ function renderBuyerSearch() {
   $('#main').innerHTML = `
   <div class="card">
     <h2>🔎 Búsqueda avanzada de participantes</h2>
-    <p class="mu">Busca por número de boleto, nombre, cédula, teléfono, correo o referencia de pago. Las rifas eliminadas nunca aparecen.</p>
+    <p class="mu">Busca por número de boleto, nombre, cédula, teléfono, correo o referencia de pago.</p>
     <div class="row">
-      <input id="bq-input" placeholder="Ej: 0333, V-24551789, María, 0412..., REF-8821" style="flex:1;margin:0">
+      <input id="bq-input" placeholder="Ej: 0333, V24551789, María, 0412..., REF8821" style="flex:1;margin:0">
       <button class="ac" id="bq-btn">Buscar</button>
     </div>
     <div id="bq-results" style="margin-top:12px"></div>
@@ -202,35 +201,17 @@ function renderBuyerSearch() {
   const run = async () => {
     const q = ($('#bq-input').value || '').trim();
     const box = $('#bq-results');
-    if (!q) {
-      box.innerHTML = '<p class="mu">Escribe un criterio para buscar.</p>';
-      return;
-    }
-    box.innerHTML = '<p class="mu">Buscando en rifas vigentes…</p>';
+    if (!q) { box.innerHTML = '<p class="mu">Escribe un criterio para buscar.</p>'; return; }
+    box.innerHTML = '<p class="mu">Buscando…</p>';
     const {data, error} = await sb.rpc('admin_search_buyers', {p_query: q});
-    if (error) {
-      box.innerHTML = `<p class="mu" style="color:#fda4af">${esc(error.message)}</p>`;
-      return;
-    }
+    if (error) { box.innerHTML = `<p class="mu" style="color:#fda4af">${esc(error.message)}</p>`; return; }
     const rows = Array.isArray(data) ? data : [];
-    if (!rows.length) {
-      box.innerHTML = '<p class="mu">No se encontraron registros en rifas activas o finalizadas.</p>';
-      return;
-    }
+    if (!rows.length) { box.innerHTML = '<p class="mu">No se encontraron registros.</p>'; return; }
 
-    // Agrupar por participante (cédula/nombre) para mostrar historial completo de participación
     const grouped = new Map();
     rows.forEach(item => {
       const key = (item.cedula || item.name || item.order_id).toLowerCase();
-      if (!grouped.has(key)) {
-        grouped.set(key, {
-          name: item.name,
-          cedula: item.cedula,
-          phone: item.phone,
-          email: item.email,
-          items: []
-        });
-      }
+      if (!grouped.has(key)) grouped.set(key, {name: item.name, cedula: item.cedula, phone: item.phone, email: item.email, items: []});
       grouped.get(key).items.push(item);
     });
 
@@ -266,6 +247,40 @@ function renderBuyerSearch() {
   $('#bq-input').onkeydown = e => { if (e.key === 'Enter') run(); };
 }
 
+async function exportRaffleCsv(r) {
+  const {data, error} = await sb.from('orders').select('*,tickets(num)').eq('raffle_id', r.id).eq('status', 'aprobado').order('created_at', {ascending: true});
+  if (error) return alert('Error exportando: ' + error.message);
+  if (!data || !data.length) return alert('No hay pedidos aprobados en esta rifa todavía.');
+
+  const rows = [['Fecha', 'Cedula', 'Nombre', 'Telefono', 'Correo', 'Cantidad', 'Metodo', 'Referencia', 'Monto_Bs', 'Moneda', 'Monto_Divisa', 'Boletos']];
+  data.forEach(o => {
+    const nums = (o.tickets || []).map(t => fmtNum(t.num, r.total)).sort().join(' | ');
+    rows.push([
+      new Date(o.created_at).toLocaleString('es-VE'),
+      o.cedula,
+      o.name,
+      o.phone,
+      o.email || '',
+      o.qty,
+      o.method || '',
+      o.ref || '',
+      o.amount_bs || 0,
+      o.currency || 'VES',
+      o.amount_currency || '',
+      nums
+    ]);
+  });
+
+  const csv = '\uFEFF' + rows.map(row => row.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], {type: 'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `participantes-${r.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 function renderRaffles(list) {
   VIEW = 'home';
   const r = list.find(x => x.id == RID);
@@ -290,6 +305,7 @@ function renderRaffles(list) {
     const {data: allOrd} = await sb.from('orders').select('status,amount_bs,qty').eq('raffle_id', r.id);
     const pendCnt = (allOrd || []).filter(o => o.status == 'pendiente').length;
     const approvedBs = (allOrd || []).filter(o => o.status == 'aprobado').reduce((a, b) => a + Number(b.amount_bs || 0), 0);
+    const approvedTickets = (allOrd || []).filter(o => o.status == 'aprobado').reduce((a, b) => a + Number(b.qty || 0), 0);
 
     let statusHtml = '';
     if (r.status === 'finalizada') statusHtml = `<span class="closed-pill">■ FINALIZADA</span>`;
@@ -302,13 +318,14 @@ function renderRaffles(list) {
       <span class="mu">Límites: <b>${r.min_qty} – ${r.max_qty || 100}</b></span>
     </div>
     <div class="g3">
-      <div class="stat"><b>${sold.toLocaleString()} / ${r.total.toLocaleString()}</b><span>Vendidos (${pct}%)</span></div>
-      <div class="stat"><b>${bs(approvedBs)}</b><span>Recaudado</span></div>
-      <div class="stat"><b>${pendCnt}</b><span>Pendientes</span></div>
+      <div class="stat"><b>${approvedTickets.toLocaleString()} / ${r.total.toLocaleString()}</b><span>Aprobados (${pct}% ocupado)</span></div>
+      <div class="stat"><b>${bs(approvedBs)}</b><span>Recaudado ($${(approvedTickets * r.price_usd).toFixed(2)})</span></div>
+      <div class="stat"><b>${pendCnt}</b><span>Por revisar</span></div>
     </div>
 
     <div class="row" style="margin-top:10px">
       <button id="ev" style="flex:1">✏️ Editar</button>
+      <button id="exp" style="flex:1">📥 Exportar Excel</button>
       ${r.status === 'activa' ? `
         <button id="pause" class="warn" style="flex:1">${r.paused ? '▶️ Reanudar' : '⏸️ Pausar'}</button>
         <button id="close" class="no" style="flex:1">🔒 Cerrar</button>
@@ -325,11 +342,12 @@ function renderRaffles(list) {
 
     <div class="card danger-zone" style="margin-top:16px;padding:12px">
       <b style="color:#fda4af">Zona peligrosa</b>
-      <p class="mu" style="margin:6px 0 10px">Borrar esta rifa elimina pedidos, boletos, contador y bitácora asociada de forma permanente.</p>
+      <p class="mu" style="margin:6px 0 10px">Borrar esta rifa elimina pedidos, boletos y bitácora asociada de forma permanente.</p>
       <button class="no" id="del" style="width:100%">🗑️ Borrar rifa definitivamente</button>
     </div>`;
 
     $('#ev').onclick = () => form(r);
+    $('#exp').onclick = () => exportRaffleCsv(r);
     $('#pause') && ($('#pause').onclick = async () => {
       await sb.from('raffles').update({paused: !r.paused}).eq('id', r.id);
       home();
@@ -393,7 +411,7 @@ function confirmDelete(r) {
   modal.innerHTML = `<div class="modal" style="border-color:#fb7185">
     <div style="text-align:center;font-size:2.8rem;margin-bottom:8px">⚠️</div>
     <h2 style="text-align:center;color:#fda4af">¿Borrar definitivamente?</h2>
-    <p class="mu" style="text-align:center">Vas a eliminar <b>${esc(r.title)}</b> y TODO lo relacionado:<br>• Pedidos<br>• Boletos y contador<br>• Historial de boletos<br><br>Esta acción <b>no se puede deshacer</b>.</p>
+    <p class="mu" style="text-align:center">Vas a eliminar <b>${esc(r.title)}</b> y TODO lo relacionado:<br>• Pedidos<br>• Boletos<br>• Historial de boletos<br><br>Esta acción <b>no se puede deshacer</b>.</p>
     <label>Escribe <b>BORRAR</b> para confirmar</label>
     <input id="conf" placeholder="BORRAR" autocomplete="off">
     <div class="row" style="margin-top:12px">
@@ -412,7 +430,7 @@ function confirmDelete(r) {
     if (error || (data && data.ok === false)) {
       ok.disabled = false;
       ok.textContent = 'Eliminar para siempre';
-      alert(error?.message || data?.error || 'No se pudo borrar. Revisa permisos en Supabase.');
+      alert(error?.message || data?.error || 'No se pudo borrar.');
       return;
     }
     RID = null;
@@ -427,7 +445,7 @@ async function showTicketHistory(r) {
   if (!raw) return fail(`Escribe un número de ${d} dígitos.`);
   if (!/^\d+$/.test(raw) || raw.length > d) return fail(`Esta rifa usa números de ${d} dígitos.`);
   const n = parseInt(raw, 10);
-  if (n >= r.total) return fail(`Número fuera de rango: esta rifa va del ${fmtNum(0, r.total)} al ${fmtNum(r.total - 1, r.total)}.`);
+  if (n >= r.total) return fail(`Número fuera de rango: va del ${fmtNum(0, r.total)} al ${fmtNum(r.total - 1, r.total)}.`);
   $('#wn').value = fmtNum(n, r.total);
   $('#wr').innerHTML = '<p class="mu">Consultando historial…</p>';
   const {data, error} = await sb.rpc('ticket_status', {r: r.id, n});
@@ -555,7 +573,7 @@ function form(r) {
   const splitPresets = () => { const [mn, mx] = rangeNow(), t = tokens('#qp'); const good = [...new Set(t.filter(x => /^\d+$/.test(x) && +x > mn && +x <= mx).map(Number))].sort((a, b) => a - b); return {mn, mx, good, bad: t.filter(x => !(/^\d+$/.test(x) && +x > mn && +x <= mx))}; };
   const updPrev = () => {
     const {mn, mx, good, bad} = splitPresets();
-    $('#qp-prev').innerHTML = (good.length ? `En la página verán: <span class="nums">${[mn, ...good.slice(0, 5)].map(x => `<span>${x.toLocaleString('es-VE')}</span>`).join('')}</span> <span class="mu">(el mínimo siempre aparece primero)</span>` : 'Vacío: se mostrarán cantidades sugeridas automáticamente (siempre dentro de mín y máx).')
+    $('#qp-prev').innerHTML = (good.length ? `En la página verán: <span class="nums">${[mn, ...good.slice(0, 5)].map(x => `<span>${x.toLocaleString('es-VE')}</span>`).join('')}</span> <span class="mu">(el mínimo siempre aparece primero)</span>` : 'Vacío: se mostrarán cantidades sugeridas automáticamente.')
       + (good.length > 5 ? `<br><span style="color:#fde68a">Solo se muestran 5 además del mínimo.</span>` : '')
       + (bad.length ? `<br><span style="color:#fda4af">Fuera de rango (${mn.toLocaleString('es-VE')} a ${mx.toLocaleString('es-VE')}): ${esc(bad.join(', '))}</span>` : '');
   };
@@ -579,8 +597,8 @@ function form(r) {
     if (!(maxQ >= minQ)) return fail(`El máximo por compra (${maxQ || 0}) no puede ser menor que el mínimo (${minQ}).`);
     if (maxQ > total) return fail(`El máximo por compra (${maxQ.toLocaleString('es-VE')}) no puede superar el total de boletos (${total.toLocaleString('es-VE')}).`);
     const sp = splitPresets();
-    if (sp.bad.length) return fail(`Estos botones están fuera del rango permitido (${minQ.toLocaleString('es-VE')} a ${maxQ.toLocaleString('es-VE')}): ${sp.bad.join(', ')}. Quítalos o ajusta mínimo/máximo.`);
-    if (sp.good.length > 5) return fail('Pon máximo 5 botones además del mínimo (que siempre aparece).');
+    if (sp.bad.length) return fail(`Botones fuera de rango (${minQ} a ${maxQ}): ${sp.bad.join(', ')}.`);
+    if (sp.good.length > 5) return fail('Pon máximo 5 botones además del mínimo.');
     $('#sv').disabled = true;
     let img = v.image_url, f = $('#im').files[0];
     if (f) {
@@ -614,14 +632,10 @@ function form(r) {
       image_url: img,
       draw_at: $('#dt').value ? new Date($('#dt').value).toISOString() : null
     };
-    if (!row.title) return $('#er').textContent = 'Escribe un título.';
     if (!r) { row.total = Math.min(10000000, +$('#tt').value); row.pick_mode = $('#pm').value; row.status = 'activa'; }
     const q = r ? sb.from('raffles').update(row).eq('id', r.id) : sb.from('raffles').insert(row).select();
     const {data, error} = await q;
-    if (error) {
-      $('#sv').disabled = false;
-      return $('#er').textContent = /qty_presets/.test(error.message) ? '⚠️ Falta actualizar la base de datos: ejecuta el archivo 2-actualizacion-v3.sql en Supabase y vuelve a guardar.' : error.message;
-    }
+    if (error) { $('#sv').disabled = false; return $('#er').textContent = error.message; }
     if (!r && data) RID = data[0].id;
     home();
   };
@@ -637,12 +651,22 @@ async function shrink(f) {
 }
 
 async function orders(r) {
-  const {data} = await sb.from('orders').select('*,tickets(num)').eq('raffle_id', r.id).eq('status', FLT).order('created_at', {ascending: false}).limit(80);
+  const {data} = await sb.from('orders').select('*,tickets(num)').eq('raffle_id', r.id).eq('status', FLT).order('created_at', {ascending: false}).limit(100);
+  const filtered = (data || []).filter(o => {
+    if (!ORD_FILTER) return true;
+    const q = ORD_FILTER.toLowerCase();
+    return (o.name || '').toLowerCase().includes(q)
+      || (o.cedula || '').toLowerCase().includes(q)
+      || (o.ref || '').toLowerCase().includes(q)
+      || (o.phone || '').toLowerCase().includes(q);
+  });
+
   $('#od').innerHTML = `
-  <div class="row" style="margin:12px 0">
+  <div class="row" style="margin:12px 0 8px">
     ${['pendiente', 'aprobado', 'cancelado'].map(s => `<button class="${s == FLT ? 'ac' : ''}" style="flex:1;text-transform:capitalize" data-s="${s}">${s}</button>`).join('')}
   </div>
-  ${(data || []).map(o => {
+  <input id="ord-q" value="${esc(ORD_FILTER)}" placeholder="Filtrar rápido por referencia, cédula o nombre…" style="margin-bottom:10px">
+  ${filtered.map(o => {
     const wa = (o.phone || '').replace(/\D/g, '').replace(/^0/, '58');
     const nums = (o.tickets || []).map(t => fmtNum(t.num, r.total)).sort();
     const amtLabel = (o.currency && o.currency !== 'VES' && Number(o.amount_currency) > 0)
@@ -650,7 +674,7 @@ async function orders(r) {
       : bs(o.amount_bs);
     return `<div class="card">
       <div class="row" style="justify-content:space-between"><b>${esc(o.name)} · ${esc(o.cedula)}</b><span class="st ${esc(o.status)}">${esc(o.status)}</span></div>
-      <div class="mu">${esc(o.phone)} · ${o.state && o.state !== '—' ? esc(o.state) + ' · ' : ''}${esc(o.method || '')}</div>
+      <div class="mu">${esc(o.phone)} · ${esc(o.method || '')} · ${new Date(o.created_at).toLocaleString('es-VE')}</div>
       <div style="margin:6px 0"><b>${o.qty} boleto(s)</b> · ${amtLabel} · Ref: <b>${esc(o.ref || '—')}</b></div>
       ${nums.length && o.status == 'aprobado' ? `<div class="nums">${nums.map(n => `<span>${n}</span>`).join('')}</div>` : ''}
       ${o.cancel_reason ? `<p class="mu" style="color:#fda4af">Motivo: ${esc(o.cancel_reason)}</p>` : ''}
@@ -662,8 +686,9 @@ async function orders(r) {
         ${o.status == 'cancelado' ? `<button class="ac" data-regen="${o.id}">♻️ Regenerar libres</button>` : ''}
       </div>
     </div>`;
-  }).join('') || '<div class="card"><p class="mu" style="margin:0">No hay pedidos en esta categoría.</p></div>'}`;
+  }).join('') || '<div class="card"><p class="mu" style="margin:0">No hay pedidos que coincidan en esta categoría.</p></div>'}`;
 
+  $('#ord-q').oninput = e => { ORD_FILTER = e.target.value; orders(r); };
   document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { FLT = b.dataset.s; orders(r); });
   document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => openProof(b.dataset.p));
   document.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
@@ -790,18 +815,14 @@ async function settingsView() {
   $('#back').onclick = () => home();
 
   const syncColors = () => {
-    const p = $('#pc').value;
-    const sec = $('#sc').value;
+    const p = $('#pc').value, sec = $('#sc').value;
     document.documentElement.style.setProperty('--ac', p);
     document.documentElement.style.setProperty('--ac2', sec);
     document.querySelectorAll('#sw-primary .swatch').forEach(sw => sw.classList.toggle('active', sw.dataset.hex.toLowerCase() === p.toLowerCase()));
   };
   $('#pc').oninput = syncColors;
   $('#sc').oninput = syncColors;
-  document.querySelectorAll('#sw-primary .swatch').forEach(sw => sw.onclick = () => {
-    $('#pc').value = sw.dataset.hex;
-    syncColors();
-  });
+  document.querySelectorAll('#sw-primary .swatch').forEach(sw => sw.onclick = () => { $('#pc').value = sw.dataset.hex; syncColors(); });
 
   renderPayMethods(methods);
 
@@ -1011,7 +1032,7 @@ function renderPayMethods(methods) {
 let RT_ORD = null;
 sb.channel('o').on('postgres_changes', {event: '*', schema: 'public', table: 'orders'}, () => {
   clearTimeout(RT_ORD);
-  RT_ORD = setTimeout(() => {      // nunca refrescar mientras el organizador escribe o hay una ventana abierta
+  RT_ORD = setTimeout(() => {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
     if (RID && VIEW === 'home' && !typing && !document.querySelector('.modal-bg')) home();
   }, 1500);
