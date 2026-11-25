@@ -381,10 +381,10 @@ const busy = () => !!$('#dlg')?.open
 ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(e => addEventListener(e, () => { LAST_ACT = Date.now(); AUTO = false; }, {passive: true}));
 addEventListener('scroll', () => { AUTO = false; }, {passive: true});
 
-async function load(more) {
+  async function load(more) {
   if (!more) {
     if (R && busy()) { PENDING = true; return; }
-    sb.rpc('clean_expired_orders').catch(() => {});
+    sb.rpc('clean_expired_orders').then(() => {}, () => {});
     const [, {data: all}, h0] = await Promise.all([
       loadSettings(),
       sb.from('raffles').select('*').order('created_at', {ascending: false}),
