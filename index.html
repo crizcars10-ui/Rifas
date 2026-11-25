@@ -246,6 +246,28 @@ dialog::backdrop{background:rgba(2,6,15,.78);backdrop-filter:blur(5px)}
 .socials a{color:var(--ac);font-weight:800;text-decoration:none;font-size:.9rem}
 .pay-card{background:rgba(8,16,32,.8);border:1px solid var(--line);border-radius:14px;padding:13px;margin:10px 0}
 .back-btn{display:inline-flex;align-items:center;gap:6px;color:var(--ac);font-weight:800;background:none;border:0;padding:6px 0;cursor:pointer;margin-bottom:6px}
+/* ---- v3: carrusel, checkout en pasos, feedback ---- */
+dialog label.lb,.lb{display:block;font-size:.82rem;color:var(--mu);font-weight:600;margin:4px 0 0}
+.swap{animation:fadeUp .32s cubic-bezier(.16,1,.3,1) both}
+.car-count{position:absolute;top:12px;left:12px;z-index:5;background:rgba(6,11,22,.7);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:99px;padding:3px 11px;font-size:.78rem;font-weight:800;backdrop-filter:blur(6px)}
+.car-arrow{width:40px;height:40px;font-size:1.4rem}
+.car-dots i{height:8px;width:8px;position:relative}.car-dots i.on{width:24px}
+.car-dots i::after{content:"";position:absolute;inset:-10px -5px}
+.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+input.bad{border-color:var(--err)!important}
+.stepper{display:flex;gap:6px;margin:2px 0 12px}.stepper i{flex:1;height:4px;border-radius:99px;background:rgba(255,255,255,.14);transition:background .3s}.stepper i.on{background:var(--ac)}
+.sum{display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(8,16,32,.8);border:1px solid var(--line);border-radius:14px;padding:11px 13px;margin:8px 0 12px}
+.mchips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.mchips::-webkit-scrollbar{display:none}
+.mchips button{flex:0 0 auto;padding:10px 14px;border:1px solid var(--line);background:rgba(9,18,36,.8);border-radius:12px;font-weight:800;cursor:pointer}
+.mchips button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#0b0f19;border-color:var(--ac)}.mchips button.on .mu{color:#0b0f19}
+.proof{display:flex;align-items:center;gap:12px;border:1.5px dashed color-mix(in srgb,var(--ac) 55%,transparent);border-radius:14px;padding:12px;margin:6px 0 10px;cursor:pointer}
+.proof img{width:56px;height:56px;border-radius:10px;object-fit:cover}
+.spin{display:inline-block;width:15px;height:15px;border:2.5px solid rgba(11,15,25,.3);border-top-color:#0b0f19;border-radius:50%;animation:rot .7s linear infinite;vertical-align:-3px;margin-right:8px}
+@keyframes rot{to{transform:rotate(360deg)}}
+.ok-pop{font-size:2.8rem;animation:popIn .5s cubic-bezier(.16,1,.3,1)}
+.cta:disabled .spin{border-color:rgba(11,15,25,.3);border-top-color:#0b0f19}
+@media (prefers-reduced-motion:reduce){.shake,.swap,.ok-pop,.spin{animation:none!important}.car-track{transition:none}}
 </style>
 </head>
 <body>
@@ -270,7 +292,6 @@ if (typeof supabase == 'undefined' || !SB_URL || /PEGA/.test(SB_URL)) {
 }
 const sb = supabase.createClient(SB_URL, SB_KEY);
 const $ = s => document.querySelector(s);
-
 const bs = n => 'Bs ' + Number(n || 0).toLocaleString('es-VE', {maximumFractionDigits: 2});
 
 function ticketDigits(total) {
@@ -308,7 +329,7 @@ function formatMoneyForMethod(ticketQty, raffle, methodObj) {
 }
 
 let ACTIVES = [], ALL_RAFFLES = [], IDX = 0, R = null, PAST = [], OFF = 0, MORE = false;
-let qty = 1, picked = [], SMODE = 'num', CAR_TIMER = null, CD_TIMER = null, FX_TIMER = null, SETTINGS = null, CAR_PAUSED = false, qtyInvalid = false;
+let SMODE = 'num', CAR_TIMER = null, CD_TIMER = null, FX_TIMER = null, SETTINGS = null;
 
 function applyThemeAndFx() {
   const theme = SETTINGS?.theme || 'default';
@@ -374,59 +395,134 @@ async function loadSettings() {
   document.title = SETTINGS.brand_name || BRAND || 'Rifas';
 }
 
-function raffleLimits(raffle = R) {
-  const total = Math.max(1, Math.floor(Number(raffle?.total) || 100));
-  const minQ = Math.min(total, Math.max(1, Math.floor(Number(raffle?.min_qty) || 1)));
-  const configuredMax = Math.floor(Number(raffle?.max_qty) || 100);
-  const maxQ = Math.max(minQ, Math.min(total, configuredMax));
-  return {minQ, maxQ};
+/* ============================================================
+   NÚCLEO: los límites SIEMPRE salen de la rifa seleccionada.
+   La rifa activa se identifica por ID (no por posición) y el
+   estado (cantidad / números) vive por separado para cada rifa.
+   ============================================================ */
+const ST = {}, TOP = {};
+let CUR_ID = null, AUTO = true, PENDING = false, LAST_ACT = 0, SEARCH_RID = null, DRAFT = {ty: 'V'}, RT = null;
+const nf = n => Number(n).toLocaleString('es-VE');
+
+function limits(rf) {
+  const total = Math.max(0, Number(rf?.total) || 0);
+  const avail = Math.max(0, total - (Number(rf?.sold) || 0));
+  const min = Math.max(1, Math.floor(Number(rf?.min_qty)) || 1);
+  const cfg = Math.floor(Number(rf?.max_qty)) || 100;
+  const max = Math.max(min, Math.min(cfg, total || cfg));
+  const maxNow = Math.min(max, avail);                 // lo máximo que puede comprar ahora
+  const lo = avail > 0 ? Math.min(min, avail) : 0;     // si quedan menos que el mínimo, se permite llevarse lo que queda
+  return {min, max, maxNow, lo, avail, total, digits: ticketDigits(total)};
 }
-function clampQty(val, raffle = R) {
-  const {minQ, maxQ} = raffleLimits(raffle);
-  const raw = String(val ?? '').trim();
-  if (!/^\d+$/.test(raw)) return minQ;
-  const parsed = Number(raw);
-  if (!Number.isSafeInteger(parsed)) return maxQ;
-  return Math.min(maxQ, Math.max(minQ, parsed));
+
+function presetsFor(rf) {
+  const L = limits(rf);
+  if (L.maxNow < 1) return [];
+  const ok = n => Number.isInteger(n) && n > L.lo && n <= L.maxNow;
+  let extra = (Array.isArray(rf.qty_presets) ? rf.qty_presets.map(Number) : []).filter(ok);
+  if (!extra.length) extra = [2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].filter(ok);
+  return [...new Set([L.lo, ...extra])].sort((a, b) => a - b).slice(0, 6);   // el mínimo siempre va primero
 }
+
+function S(rf = R) { return ST[rf.id] || (ST[rf.id] = {qty: limits(rf).lo || 1, picked: []}); }
+function fixState(rf) {
+  const L = limits(rf), s = S(rf);
+  s.qty = Math.min(Math.max(s.qty || 0, L.lo), L.maxNow) || L.lo;
+  s.picked = s.picked.filter(n => n >= 0 && n < L.total).slice(0, L.maxNow);
+}
+function cnt() { return R ? (R.pick_mode == 'choose' ? S().picked.length : S().qty) : 0; }
+
+/* Teclado numérico con tope de dígitos: avisa si intentan escribir de más */
+function bindDigits(inp, digits, msg) {
+  inp.removeAttribute('maxlength');
+  inp.oninput = () => {
+    const d = typeof digits == 'function' ? digits() : digits;
+    const clean = inp.value.replace(/\D/g, '');
+    if (clean.length > d) { inp.value = clean.slice(0, d); msg(`Esta rifa usa números de ${d} dígitos.`); }
+    else { if (clean !== inp.value) inp.value = clean; msg(''); }
+  };
+}
+
+/* "Ocupado": hay un diálogo abierto, se está escribiendo o hubo actividad reciente.
+   Mientras tanto la página NO se redibuja ni el carrusel se mueve solo. */
+const busy = () => !!$('#dlg')?.open
+  || (document.activeElement && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName) && $('#app').contains(document.activeElement))
+  || Date.now() - LAST_ACT < 5000;
+['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(e => addEventListener(e, () => { LAST_ACT = Date.now(); AUTO = false; }, {passive: true}));
+addEventListener('scroll', () => { AUTO = false; }, {passive: true});
 
 async function load(more) {
   if (!more) {
-    await loadSettings();
-    const {data: all} = await sb.from('raffles').select('*').order('created_at', {ascending: false});
-    ALL_RAFFLES = all || [];
-    ACTIVES = ALL_RAFFLES.filter(x => x.status === 'activa' && !x.paused);
-    for (const rf of ACTIVES) {
-      const s = await sb.rpc('raffle_sold', {r: rf.id});
-      rf.sold = s.data || 0;
-    }
-    if (IDX >= ACTIVES.length) IDX = 0;
-    R = ACTIVES[IDX] || null;
-    if (R) qty = clampQty(qty);
-    OFF = 0;
-    PAST = [];
+    if (R && busy()) { PENDING = true; return; }
+    const [, {data: all}, h0] = await Promise.all([
+      loadSettings(),
+      sb.from('raffles').select('*').order('created_at', {ascending: false}),
+      sb.rpc('raffle_history', {p_off: 0})
+    ]);
+    const act = (all || []).filter(x => x.status === 'activa' && !x.paused);
+    await Promise.all(act.map(async rf => { rf.sold = (await sb.rpc('raffle_sold', {r: rf.id})).data || 0; }));
+    const cur = act.find(x => x.id === CUR_ID) || act[0] || null;
+    const top = cur ? (await sb.rpc('top_buyers', {r: cur.id})).data || [] : [];
+    if (R && busy()) { PENDING = true; return; }      // el usuario empezó a interactuar mientras cargaba
+    PENDING = false;
+    ALL_RAFFLES = all || []; ACTIVES = act;
+    IDX = Math.max(0, ACTIVES.findIndex(x => x.id === CUR_ID));
+    R = ACTIVES[IDX] || null; CUR_ID = R?.id || null;
+    ACTIVES.forEach(fixState);
+    if (R) TOP[R.id] = top;
+    PAST = h0.data || []; OFF = 12; MORE = PAST.length == 12;
+    return render();
   }
   const h = await sb.rpc('raffle_history', {p_off: OFF});
-  PAST = PAST.concat(h.data || []);
-  OFF += 12;
-  MORE = (h.data || []).length == 12;
-  const {data: top} = R ? await sb.rpc('top_buyers', {r: R.id}) : {data: []};
-  render(PAST, top || []);
+  PAST = PAST.concat(h.data || []); OFF += 12; MORE = (h.data || []).length == 12;
+  render();
 }
 
-function selectRaffle(newIdx, manual = true) {
+function fetchTop(rf) {
+  sb.rpc('top_buyers', {r: rf.id}).then(({data}) => {
+    TOP[rf.id] = data || [];
+    if (R && R.id === rf.id && $('#topbox')) $('#topbox').innerHTML = topHtml(rf);   // solo si sigue siendo la rifa visible
+  });
+}
+function topHtml(rf) {
+  const top = TOP[rf.id] || [];
+  return top.length ? `<div class="card"><h2>🏆 Top compradores</h2>${top.map((t, i) => `<div class="row" style="padding:5px 0;border-bottom:1px solid var(--line)"><span style="flex:1">${i == 0 ? '🥇' : i == 1 ? '🥈' : i == 2 ? '🥉' : '#' + (i + 1)} ${esc(t.name)}</span><b>${t.qty} boletos</b></div>`).join('')}</div>` : '';
+}
+
+/* Cambio manual o automático de rifa: solo cambia el hero y el cuerpo, sin redibujar toda la página */
+function go(i) {
   if (!ACTIVES.length) return;
-  if (manual) CAR_PAUSED = true;
-  IDX = (newIdx + ACTIVES.length) % ACTIVES.length;
-  R = ACTIVES[IDX];
-  qty = clampQty(R.min_qty);
-  qtyInvalid = false;
-  picked = [];
-  sb.rpc('top_buyers', {r: R.id}).then(({data: top}) => render(PAST, top || []));
+  IDX = (i + ACTIVES.length) % ACTIVES.length;
+  R = ACTIVES[IDX]; CUR_ID = R.id;
+  const tr = $('#ctrack'); if (tr) tr.style.transform = `translateX(-${IDX * 100}%)`;
+  document.querySelectorAll('[data-dot]').forEach((d, k) => d.classList.toggle('on', k === IDX));
+  if ($('#ccount')) $('#ccount').textContent = `${IDX + 1}/${ACTIVES.length}`;
+  renderBody();
+  fetchTop(R);
 }
 
-function render(past, top) {
-  clearInterval(CAR_TIMER);
+function heroHtml() {
+  const multi = ACTIVES.length > 1;
+  return `<div class="car-wrap" id="car"><div class="car-track" id="ctrack" style="transform:translateX(-${IDX * 100}%)">
+    ${ACTIVES.map((rf, i) => {
+      const L = limits(rf), p = Math.min(100, (rf.sold || 0) / rf.total * 100).toFixed(1);
+      return `<div class="car-slide">
+        ${rf.image_url ? `<img src="${esc(rf.image_url)}" alt="">` : `<div class="car-noimg">🏆</div>`}
+        <div class="car-grad"></div>
+        <div class="car-info">
+          ${L.avail <= 0 ? `<span class="badge-sold">AGOTADA</span>` : `<span class="badge-live">● RIFA ACTIVA${multi ? ` ${i + 1}/${ACTIVES.length}` : ''}</span>`}
+          <div class="car-title">${esc(rf.title)}</div>
+          <div class="car-meta"><span><b>${bs(rf.price_usd * rf.rate)}</b> ($${rf.price_usd})</span>${rf.show_pct !== false ? `<span><b>${p}%</b></span>` : `<span>Disponible</span>`}</div>
+        </div></div>`;
+    }).join('')}</div>
+    ${multi ? `<span class="car-count" id="ccount">${IDX + 1}/${ACTIVES.length}</span>
+    <button class="car-arrow car-prev" id="cprev" aria-label="Rifa anterior">‹</button>
+    <button class="car-arrow car-next" id="cnext" aria-label="Rifa siguiente">›</button>
+    <div class="car-dots">${ACTIVES.map((_, i) => `<i data-dot="${i}" class="${i === IDX ? 'on' : ''}"></i>`).join('')}</div>` : ''}
+  </div>`;
+}
+
+function render() {
   clearInterval(CD_TIMER);
   const app = $('#app');
   const brandName = SETTINGS?.brand_name || BRAND || 'Rifas';
@@ -434,102 +530,66 @@ function render(past, top) {
   const topBar = `<div class="top"><div class="brand" title="Mantén presionado 2s para acceder al panel">${logoHtml}<span>${esc(brandName)}</span></div><button id="mis" class="btn-ghost">🎟️ Mis tickets</button></div>`;
 
   if (!R) {
-    app.innerHTML = `${topBar}<div class="card"><h2>Sin sorteos activos</h2><p class="mu">Vuelve pronto o consulta tus boletos y sorteos anteriores.</p></div>${searchAndHist(past)}${footerHtml()}`;
+    app.innerHTML = `${topBar}<div class="card"><h2>Sin sorteos activos</h2><p class="mu">Vuelve pronto o consulta tus boletos y sorteos anteriores.</p></div><div id="searchbox"></div>${histHtml(PAST)}${footerHtml()}`;
     $('#bot').classList.add('hid');
-    bind();
+    renderSearch(); bindStatic();
     return;
   }
+  app.innerHTML = `${topBar}<div id="herobox">${heroHtml()}</div><div id="rbody"></div><div id="searchbox"></div>${histHtml(PAST)}${footerHtml()}`;
+  $('#bot').classList.remove('hid');
+  renderBody(); renderSearch(); bindStatic(); bindHero(); startCarousel();
+}
 
-  qty = clampQty(qty);
-  const {maxQ} = raffleLimits(R);
-  const pct = Math.min(100, (R.sold || 0) / R.total * 100).toFixed(1);
-  const showPct = R.show_pct !== false;
-  const popular = Array.isArray(R.popular_qtys) ? R.popular_qtys.map(Number) : [];
-  const configuredPresets = Array.isArray(R.quantity_presets) ? R.quantity_presets : [1, 5, 10, 20, 50];
-  const presets = [...new Set([Number(R.min_qty) || 1, ...configuredPresets.map(Number)].filter(n => Number.isInteger(n) && n >= R.min_qty && n <= maxQ))].sort((a,b) => a-b);
+function renderBody() {
+  const rb = $('#rbody'); if (!rb || !R) return;
+  const rf = R, L = limits(rf), s = S(rf), choose = rf.pick_mode == 'choose';
+  const pct = Math.min(100, (rf.sold || 0) / rf.total * 100).toFixed(1);
+  const popular = Array.isArray(rf.popular_qtys) ? rf.popular_qtys.map(Number) : [];
+  const ex = fmtNum(Math.floor((L.total - 1) / 3), L.total);
+  const limTxt = L.avail <= 0 ? 'Agotada' : `Mín ${nf(L.lo)} · Máx ${nf(L.maxNow)}`;
 
-  let heroHtml = '';
-  if (ACTIVES.length > 1) {
-    heroHtml = `<div class="car-wrap" id="car">
-      <div class="car-track" id="ctrack" style="transform:translateX(-${IDX * 100}%)">
-        ${ACTIVES.map((rf, i) => {
-          const p = Math.min(100, (rf.sold || 0) / rf.total * 100).toFixed(1);
-          return `<div class="car-slide" data-slide="${i}">
-            ${rf.image_url ? `<img src="${esc(rf.image_url)}" alt="">` : `<div class="car-noimg">🏆</div>`}
-            <div class="car-grad"></div>
-            <div class="car-info">
-              <span class="badge-live">● RIFA ACTIVA ${i + 1}/${ACTIVES.length}</span>
-              <div class="car-title">${esc(rf.title)}</div>
-              <div class="car-meta">
-                <span><b>${bs(rf.price_usd * rf.rate)}</b> ($${rf.price_usd})</span>
-                ${rf.show_pct !== false ? `<span><b>${p}%</b></span>` : `<span>Disponible</span>`}
-              </div>
-            </div>
-          </div>`;
-        }).join('')}
+  const progress = rf.show_pct !== false
+    ? `<div class="row" style="margin-bottom:7px"><span class="mu" style="flex:1">Progreso</span><b style="color:var(--ac)">${pct}%</b></div><div class="bar"><i style="width:${pct}%"></i></div>`
+    : `<div class="mu">🎟️ Participación abierta — números de <b>${fmtNum(0, L.total)}</b> a <b>${fmtNum(L.total - 1, L.total)}</b></div>`;
+
+  let selector;
+  if (L.avail <= 0) {
+    selector = `<h2>😔 Esta rifa está agotada</h2><p class="mu">Ya no quedan boletos disponibles. Revisa las otras rifas activas.</p>`;
+  } else if (choose) {
+    selector = `<h2>🎯 Escoge tus números</h2>
+      <p class="mu" style="margin-top:-4px">Del <b>${fmtNum(0, L.total)}</b> al <b>${fmtNum(L.total - 1, L.total)}</b> (${L.digits} dígitos) · mín ${nf(L.lo)} · máx ${nf(L.maxNow)}</p>
+      <div class="row"><input id="pn" inputmode="numeric" autocomplete="off" placeholder="Ej: ${ex}" style="margin:0;flex:1"><button class="cta" id="addn" style="width:auto;padding:12px 18px">Agregar</button></div>
+      <p id="pick-err" class="err-txt"></p>
+      <div class="mu" id="pick-count"></div>
+      <div class="nums" id="pl"></div>`;
+  } else {
+    selector = `<h2>🎟️ Selecciona cantidad de boletos</h2>
+      <div class="pk">${presetsFor(rf).map(n => `<button type="button" data-n="${n}" class="${n == s.qty ? 'on' : ''}">${nf(n)}${popular.includes(n) ? `<span class="pop-badge">POPULAR</span>` : ''}</button>`).join('')}</div>
+      <div class="qty-box">
+        <button type="button" class="qty-btn" id="m" aria-label="Menos">−</button>
+        <div style="flex:1;text-align:center">
+          <input type="text" inputmode="numeric" autocomplete="off" id="q-input" class="qty-input" value="${s.qty || ''}" aria-label="Cantidad de boletos">
+          <div class="mu" style="font-size:.75rem">boletos al azar · mín ${nf(L.lo)} · máx ${nf(L.maxNow)}</div>
+        </div>
+        <button type="button" class="qty-btn" id="p" aria-label="Más">+</button>
       </div>
-      <button class="car-arrow car-prev" id="cprev" aria-label="Anterior">‹</button>
-      <button class="car-arrow car-next" id="cnext" aria-label="Siguiente">›</button>
-      <div class="car-dots">${ACTIVES.map((_, i) => `<i data-dot="${i}" class="${i == IDX ? 'on' : ''}"></i>`).join('')}</div>
-    </div>`;
-  } else if (R.image_url) {
-    heroHtml = `<div class="car-wrap"><div class="car-slide"><img src="${esc(R.image_url)}" alt=""><div class="car-grad"></div><div class="car-info"><span class="badge-live">● RIFA ACTIVA</span></div></div></div>`;
+      <p id="qty-err" class="err-txt"></p>`;
   }
 
-  const progressBlock = showPct
-    ? `<div class="row" style="margin-bottom:7px"><span class="mu" style="flex:1">Progreso</span><b style="color:var(--ac)">${pct}%</b></div>
-       <div class="bar"><i style="width:${pct}%"></i></div>`
-    : `<div class="mu">🎟️ Participación abierta — números de <b>${fmtNum(0, R.total)}</b> a <b>${fmtNum(R.total - 1, R.total)}</b></div>`;
-
-  app.innerHTML = `${topBar}${heroHtml}
-  <h1>${esc(R.title)}</h1>
-  ${R.draw_at ? `<div class="mu">📅 Sorteo: ${new Date(R.draw_at).toLocaleString('es-VE')}</div><div class="cd" id="cd"></div>` : ''}
-
-  <div class="card">
-    ${progressBlock}
+  rb.innerHTML = `<h1>${esc(rf.title)}</h1>
+  ${rf.draw_at ? `<div class="mu">📅 Sorteo: ${new Date(rf.draw_at).toLocaleString('es-VE')}</div><div class="cd" id="cd"></div>` : ''}
+  <div class="card">${progress}
     <div class="row" style="margin-top:12px;justify-content:space-between">
-      <div><span class="mu">Valor del boleto</span><div style="font-size:1.25rem;font-weight:900">${bs(R.price_usd * R.rate)} <span class="mu" style="font-size:.9rem">/ $${R.price_usd}</span></div></div>
-      <div style="text-align:right"><span class="mu">Límites por compra</span><div style="font-weight:800">Mín ${R.min_qty} · Máx ${maxQ}</div></div>
+      <div><span class="mu">Valor del boleto</span><div style="font-size:1.25rem;font-weight:900">${bs(rf.price_usd * rf.rate)} <span class="mu" style="font-size:.9rem">/ $${rf.price_usd}</span></div></div>
+      <div style="text-align:right"><span class="mu">Por compra</span><div style="font-weight:800">${limTxt}</div></div>
     </div>
   </div>
+  ${rf.description ? `<div class="card"><h2>🎁 Premios y detalles</h2><div style="white-space:pre-line" class="mu">${esc(rf.description)}</div></div>` : ''}
+  <div class="card" id="selector">${selector}${L.avail > 0 ? `<button class="cta" id="go2" style="margin-top:10px">Participar ahora →</button>` : ''}</div>
+  <div id="topbox">${topHtml(rf)}</div>`;
 
-  ${R.description ? `<div class="card"><h2>🎁 Premios y detalles</h2><div style="white-space:pre-line" class="mu">${esc(R.description)}</div></div>` : ''}
-
-  <div class="card" id="selector">
-    ${R.pick_mode == 'choose' ? `
-      <h2>🎯 Escoge tus números (${fmtNum(0, R.total)} – ${fmtNum(R.total - 1, R.total)})</h2>
-      <p class="mu" style="margin-top:-4px">Mínimo ${R.min_qty} · Máximo ${maxQ} boletos (${ticketDigits(R.total)} dígitos).</p>
-      <div class="row"><input id="pn" inputmode="numeric" maxlength="${ticketDigits(R.total)}" placeholder="Ej: ${fmtNum(333, R.total)}" style="margin:0;flex:1"><button class="cta" id="addn" style="width:auto;padding:12px 18px">Agregar</button></div>
-      <p id="pick-err" class="err-txt"></p>
-      <div class="nums" id="pl">${picked.map(x => `<span data-rm="${x}" style="cursor:pointer">${fmtNum(x, R.total)} ✕</span>`).join('')}</div>
-    ` : `
-      <h2>🎟️ Selecciona cantidad de boletos</h2>
-      <div class="pk">${presets.map(n => {
-        const isPop = popular.includes(n);
-        return `<button data-n="${n}" class="${n == qty ? 'on' : ''}">${n}${isPop ? `<span class="pop-badge">POPULAR</span>` : ''}</button>`;
-      }).join('')}</div>
-      <div class="qty-box">
-        <button type="button" class="qty-btn" id="m">−</button>
-        <div style="flex:1;text-align:center">
-          <input type="number" id="q-input" class="qty-input" min="${R.min_qty}" max="${maxQ}" value="${qty}">
-          <div class="mu" style="font-size:.75rem">boletos al azar (mín ${R.min_qty}, máx ${maxQ})</div>
-        </div>
-        <button type="button" class="qty-btn" id="p">+</button>
-      </div>
-      <p id="qty-err" class="err-txt"></p>
-    `}
-    <button class="cta" id="go2" style="margin-top:10px">Participar ahora →</button>
-  </div>
-
-  ${top.length ? `<div class="card"><h2>🏆 Top compradores</h2>${top.map((t, i) => `<div class="row" style="padding:5px 0;border-bottom:1px solid var(--line)"><span style="flex:1">${i == 0 ? '🥇' : i == 1 ? '🥈' : i == 2 ? '🥉' : '#' + (i + 1)} ${esc(t.name)}</span><b>${t.qty} boletos</b></div>`).join('')}</div>` : ''}
-  ${searchAndHist(past)}
-  ${footerHtml()}`;
-
-  $('#bot').classList.remove('hid');
-  upd();
-  startCountdown();
-  startCarousel();
-  bind();
+  rb.classList.remove('swap'); void rb.offsetWidth; rb.classList.add('swap');
+  clearInterval(CD_TIMER); startCountdown(); upd(); bindBody();
 }
 
 function footerHtml() {
@@ -547,18 +607,15 @@ function footerHtml() {
 }
 
 function getSearchableRaffles() {
-  return ALL_RAFFLES.filter(rf => {
-    if (rf.status === 'activa' && !rf.paused) return true;
-    if (rf.status === 'finalizada' && rf.show_public_history !== false) return true;
-    return false;
-  });
+  return ALL_RAFFLES.filter(rf => (rf.status === 'activa' && !rf.paused) || (rf.status === 'finalizada' && rf.show_public_history !== false));
 }
 
-function searchAndHist(p) {
-  const searchList = getSearchableRaffles();
-  const currentSel = searchList.find(x => x.id === (R?.id || searchList[0]?.id)) || searchList[0];
-  const reqDigits = currentSel ? ticketDigits(currentSel.total) : 4;
-
+/* ---------- Buscador público ---------- */
+function searchCard() {
+  const list = getSearchableRaffles();
+  const cur = list.find(x => x.id === SEARCH_RID) || list.find(x => x.id === R?.id) || list[0];
+  SEARCH_RID = cur?.id || null;
+  const d = cur ? ticketDigits(cur.total) : 4;
   return `<div class="card">
     <h2>🔍 Buscar boletos</h2>
     <div class="tabs">
@@ -566,31 +623,84 @@ function searchAndHist(p) {
       <button id="tced" class="${SMODE == 'ced' ? 'on' : ''}">Por Cédula</button>
     </div>
     ${SMODE == 'num' ? `
-      <select id="sr">${searchList.length
-        ? searchList.map(r => `<option value="${r.id}" data-tot="${r.total}" data-status="${r.status}" ${currentSel && r.id == currentSel.id ? 'selected' : ''}>${esc(r.title)} ${r.status === 'finalizada' ? '(Finalizada)' : ''}</option>`).join('')
+      <select id="sr">${list.length
+        ? list.map(r => `<option value="${r.id}" data-tot="${r.total}" data-status="${r.status}" ${cur && r.id == cur.id ? 'selected' : ''}>${esc(r.title)} ${r.status === 'finalizada' ? '(Finalizada)' : ''}</option>`).join('')
         : '<option value="">No hay rifas disponibles para consulta</option>'}</select>
-      <div class="row"><input id="sn" data-invalid="0" inputmode="numeric" maxlength="${reqDigits + 1}" placeholder="${'0'.repeat(reqDigits)}" style="flex:1;margin:0"><button id="sb2" class="cta" style="width:auto;padding:12px 18px">Buscar</button></div>
-      <div class="mu" id="sn-hint" style="margin-top:4px;font-size:.78rem">Esta rifa usa números de <b>${reqDigits} dígitos</b>.</div><p class="err-txt" id="sn-error" aria-live="polite"></p>
+      <div class="row"><input id="sn" inputmode="numeric" autocomplete="off" placeholder="${'0'.repeat(d)}" style="flex:1;margin:0"><button id="sb2" class="cta" style="width:auto;padding:12px 18px">Buscar</button></div>
+      <div class="mu" id="sn-hint" style="margin-top:6px;font-size:.8rem">Esta rifa usa números de <b>${d} dígitos</b>.</div>
     ` : `
-      <div class="row"><select id="sct" style="width:74px;margin:0"><option>V</option><option>E</option><option>J</option></select><input id="scv" inputmode="numeric" placeholder="Ej: 24551789" style="flex:1;margin:0"><button id="sb2" class="cta" style="width:auto;padding:12px 18px">Buscar</button></div>
+      <div class="row"><select id="sct" style="width:74px;margin:0"><option>V</option><option>E</option><option>J</option></select><input id="scv" inputmode="numeric" autocomplete="off" placeholder="Ej: 24551789" style="flex:1;margin:0"><button id="sb2" class="cta" style="width:auto;padding:12px 18px">Buscar</button></div>
     `}
     <div id="sres" style="margin-top:10px"></div>
-  </div>` +
-  (p.length ? `<h2>🏁 Sorteos finalizados</h2>${p.map(r => {
-    const soldOutText = esc(r.sold_out_label || R?.sold_out_label || SETTINGS?.sold_out_label || 'SOLD OUT');
+  </div>`;
+}
+function renderSearch() { const b = $('#searchbox'); if (b) { b.innerHTML = searchCard(); bindSearch(); } }
+
+function bindSearch() {
+  $('#tnum').onclick = () => { SMODE = 'num'; renderSearch(); };
+  $('#tced').onclick = () => { SMODE = 'ced'; renderSearch(); };
+  const sr = $('#sr'), sn = $('#sn'), out = $('#sres');
+  const dg = () => ticketDigits(+(sr?.options[sr.selectedIndex]?.dataset.tot || 10000));
+  const msg = t => { const h = $('#sn-hint'); if (!h) return; h.className = t ? 'err-txt' : 'mu'; h.style.margin = '6px 0 0'; h.innerHTML = t ? esc(t) : `Esta rifa usa números de <b>${dg()} dígitos</b>.`; };
+
+  if (sr) {
+    sr.onchange = () => { SEARCH_RID = sr.value; sn.value = ''; sn.placeholder = '0'.repeat(dg()); msg(''); out.innerHTML = ''; };
+    bindDigits(sn, dg, msg);
+    sn.onkeydown = e => { if (e.key === 'Enter') $('#sb2').click(); };
+  } else {
+    const sv = $('#scv');
+    sv.oninput = () => { sv.value = sv.value.replace(/\D/g, '').slice(0, 12); };
+    sv.onkeydown = e => { if (e.key === 'Enter') $('#sb2').click(); };
+  }
+
+  $('#sb2').onclick = async () => {
+    if (SMODE == 'num') {
+      const o = sr?.options[sr.selectedIndex];
+      if (!o || !sr.value) { out.innerHTML = `<div class="err-txt">No hay una rifa válida seleccionada para buscar.</div>`; return; }
+      const tot = +o.dataset.tot, rStatus = o.dataset.status, d = ticketDigits(tot), raw = sn.value.trim();
+      if (!raw) return msg(`Escribe un número de ${d} dígitos.`);
+      if (raw.length > d) return msg(`Esta rifa usa números de ${d} dígitos.`);
+      const numVal = parseInt(raw, 10);
+      if (numVal >= tot) return msg(`Número fuera de rango: esta rifa va del ${fmtNum(0, tot)} al ${fmtNum(tot - 1, tot)}.`);
+      sn.value = fmtNum(numVal, tot); msg('');
+      const code = fmtNum(numVal, tot), rid = sr.value;
+      out.innerHTML = '<span class="mu">Consultando…</span>';
+      const {data} = await sb.rpc('ticket_owner', {r: rid, n: numVal});
+      if (sr.value !== rid) return;                         // cambió de rifa mientras consultaba
+      const w = (data || [])[0];
+      if (!w) {
+        out.innerHTML = rStatus !== 'activa'
+          ? `<div style="padding:10px;border-radius:11px;background:rgba(148,163,184,.14);border:1px solid rgba(148,163,184,.35)">🔒 Sorteo finalizado: el boleto <b>#${code}</b> no tuvo comprador asignado.</div>`
+          : `<span class="mu">El boleto <b>#${code}</b> está libre y disponible.</span>`;
+      } else if (w.status == 'aprobado') {
+        out.innerHTML = `<div style="padding:10px;border-radius:11px;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.35)">✅ Boleto <b>#${code}</b> pertenece a <b>${esc(w.name)}</b></div>`;
+      } else {
+        out.innerHTML = `<div style="padding:10px;border-radius:11px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.35)">⏳ Boleto <b>#${code}</b> reservado (pago en revisión)</div>`;
+      }
+    } else {
+      const num = $('#scv').value.trim();
+      if (num.length < 5) { out.innerHTML = '<div class="err-txt">Escribe tu cédula completa (mínimo 5 dígitos).</div>'; return; }
+      out.innerHTML = '<span class="mu">Buscando tus compras…</span>';
+      const {data} = await sb.rpc('my_orders', {ced: $('#sct').value + num});
+      out.innerHTML = renderOrdersList(data || []);
+    }
+  };
+}
+
+function histHtml(p) {
+  if (!p.length) return '';
+  return `<h2>🏁 Sorteos finalizados</h2>${p.map(r => {
+    const soldOutText = esc(r.sold_out_label || SETTINGS?.sold_out_label || 'SOLD OUT');
     return `<div class="card past-card" data-id="${r.id}" style="padding:0;overflow:hidden;cursor:pointer">
       ${r.image_url ? `<img loading="lazy" src="${esc(r.image_url)}" alt="" style="width:100%;height:155px;object-fit:cover;display:block">` : ''}
       <div style="padding:14px">
-        <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
-          <b style="font-size:1.05rem">${esc(r.title)}</b>
-          <span class="badge-sold">${soldOutText}</span>
-        </div>
+        <div class="row" style="justify-content:space-between;align-items:center;gap:8px"><b style="font-size:1.05rem">${esc(r.title)}</b><span class="badge-sold">${soldOutText}</span></div>
         <div style="margin-top:6px;font-weight:800;color:var(--ac)">${bs((r.price_usd || 0) * (r.rate || 1))} <span class="mu" style="font-weight:500">/ $${r.price_usd || 0}</span></div>
         ${r.description ? `<p class="mu" style="margin:8px 0 0;white-space:pre-line">${esc(r.description)}</p>` : ''}
         ${r.winner_num != null && r.show_winner !== false ? `<div style="margin-top:10px;padding:8px 12px;border-radius:11px;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.35)">🎉 Ganador: <b>#${fmtNum(r.winner_num, r.total)}</b> ${esc(r.winner || '')}</div>` : ''}
       </div>
     </div>`;
-  }).join('')}${MORE ? '<button class="cta" id="vm">Ver más sorteos</button>' : ''}` : '');
+  }).join('')}${MORE ? '<button class="cta" id="vm">Ver más sorteos</button>' : ''}`;
 }
 
 function startCountdown() {
@@ -605,243 +715,139 @@ function startCountdown() {
   CD_TIMER = setInterval(tick, 1000);
 }
 
+/* Auto-avance SOLO mientras nadie toca nada: al primer toque/tecla/scroll se apaga para esta visita */
 function startCarousel() {
-  if (ACTIVES.length <= 1) return;
-  let sx = 0;
-  CAR_TIMER = setInterval(() => {
-    if (!CAR_PAUSED && !$('#dlg').open) selectRaffle(IDX + 1, false);
-  }, 5000);
-  const el = $('#car');
-  if (!el) return;
-  const pauseOnIntent = () => { CAR_PAUSED = true; };
-  el.addEventListener('pointerdown', pauseOnIntent, {passive:true});
-  el.addEventListener('focusin', pauseOnIntent);
-  el.ontouchstart = e => { CAR_PAUSED = true; sx = e.touches[0].clientX; };
-  el.ontouchend = e => {
-    const dx = e.changedTouches[0].clientX - sx;
-    if (Math.abs(dx) > 40) selectRaffle(dx < 0 ? IDX + 1 : IDX - 1, true);
-  };
+  clearInterval(CAR_TIMER);
+  if (ACTIVES.length < 2) return;
+  CAR_TIMER = setInterval(() => { if (AUTO && !document.hidden && !$('#dlg').open && !busy()) go(IDX + 1); }, 6000);
 }
 
-function cnt() { return R.pick_mode == 'choose' ? picked.length : qty; }
-function upd() {
-  $('#botp').innerHTML = cnt()
-    ? `<div style="font-size:.82rem;color:var(--mu)">${cnt()} boleto(s)</div><div style="font-weight:900;font-size:1.1rem">${bs(cnt() * R.price_usd * R.rate)}</div>`
-    : `<div style="font-weight:800">Elige tus boletos</div>`;
+function bindHero() {
+  $('#cprev') && ($('#cprev').onclick = () => go(IDX - 1));
+  $('#cnext') && ($('#cnext').onclick = () => go(IDX + 1));
+  document.querySelectorAll('[data-dot]').forEach(d => d.onclick = () => go(+d.dataset.dot));
+  const car = $('#car'); if (!car || ACTIVES.length < 2) return;
+  let x0 = null, y0 = 0;
+  car.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, {passive: true});
+  car.addEventListener('touchend', e => {
+    if (x0 == null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) go(IDX + (dx < 0 ? 1 : -1));
+  }, {passive: true});
 }
 
-function syncQuantityUI(newVal, showLimitMsg = false) {
-  const {minQ, maxQ} = raffleLimits(R);
-  const rawNum = parseInt(newVal, 10);
-  qty = clampQty(newVal);
-
-  document.querySelectorAll('.pk button[data-n]').forEach(x => x.classList.toggle('on', +x.dataset.n == qty));
-  const inp = $('#q-input');
-  if (inp && document.activeElement !== inp) inp.value = qty;
-
-  const errEl = $('#qty-err');
-  if (errEl) {
-    if (showLimitMsg && Number.isFinite(rawNum) && rawNum < minQ) {
-      errEl.textContent = `El mínimo por compra en esta rifa es ${minQ} boleto(s).`;
-    } else if (showLimitMsg && Number.isFinite(rawNum) && rawNum > maxQ) {
-      errEl.textContent = `El máximo por compra en esta rifa es ${maxQ} boleto(s).`;
-    } else {
-      errEl.textContent = '';
-    }
-  }
-  upd();
-}
-
-function bind() {
-  const selector = $('#selector');
-  if (selector) ['pointerdown','focusin','input','change'].forEach(evt => selector.addEventListener(evt, () => { CAR_PAUSED = true; }, {passive:true}));
-  $('#cprev') && ($('#cprev').onclick = e => { e.stopPropagation(); selectRaffle(IDX - 1); });
-  $('#cnext') && ($('#cnext').onclick = e => { e.stopPropagation(); selectRaffle(IDX + 1); });
-  document.querySelectorAll('[data-dot]').forEach(d => d.onclick = e => { e.stopPropagation(); selectRaffle(+d.dataset.dot); });
-  document.querySelectorAll('[data-slide]').forEach(s => s.onclick = () => { if (+s.dataset.slide != IDX) selectRaffle(+s.dataset.slide); });
-
+function bindStatic() {
   $('#vm') && ($('#vm').onclick = () => load(true));
   $('#mis') && ($('#mis').onclick = () => misTickets());
-  $('#tnum') && ($('#tnum').onclick = () => { SMODE = 'num'; render(PAST, []); });
-  $('#tced') && ($('#tced').onclick = () => { SMODE = 'ced'; render(PAST, []); });
-
-  const publicNumInput = $('#sn');
-  if (publicNumInput) publicNumInput.oninput = () => {
-    const sel = $('#sr'), total = +(sel?.options[sel.selectedIndex]?.dataset.tot || R?.total || 10000);
-    const digits = ticketDigits(total), err = $('#sn-error');
-    if (publicNumInput.value.length > digits) {
-      publicNumInput.dataset.invalid = '1';
-      if (err) err.textContent = `Esta rifa usa números de ${digits} dígitos.`;
-      publicNumInput.value = publicNumInput.value.slice(0, digits);
-    } else {
-      publicNumInput.dataset.invalid = '0';
-      if (err) err.textContent = '';
-    }
-  };
-  const sr = $('#sr');
-  if (sr) {
-    sr.onchange = () => {
-      const tot = +(sr.options[sr.selectedIndex]?.dataset.tot || 10000);
-      const d = ticketDigits(tot);
-      const sn = $('#sn');
-      if (sn) { sn.maxLength = d + 1; sn.placeholder = '0'.repeat(d); sn.value = ''; sn.dataset.digits = d; sn.dataset.invalid = '0'; }
-      if ($('#sn-hint')) $('#sn-hint').innerHTML = `Esta rifa usa números de <b>${d} dígitos</b>.`;
-      if ($('#sn-error')) $('#sn-error').textContent = '';
-      $('#sres').innerHTML = '';
-    };
-  }
-
-  setupAdminHold();
-
-  document.querySelectorAll('.past-card').forEach(card => {
-    card.onclick = () => {
-      const rf = PAST.find(x => x.id == card.dataset.id);
-      if (rf) showPastViewer(rf);
-    };
-  });
-
-  $('#sb2') && ($('#sb2').onclick = async () => {
-    const out = $('#sres');
-    if (SMODE == 'num') {
-      const sel = $('#sr');
-      if (!sel || !sel.value) {
-        out.innerHTML = `<div class="err-txt">No hay una rifa válida seleccionada para buscar.</div>`;
-        return;
-      }
-      const raw = ($('#sn')?.value || '').trim();
-      if ($('#sn')?.dataset.invalid === '1') {
-        out.innerHTML = `<div class="err-txt">Corrige el número: esta rifa usa números de ${ticketDigits(+(sel.options[sel.selectedIndex]?.dataset.tot || 10000))} dígitos.</div>`;
-        return;
-      }
-      const tot = +(sel.options[sel.selectedIndex]?.dataset.tot || 10000);
-      const rStatus = sel.options[sel.selectedIndex]?.dataset.status || 'activa';
-      const reqLen = ticketDigits(tot);
-
-      if (!/^\d+$/.test(raw) || raw.length !== reqLen) {
-        out.innerHTML = `<div class="err-txt">Esta rifa usa números de <b>${reqLen} dígitos</b> (ej: ${'0'.repeat(Math.max(0, reqLen - 1))}${Math.min(9, reqLen)}).</div>`;
-        return;
-      }
-
-      const numVal = parseInt(raw, 10);
-      if (numVal < 0 || numVal >= tot) {
-        out.innerHTML = `<div class="err-txt">Número fuera de rango. Esta rifa usa números de <b>${reqLen} dígitos</b>.</div>`;
-        return;
-      }
-
-      out.innerHTML = '<span class="mu">Consultando…</span>';
-      const {data} = await sb.rpc('ticket_owner', {r: sel.value, n: numVal});
-      const o = (data || [])[0], code = fmtNum(numVal, tot);
-
-      if (!o) {
-        if (rStatus !== 'activa') {
-          out.innerHTML = `<div style="padding:10px;border-radius:11px;background:rgba(148,163,184,.14);border:1px solid rgba(148,163,184,.35)">🔒 Sorteo finalizado: el boleto <b>#${code}</b> no tuvo comprador asignado.</div>`;
-        } else {
-          out.innerHTML = `<span class="mu">El boleto <b>#${code}</b> está libre y disponible.</span>`;
-        }
-      } else if (o.status == 'aprobado') {
-        out.innerHTML = `<div style="padding:10px;border-radius:11px;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.35)">✅ Boleto <b>#${code}</b> pertenece a <b>${esc(o.name)}</b></div>`;
-      } else {
-        out.innerHTML = `<div style="padding:10px;border-radius:11px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.35)">⏳ Boleto <b>#${code}</b> reservado (pago en revisión)</div>`;
-      }
-    } else {
-      const num = $('#scv').value.trim();
-      if (!num) return;
-      const ced = $('#sct').value + num;
-      out.innerHTML = '<span class="mu">Buscando tus compras…</span>';
-      const {data} = await sb.rpc('my_orders', {ced});
-      out.innerHTML = renderOrdersList(data || []);
-    }
-  });
-
-  document.querySelectorAll('.pk button[data-n]').forEach(b => b.onclick = () => {
-    qtyInvalid = false;
-    syncQuantityUI(+b.dataset.n, false);
-  });
-  $('#m') && ($('#m').onclick = () => { qtyInvalid = false; syncQuantityUI(qty - 1, true); });
-  $('#p') && ($('#p').onclick = () => { qtyInvalid = false; syncQuantityUI(qty + 1, true); });
-  const qInp = $('#q-input');
-  if (qInp) {
-    qInp.oninput = () => {
-      CAR_PAUSED = true;
-      const raw = qInp.value.trim(), {minQ,maxQ} = raffleLimits(R), err = $('#qty-err');
-      if (!/^\d+$/.test(raw)) { qtyInvalid = true; if (err) err.textContent = 'Escribe una cantidad válida.'; return; }
-      const n = Number(raw);
-      if (n > maxQ) { qtyInvalid = true; if (err) err.textContent = `El máximo por compra en esta rifa es ${maxQ}.`; return; }
-      if (n < minQ) { qtyInvalid = true; if (err) err.textContent = `El mínimo por compra en esta rifa es ${minQ}.`; return; }
-      qtyInvalid = false; qty = n; if (err) err.textContent = ''; upd();
-    };
-    qInp.onchange = () => syncQuantityUI(qInp.value, true);
-    qInp.onblur = () => syncQuantityUI(qInp.value, true);
-  }
-
-  $('#addn') && ($('#addn').onclick = () => {
-    const raw = ($('#pn').value || '').trim();
-    const errEl = $('#pick-err');
-    const reqLen = ticketDigits(R.total);
-    const {maxQ} = raffleLimits(R);
-
-    if (!/^\d+$/.test(raw) || raw.length !== reqLen) {
-      if (errEl) errEl.textContent = `Esta rifa usa números de ${reqLen} dígitos.`;
-      return;
-    }
-    const n = parseInt(raw, 10);
-    if (!Number.isInteger(n) || n < 0 || n >= R.total) {
-      if (errEl) errEl.textContent = `Número inválido. Usa números de ${reqLen} dígitos.`;
-      return;
-    }
-    if (picked.includes(n)) {
-      if (errEl) errEl.textContent = `Ya agregaste el #${fmtNum(n, R.total)}.`;
-      return;
-    }
-    if (picked.length >= maxQ) {
-      if (errEl) errEl.textContent = `Máximo ${maxQ} boletos por compra.`;
-      return;
-    }
-    if (errEl) errEl.textContent = '';
-    picked.push(n);
-    $('#pn').value = '';
-    $('#pl').innerHTML = picked.map(x => `<span data-rm="${x}" style="cursor:pointer">${fmtNum(x, R.total)} ✕</span>`).join('');
-    bindPickedRemove();
-    upd();
-  });
-  bindPickedRemove();
-
-  const goAction = () => {
-    if (!R) return;
-    if (qtyInvalid) {
-      const limits = raffleLimits(R);
-      const msg = `Corrige la cantidad para esta rifa (mínimo ${limits.minQ}, máximo ${limits.maxQ}).`;
-      if ($('#qty-err')) $('#qty-err').textContent = msg;
-      return;
-    }
-    if (R.pick_mode !== 'choose') {
-      syncQuantityUI($('#q-input') ? $('#q-input').value : qty, true);
-    }
-    const {minQ, maxQ} = raffleLimits(R);
-    if (cnt() < minQ) {
-      const msg = `Selecciona al menos ${minQ} boleto(s).`;
-      if ($('#qty-err')) $('#qty-err').textContent = msg;
-      if ($('#pick-err')) $('#pick-err').textContent = msg;
-      return;
-    }
-    if (cnt() > maxQ) {
-      const msg = `El máximo por compra es ${maxQ} boleto(s).`;
-      if ($('#qty-err')) $('#qty-err').textContent = msg;
-      if ($('#pick-err')) $('#pick-err').textContent = msg;
-      return;
-    }
-    openPaymentFlow();
-  };
   $('#go').onclick = goAction;
-  $('#go2') && ($('#go2').onclick = goAction);
+  setupAdminHold();
+  document.querySelectorAll('.past-card').forEach(card => card.onclick = () => {
+    const rf = PAST.find(x => x.id == card.dataset.id);
+    if (rf) showPastViewer(rf);
+  });
 }
 
-function bindPickedRemove() {
-  document.querySelectorAll('[data-rm]').forEach(el => el.onclick = () => {
-    picked = picked.filter(x => x !== +el.dataset.rm);
-    el.remove();
+function upd() {
+  if (!R) return;
+  const L = limits(R), n = cnt(), go = $('#go');
+  $('#botp').innerHTML = L.avail <= 0
+    ? `<div style="font-weight:800">Rifa agotada</div>`
+    : n ? `<div style="font-size:.82rem;color:var(--mu)">${nf(n)} boleto(s)</div><div style="font-weight:900;font-size:1.1rem">${bs(n * R.price_usd * R.rate)}</div>`
+        : `<div style="font-weight:800">Elige tus boletos</div>`;
+  go.disabled = L.avail <= 0;
+  go.textContent = L.avail <= 0 ? 'Agotada' : 'Participar';
+}
+
+function showErr(t) {
+  const e = $('#qty-err') || $('#pick-err'); if (!e) return;
+  e.textContent = t;
+  const sel = $('#selector');
+  sel.scrollIntoView({behavior: 'smooth', block: 'center'});
+  sel.classList.remove('shake'); void sel.offsetWidth; sel.classList.add('shake');
+}
+
+function goAction() {
+  const rf = R; if (!rf) return;
+  const L = limits(rf), s = S(rf);
+  if (L.avail <= 0) return;
+  if (rf.pick_mode !== 'choose') {
+    const v = parseInt($('#q-input')?.value, 10); s.qty = Number.isFinite(v) ? v : s.qty;
+    if (s.bumped) { s.bumped = false; return showErr(`Ajustamos tu cantidad a ${nf(s.qty)} (el mínimo de esta rifa). Toca Participar de nuevo para continuar.`); }
+  }
+  const n = cnt();
+  if (n < L.lo) return showErr(rf.pick_mode == 'choose' ? `Esta rifa exige mínimo ${nf(L.lo)} número(s). Te faltan ${nf(L.lo - n)}.` : `Esta rifa exige mínimo ${nf(L.lo)} boleto(s) por compra.`);
+  if (n > L.maxNow) return showErr(`El máximo por compra en esta rifa es ${nf(L.maxNow)} boleto(s).`);
+  openCheckout(rf);
+}
+
+/* ---------- Cantidad / números de la rifa visible ---------- */
+function bindBody() {
+  const rf = R, L = limits(rf), s = S(rf);
+  const msg = t => { const e = $('#qty-err') || $('#pick-err'); if (e) e.textContent = t || ''; };
+  const sync = () => {
+    document.querySelectorAll('.pk button[data-n]').forEach(x => x.classList.toggle('on', +x.dataset.n === s.qty));
+    const i = $('#q-input'); if (i && document.activeElement !== i) i.value = s.qty || '';
     upd();
-  });
+  };
+  const setQ = v => {
+    const n = Math.min(L.maxNow, Math.max(L.lo, Number.isFinite(v) ? v : L.lo));
+    msg(v > L.maxNow ? `El máximo por compra en esta rifa es ${nf(L.maxNow)}.` : v < L.lo ? `El mínimo por compra en esta rifa es ${nf(L.lo)}.` : '');
+    s.bumped = false; s.qty = n; const i = $('#q-input'); if (i) i.value = n; sync();
+  };
+
+  document.querySelectorAll('.pk button[data-n]').forEach(b => b.onclick = () => setQ(+b.dataset.n));
+  $('#m') && ($('#m').onclick = () => setQ(Math.max(s.qty, L.lo) - 1));
+  $('#p') && ($('#p').onclick = () => setQ(Math.max(s.qty, L.lo - 1) + 1));
+
+  const qi = $('#q-input');
+  if (qi) {
+    qi.onfocus = () => qi.select();
+    qi.oninput = () => {                                   // se puede escribir libremente; el tope máximo se aplica al instante
+      const raw = qi.value.replace(/\D/g, '').replace(/^0+/, '');
+      if (raw === '') { qi.value = ''; s.qty = 0; msg(''); sync(); return; }
+      let v = parseInt(raw, 10);
+      if (v > L.maxNow) { v = L.maxNow; msg(`El máximo por compra en esta rifa es ${nf(L.maxNow)}.`); }
+      else msg(v < L.lo ? `Mínimo ${nf(L.lo)} boleto(s) por compra.` : '');
+      qi.value = v; s.qty = v; s.bumped = false; sync();
+    };
+    const commit = () => {                                  // idempotente: un valor ya válido no borra avisos
+      const v = parseInt(qi.value, 10);
+      if (Number.isFinite(v) && v >= L.lo && v <= L.maxNow) { s.qty = v; sync(); return; }
+      setQ(Number.isFinite(v) ? v : L.lo);
+      s.bumped = !Number.isFinite(v) || v < L.lo;           // se subió al mínimo: pedir confirmación antes de abrir el pago
+    };
+    qi.onblur = commit;
+    qi.onkeydown = e => { if (e.key === 'Enter') { commit(); qi.blur(); } };
+  }
+
+  const pn = $('#pn');
+  if (pn) {
+    const renderPicks = () => {
+      $('#pl').innerHTML = s.picked.map(x => `<span data-rm="${x}" style="cursor:pointer">${fmtNum(x, L.total)} ✕</span>`).join('');
+      $('#pick-count').textContent = `${nf(s.picked.length)} elegido(s) · mín ${nf(L.lo)} · máx ${nf(L.maxNow)}`;
+      document.querySelectorAll('[data-rm]').forEach(el => el.onclick = () => { s.picked = s.picked.filter(x => x !== +el.dataset.rm); renderPicks(); upd(); });
+    };
+    bindDigits(pn, L.digits, msg);
+    const add = async () => {
+      const raw = pn.value.trim();
+      if (!raw) return msg(`Escribe un número de ${L.digits} dígitos.`);
+      const n = parseInt(raw, 10);
+      pn.value = fmtNum(n, L.total);
+      if (n >= L.total) return msg(`Fuera de rango: esta rifa va del ${fmtNum(0, L.total)} al ${fmtNum(L.total - 1, L.total)}.`);
+      if (s.picked.includes(n)) return msg(`Ya agregaste el #${fmtNum(n, L.total)}.`);
+      if (s.picked.length >= L.maxNow) return msg(`Máximo ${nf(L.maxNow)} boletos por compra en esta rifa.`);
+      pn.disabled = true; msg('Verificando disponibilidad…');
+      const {data} = await sb.rpc('ticket_owner', {r: rf.id, n});
+      pn.disabled = false;
+      if (rf !== R) return;                                 // cambió de rifa mientras verificaba
+      if ((data || [])[0]) return msg(`El #${fmtNum(n, L.total)} ya está ocupado. Elige otro.`);
+      s.picked.push(n); pn.value = ''; msg(''); renderPicks(); upd(); pn.focus();
+    };
+    $('#addn').onclick = add;
+    pn.onkeydown = e => { if (e.key === 'Enter') add(); };
+    renderPicks();
+  }
+  $('#go2') && ($('#go2').onclick = goAction);
 }
 
 function showPastViewer(rf) {
@@ -869,11 +875,10 @@ function buildCopyFieldsHtml(m) {
   const addField = (label, val) => {
     if (!val) return;
     rows.push(`<div class="pay-row-item">
-      <div style="min-width:0"><span class="mu">${esc(label)}:</span> <b>${esc(val)}</b></div>
+      <div style="min-width:0"><span class="mu">${esc(label)}:</span> <b style="white-space:pre-line;word-break:break-word">${esc(val)}</b></div>
       <button type="button" class="copy-pill" data-copy="${esc(val)}">Copiar</button>
     </div>`);
   };
-
   if (m.account_name) addField('Titular', m.account_name);
   if (m.fields && typeof m.fields === 'object') {
     const f = m.fields;
@@ -889,81 +894,174 @@ function buildCopyFieldsHtml(m) {
   return rows.join('') || `<div class="mu">Consulta los datos con el organizador.</div>`;
 }
 
-// Checkout de dos pasos; el estado de la orden no depende de un estado venezolano.
-function openPaymentFlow(draft = {}) {
-  const d = $('#dlg');
-  const methods = Array.isArray(SETTINGS?.payment_methods) ? SETTINGS.payment_methods : [];
-  const initialMethodName = draft.method || methods[0]?.name || 'Otro';
-  const getMethod = name => methods.find(m => m.name === name) || {name:name || 'Otro',currency:'VES',fields:{},details:R.payment_info || ''};
-  const methodOptions = methods.length
-    ? methods.map(m => `<option value="${esc(m.name)}" ${m.name === initialMethodName ? 'selected' : ''}>${esc(m.name)} (${esc(m.currency || 'VES')})</option>`).join('') + `<option value="Otro" ${initialMethodName === 'Otro' ? 'selected' : ''}>Otro método</option>`
-    : `<option value="Pago Móvil" selected>Pago Móvil (VES)</option><option value="Zelle">Zelle (USD)</option><option value="Binance">Binance (USDT)</option>`;
+async function compressImg(f) {
+  try {
+    if (f.size < 400e3) return f;
+    const b = await createImageBitmap(f), k = Math.min(1, 1600 / Math.max(b.width, b.height));
+    const c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k);
+    c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
+    const bl = await new Promise(r => c.toBlob(r, 'image/jpeg', .85));
+    return bl && bl.size < f.size ? new File([bl], 'comprobante.jpg', {type: 'image/jpeg'}) : f;
+  } catch (_) { return f; }
+}
 
-  const personalStep = () => {
-    d.innerHTML = `<button class="back-btn" id="x">← Cerrar</button>
-      <div class="mu">PASO 1 DE 2</div><h2>👤 Tus datos</h2>
-      <p class="mu">Rifa: <b>${esc(R.title)}</b> · ${cnt()} boleto(s)</p>
-      <div class="row"><select id="ty" style="width:82px;margin:0"><option ${(draft.ty||'V')=='V'?'selected':''}>V</option><option ${(draft.ty||'V')=='E'?'selected':''}>E</option><option ${(draft.ty||'V')=='J'?'selected':''}>J</option></select>
-      <input id="ce" inputmode="numeric" value="${esc(draft.ce||'')}" placeholder="Cédula / documento" style="flex:1;margin:0"></div>
-      <input id="nm" value="${esc(draft.nm||'')}" placeholder="Nombre y apellido">
-      <input id="ph" inputmode="tel" value="${esc(draft.ph||'')}" placeholder="WhatsApp con código de país">
-      <input id="em" type="email" value="${esc(draft.em||'')}" placeholder="Correo electrónico (opcional)">
-      <p id="er" class="err-txt" aria-live="polite"></p><button class="cta" id="next-pay">Continuar al pago →</button>`;
-    if (!d.open) d.showModal();
+const friendly = m => /ocupad|taken|duplicate|unique|no est[aá] disponible/i.test(m || '')
+  ? 'Alguno de los números acaba de ser tomado. Vuelve, elige otros e intenta de nuevo.'
+  : (m || 'No se pudo registrar la compra. Intenta de nuevo.');
+
+/* Checkout en dos pasos. Nada se crea en el servidor hasta el último botón:
+   primero se sube el comprobante, después se registra la orden (sin órdenes fantasma). */
+function openCheckout(rf) {
+  const d = $('#dlg'), L = limits(rf), s = S(rf), choose = rf.pick_mode == 'choose', D = DRAFT;
+  const nums = choose ? [...s.picked] : null, n = choose ? nums.length : s.qty;
+  if (n < L.lo || n > L.maxNow) return;                      // última defensa: nunca abrir con cantidad inválida
+
+  let methods = (Array.isArray(SETTINGS?.payment_methods) ? SETTINGS.payment_methods : []).filter(m => m && m.name);
+  if (!methods.length) methods = [{name: 'Pago', currency: 'VES', fields: {}, details: rf.payment_info || ''}];
+  else if (rf.payment_info) methods = [...methods, {name: 'Otro método', currency: 'VES', fields: {}, details: rf.payment_info}];
+  if (!methods.some(m => m.name === D.method)) D.method = methods[0].name;
+  const sig = `${rf.id}|${n}|${(nums || []).join(',')}`;
+  if (D.sig !== sig) { D.sig = sig; D.oid = null; D.proofPath = null; }
+
+  const mObj = () => methods.find(m => m.name === D.method) || methods[0];
+  const sum = `<div class="sum"><div style="min-width:0"><b>${esc(rf.title)}</b>
+    <div class="mu">${nf(n)} boleto(s)${choose ? ' · ' + nums.slice(0, 8).map(x => fmtNum(x, L.total)).join(', ') + (nums.length > 8 ? ` +${nums.length - 8}` : '') : ' al azar'}</div></div>
+    <b style="color:var(--ac);white-space:nowrap">${bs(n * rf.price_usd * rf.rate)}</b></div>`;
+  const stepper = k => `<div class="stepper"><i class="on"></i><i class="${k == 2 ? 'on' : ''}"></i></div><div class="mu" style="margin:-6px 0 8px">Paso ${k} de 2</div>`;
+  const bad = (id, t) => { const el = $(id); el.classList.add('bad'); el.focus(); $('#er').textContent = t; };
+
+  /* ---------- Paso 1: datos personales ---------- */
+  const step1 = () => {
+    d.innerHTML = `<button class="back-btn" id="x">← Volver</button>${stepper(1)}<h2>👤 Tus datos</h2>${sum}
+    <label class="lb">Cédula o documento</label>
+    <div class="row"><select id="ty" style="width:76px;margin:0">${['V', 'E', 'J'].map(t => `<option ${D.ty === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    <input id="ce" inputmode="numeric" autocomplete="off" value="${esc(D.ce || '')}" placeholder="Número" style="flex:1;margin:0"></div>
+    <label class="lb" style="margin-top:10px">Nombre y apellido</label><input id="nm" autocomplete="name" value="${esc(D.nm || '')}" placeholder="Como aparece en tu documento">
+    <label class="lb">WhatsApp</label><input id="ph" inputmode="tel" autocomplete="tel" value="${esc(D.ph || '')}" placeholder="04121234567 · desde otro país: 57300…">
+    <label class="lb">Correo (opcional)</label><input id="em" type="email" autocomplete="email" value="${esc(D.em || '')}" placeholder="Para tu respaldo">
+    <p id="er" class="err-txt"></p>
+    <button class="cta" id="nx">Continuar al pago →</button>`;
     $('#x').onclick = () => d.close();
-    $('#next-pay').onclick = () => {
-      draft.ty=$('#ty').value; draft.ce=$('#ce').value.trim(); draft.nm=$('#nm').value.trim();
-      draft.ph=$('#ph').value.trim(); draft.em=$('#em').value.trim();
-      if (!draft.ce || !draft.nm || draft.ph.replace(/\D/g,'').length < 10)
-        return $('#er').textContent='Completa documento, nombre y un WhatsApp válido (mínimo 10 dígitos).';
-      paymentStep();
+    $('#ce').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 12); e.target.classList.remove('bad'); };
+    $('#ph').oninput = e => { e.target.value = e.target.value.replace(/[^\d+]/g, '').slice(0, 16); e.target.classList.remove('bad'); };
+    $('#nm').oninput = e => e.target.classList.remove('bad');
+    $('#em').oninput = e => e.target.classList.remove('bad');
+    $('#nx').onclick = () => {
+      const ce = $('#ce').value.trim(), nm = $('#nm').value.trim().replace(/\s+/g, ' '), ph = $('#ph').value.replace(/\D/g, ''), em = $('#em').value.trim();
+      if (ce.length < 5) return bad('#ce', 'Escribe tu número de cédula o documento (mínimo 5 dígitos).');
+      if (nm.length < 4 || !nm.includes(' ')) return bad('#nm', 'Escribe tu nombre y apellido.');
+      if (ph.length < 10 || ph.length > 15) return bad('#ph', 'Revisa tu WhatsApp: debe tener entre 10 y 15 dígitos.');
+      if (em && !/^\S+@\S+\.\S+$/.test(em)) return bad('#em', 'Ese correo no parece válido (o déjalo vacío).');
+      Object.assign(D, {ty: $('#ty').value, ce, nm, ph, em});
+      step2();
     };
   };
 
-  const paymentStep = () => {
-    d.innerHTML = `<button class="back-btn" id="x">← Volver a tus datos</button>
-      <div class="mu">PASO 2 DE 2</div><h2>💳 Método de pago</h2>
-      <p class="mu">Rifa: <b>${esc(R.title)}</b> · ${cnt()} boleto(s)</p>
-      <label>Método de pago</label><select id="me">${methodOptions}</select>
-      <div id="selected-method-box"></div><div class="total-box" id="method-total-box"></div>
-      <input id="rf" value="${esc(draft.rf||'')}" placeholder="Número de referencia del pago">
-      <label class="mu">Adjunta una captura legible del comprobante:</label><input id="fl" type="file" accept="image/*">
-      <p id="er" class="err-txt" aria-live="polite"></p><button class="cta" id="sd">Enviar comprobante para revisión</button>`;
-    $('#x').onclick=personalStep;
-    const renderSelectedMethod=()=>{
-      const m=getMethod($('#me').value), money=formatMoneyForMethod(cnt(),R,m);
-      $('#selected-method-box').innerHTML=methods.length
-        ? `<div class="pay-card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b>${esc(m.name)}</b><span class="badge-live" style="margin:0">${esc(money.code)}</span></div>${buildCopyFieldsHtml(m)}</div>`
-        : `<div class="pay-card" style="white-space:pre-line">${esc(R.payment_info||'Solicita los datos de pago al organizador.')}</div>`;
-      $('#method-total-box').innerHTML=`<div class="row" style="justify-content:space-between;align-items:baseline"><span class="mu">Total a pagar (${esc(money.code)})</span><b style="color:var(--ac);font-size:1.25rem">${esc(money.text)}</b></div><div class="mu" style="font-size:.78rem;margin-top:2px">Referencia base: ${bs(cnt()*R.price_usd*R.rate)} · $${(cnt()*R.price_usd).toFixed(2)}</div>`;
-      d.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{
-        const txt=b.dataset.copy; if(navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).catch(()=>{});
-        b.textContent='✓ Copiado'; setTimeout(()=>{if(b.isConnected)b.textContent='Copiar';},1400);
+  /* ---------- Paso 2: método + datos de ESE método + comprobante ---------- */
+  const step2 = () => {
+    d.innerHTML = `<button class="back-btn" id="x">← Mis datos</button>${stepper(2)}<h2>💳 Pago y comprobante</h2>${sum}
+    <label class="lb">¿Cómo vas a pagar?</label>
+    <div class="mchips" id="mch">${methods.map(m => `<button type="button" data-m="${esc(m.name)}">${esc(m.name)} <span class="mu">${esc((m.currency || 'VES').replace('OTHER', ''))}</span></button>`).join('')}</div>
+    <div id="mbox"></div>
+    <label class="lb" style="margin-top:12px">Número de referencia del pago</label>
+    <input id="rf" autocomplete="off" value="${esc(D.rf || '')}" placeholder="La que te muestra tu banco o app">
+    <label class="lb">Captura del comprobante</label>
+    <label class="proof" id="pf"><img id="pimg" class="hid" alt="">
+      <div style="flex:1;min-width:0"><b id="ptxt">📷 Subir captura</b><div class="mu" id="psub">Que se vea el monto, la fecha y la referencia.</div></div>
+      <input id="fl" type="file" accept="image/*" class="hid"></label>
+    <p id="er" class="err-txt"></p>
+    <button class="cta" id="sd">Enviar comprobante</button>`;
+
+    const paint = () => {
+      const m = mObj(), money = formatMoneyForMethod(n, rf, m);
+      d.querySelectorAll('#mch button').forEach(b => b.classList.toggle('on', b.dataset.m === m.name));
+      $('#mbox').innerHTML = `<div class="pay-card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b>${esc(m.name)}</b><span class="badge-live" style="margin:0">${esc(money.code)}</span></div>${buildCopyFieldsHtml(m)}</div>
+        <div class="total-box"><div class="row" style="justify-content:space-between;align-items:baseline"><span class="mu">Total a pagar</span><b style="color:var(--ac);font-size:1.3rem">${esc(money.text)}</b></div>
+        <div class="mu" style="font-size:.78rem;margin-top:2px">Equivale a ${bs(n * rf.price_usd * rf.rate)} · $${(n * rf.price_usd).toFixed(2)}</div></div>`;
+      d.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => {
+        navigator.clipboard?.writeText(b.dataset.copy).catch(() => {});
+        const prev = b.textContent; b.textContent = '✓ Copiado'; setTimeout(() => { b.textContent = prev; }, 1400);
       });
     };
-    $('#me').onchange=()=>{draft.method=$('#me').value;renderSelectedMethod();};
-    renderSelectedMethod();
-    $('#sd').onclick=async()=>{
-      draft.rf=$('#rf').value.trim(); const f=$('#fl').files[0]; const {minQ,maxQ}=raffleLimits(R);
-      if(cnt()<minQ||cnt()>maxQ)return $('#er').textContent=`Cantidad fuera de límites (${minQ} a ${maxQ} boletos).`;
-      if(!draft.rf||!f)return $('#er').textContent='Ingresa la referencia y adjunta el comprobante.';
-      if(f.size>8*1024*1024)return $('#er').textContent='El comprobante pesa más de 8 MB. Elige una imagen más ligera.';
-      const fullCed=draft.ty+draft.ce, m=getMethod($('#me').value), money=formatMoneyForMethod(cnt(),R,m);
-      $('#sd').disabled=true;$('#er').textContent='Creando orden y subiendo comprobante…';
-      const pickArg=R.pick_mode=='choose'?picked:null;
-      const {data:oid,error}=await sb.rpc('create_order',{r:R.id,ced:fullCed,nm:draft.nm,ph:draft.ph,st:'',q:cnt(),mth:$('#me').value,pick:pickArg});
-      if(error||!oid){$('#sd').disabled=false;return $('#er').textContent=error?.message||'No se pudo crear la orden.';}
-      const ext=(f.name&&f.name.includes('.'))?f.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g,''):'jpg';
-      const path=`${R.id}/${oid}-${Date.now()}.${ext||'jpg'}`,up=await sb.storage.from('comprobantes').upload(path,f);
-      if(up.error){await sb.from('orders').delete().eq('id',oid).catch(()=>{});$('#sd').disabled=false;return $('#er').textContent='Error al subir el comprobante. Intenta de nuevo.';}
-      await sb.rpc('attach_proof',{oid,rf:draft.rf,url:path});
-      await sb.from('orders').update({email:draft.em||null,currency:money.code,amount_currency:money.amount,requested_nums:pickArg||null}).eq('id',oid).catch(()=>{});
-      if(R.pick_mode=='choose')picked=[];
-      d.innerHTML=`<div style="text-align:center;padding:8px 0"><div style="font-size:2.6rem">✅</div><h2 style="justify-content:center;font-size:1.3rem">¡Orden enviada a revisión!</h2><div class="notice">Tu compra quedó registrada como <b>PENDIENTE DE APROBACIÓN</b> con referencia <b>${esc(draft.rf)}</b>.<br><br>Consulta <b>“Mis tickets”</b> con tu documento (<b>${esc(fullCed)}</b>) para ver tus números una vez aprobado el pago.</div><button class="cta" id="gomis">Ir a Mis tickets ahora →</button><button id="clz" style="width:100%;background:none;border:0;color:var(--mu);padding:12px;cursor:pointer">Cerrar</button></div>`;
-      $('#gomis').onclick=()=>misTickets(fullCed);$('#clz').onclick=()=>{d.close();load();};
+    d.querySelectorAll('#mch button').forEach(b => b.onclick = () => { D.method = b.dataset.m; paint(); });
+    paint();
+
+    let file = D.file || null;
+    const showFile = () => {
+      if (!file) return;
+      if (D.url) URL.revokeObjectURL(D.url);
+      D.url = URL.createObjectURL(file);
+      $('#pimg').src = D.url; $('#pimg').classList.remove('hid');
+      $('#ptxt').textContent = '✓ Captura lista'; $('#psub').textContent = 'Toca para cambiarla.';
+    };
+    $('#fl').onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      if (!/^image\//.test(f.type)) { $('#er').textContent = 'El comprobante debe ser una imagen (captura o foto).'; return; }
+      if (f.size > 20e6) { $('#er').textContent = 'La imagen pesa demasiado (máx 20 MB).'; return; }
+      file = D.file = f; D.proofPath = null; $('#er').textContent = ''; showFile();
+    };
+    showFile();
+    $('#x').onclick = () => { D.rf = $('#rf').value; step1(); };
+    $('#rf').oninput = e => e.target.classList.remove('bad');
+
+    $('#sd').onclick = async () => {
+      const ref = $('#rf').value.trim(), btn = $('#sd'), er = $('#er');
+      D.rf = ref; er.textContent = '';
+      if (ref.length < 3) return bad('#rf', 'Escribe el número de referencia de tu pago.');
+      if (!file) { er.textContent = 'Adjunta la captura del comprobante.'; $('#pf').classList.remove('shake'); void $('#pf').offsetWidth; $('#pf').classList.add('shake'); return; }
+      if (navigator.onLine === false) { er.textContent = 'Sin conexión. Tus datos siguen aquí: reintenta cuando vuelva la señal.'; return; }
+      const label = btn.textContent, working = t => { btn.innerHTML = `<span class="spin"></span>${t}`; };
+      btn.disabled = true;
+      try {
+        const m = mObj(), money = formatMoneyForMethod(n, rf, m), ced = D.ty + D.ce;
+        if (!D.proofPath) {                                  // 1) comprobante primero: si falla, no se creó nada
+          working('Subiendo comprobante…');
+          const small = await compressImg(file);
+          const ext = (small.type.split('/')[1] || 'jpg').replace(/[^a-z0-9]/gi, '') || 'jpg';
+          const uid = crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2);
+          const path = `${rf.id}/${uid}.${ext}`;
+          const up = await sb.storage.from('comprobantes').upload(path, small, {contentType: small.type});
+          if (up.error) throw new Error('No pudimos subir la captura. Revisa tu señal e intenta de nuevo.');
+          D.proofPath = path;
+        }
+        if (!D.oid) {                                        // 2) registrar la orden (una sola vez aunque reintente)
+          working('Registrando tu compra…');
+          const {data: oid, error} = await sb.rpc('create_order', {r: rf.id, ced, nm: D.nm, ph: D.ph, st: '—', q: n, mth: m.name, pick: choose ? nums : null});
+          if (error || !oid) throw new Error(friendly(error?.message));
+          D.oid = oid;
+        }
+        working('Casi listo…');                              // 3) enlazar comprobante
+        const ap = await sb.rpc('attach_proof', {oid: D.oid, rf: ref, url: D.proofPath});
+        if (ap.error) throw new Error('Tu compra se registró pero no pudimos enlazar el comprobante. Toca de nuevo para reintentar.');
+        const extra = {p_email: D.em || '', p_currency: money.code, p_amount: money.amount, p_nums: choose ? nums : null};
+        const ex = await sb.rpc('attach_order_extra', {oid: D.oid, ...extra});
+        if (ex.error) await sb.from('orders').update({email: D.em || null, currency: money.code, amount_currency: money.amount, requested_nums: choose ? nums : null}).eq('id', D.oid);
+
+        const code = String(D.oid).slice(0, 8).toUpperCase();
+        s.picked = []; s.qty = limits(rf).lo || 1;
+        Object.assign(D, {oid: null, proofPath: null, file: null, rf: '', sig: null});
+        const wa = SETTINGS?.whatsapp ? `https://wa.me/${SETTINGS.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Hola, acabo de enviar mi pago.\nRifa: ${rf.title}\nCódigo: ${code}\nCédula: ${ced}\nReferencia: ${ref}`)}` : '';
+        d.innerHTML = `<div style="text-align:center;padding:6px 0">
+          <div class="ok-pop">✅</div>
+          <h2 style="justify-content:center;font-size:1.3rem">¡Comprobante recibido!</h2>
+          <div class="notice" style="text-align:left">Tu compra quedó <b>PENDIENTE DE REVISIÓN</b>.<br><br>
+            Código: <b>${code}</b><br>Referencia: <b>${esc(ref)}</b><br>${nf(n)} boleto(s) · ${esc(money.text)}<br><br>
+            Cuando se apruebe, tus números aparecerán en <b>Mis tickets</b> con tu cédula <b>${esc(ced)}</b>. Guarda este código por cualquier reclamo.</div>
+          <button class="cta" id="gomis">Ver mis tickets →</button>
+          ${wa ? `<a class="btn-ghost" href="${wa}" target="_blank" rel="noopener" style="display:block;margin-top:10px;text-decoration:none;text-align:center">💬 Avisar al organizador por WhatsApp</a>` : ''}
+          <button id="clz" style="width:100%;background:none;border:0;color:var(--mu);padding:12px;cursor:pointer">Cerrar</button></div>`;
+        $('#gomis').onclick = () => misTickets(ced);
+        $('#clz').onclick = () => { d.close(); if (R === rf) renderBody(); load(); };
+      } catch (e) {
+        btn.disabled = false; btn.textContent = label;
+        er.textContent = e.message || 'Algo falló. Tus datos siguen aquí: intenta de nuevo.';
+      }
     };
   };
-  personalStep();
+
+  d.innerHTML = '';
+  if (!d.open) d.showModal();
+  step1();
 }
 
 function renderOrdersList(list) {
@@ -1057,9 +1155,15 @@ function setupAdminHold() {
   brand.addEventListener('mouseleave', cancelHold);
 }
 
-load();
-sb.channel('r').on('postgres_changes', {event: '*', schema: 'public', table: 'raffles'}, () => setTimeout(() => { if (!$('#dlg').open) load(); }, 1500)).subscribe();
-setInterval(() => { if (!$('#dlg').open) load(); }, 30000);
+load().catch(() => {
+  if (!R) $('#app').innerHTML = '<div class="card"><h2>Sin conexión</h2><p class="mu">No pudimos cargar las rifas. Revisa tu señal e inténtalo de nuevo.</p><button class="cta" onclick="location.reload()">Reintentar</button></div>';
+});
+sb.channel('r').on('postgres_changes', {event: '*', schema: 'public', table: 'raffles'}, () => {
+  clearTimeout(RT); RT = setTimeout(() => load().catch(() => {}), 1500);
+}).subscribe();
+setInterval(() => load().catch(() => {}), 30000);
+setInterval(() => { if (PENDING && !busy()) load().catch(() => {}); }, 2000);   // aplica cambios pendientes cuando el usuario termina de interactuar
+$('#dlg').addEventListener('close', () => { if (R) { fixState(R); renderBody(); } });
 </script>
 </body>
 </html>
