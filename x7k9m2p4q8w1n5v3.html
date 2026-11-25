@@ -644,14 +644,15 @@ function form(r) {
 async function shrink(f) {
   try {
     const b = await createImageBitmap(f), k = Math.min(1, 1280 / Math.max(b.width, b.height)), c = document.createElement('canvas');
-    c.width = b.width * k; c.height = b.height * k; c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
+    c.width = basync.width * k; c.height = b.height * k; c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
     const bl = await new Promise(r => c.toBlob(r, 'image/webp', .82));
     return bl && bl.size < f.size ? new File([bl], 'img.webp', {type: 'image/webp'}) : f;
   } catch (e) { return f; }
 }
 
-async function orders(r) {
-  const {data} = await sb.from('orders').select('*,tickets(num)').eq('raffle_id', r.id).eq('status', FLT).order('created_at', {ascending: false}).limit(100);
+ async function orders(r) {
+  const {data, error} = await sb.from('orders').select('*').eq('raffle_id', r.id).eq('status', FLT).order('created_at', {ascending: false}).limit(100);
+  if (error) { $('#od').innerHTML = `<div class="card"><p class="err-txt">${esc(error.message)}</p></div>`; return; }
   const filtered = (data || []).filter(o => {
     if (!ORD_FILTER) return true;
     const q = ORD_FILTER.toLowerCase();
