@@ -335,4 +335,148 @@ function bind(){
       const sel=$('#sr'),tot=+(sel.options[sel.selectedIndex]?.dataset.tot||10000);
       out.innerHTML='<span class="mu">Consultando…</span>';
       const{data}=await sb.rpc('ticket_owner',{r:sel.value,n:+raw});
-      const o
+      const o=(data||[])[0],code=fmtNum(+raw,tot);
+      out.innerHTML=!o?`<span class="mu">El boleto <b>#${code}</b> aún está disponible.</span>`
+        :o.status=='aprobado'?`<div style="padding:10px;border-radius:11px;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.35)">✅ Boleto <b>#${code}</b> pertenece a <b>${o.name}</b></div>`
+        :`<div style="padding:10px;border-radius:11px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.35)">⏳ Boleto <b>#${code}</b> reservado (pago en revisión)</div>`;
+    }else{
+      const num=$('#scv').value.trim();if(!num)return;
+      const ced=$('#sct').value+num;
+      out.innerHTML='<span class="mu">Buscando tus compras…</span>';
+      const{data}=await sb.rpc('my_orders',{ced});
+      out.innerHTML=renderOrdersList(data||[]);
+    }
+  });
+
+  document.querySelectorAll('.pk button[data-n]').forEach(b=>b.onclick=()=>{
+    qty=+b.dataset.n;
+    document.querySelectorAll('.pk button[data-n]').forEach(x=>x.classList.toggle('on',+x.dataset.n==qty));
+    if($('#q'))$('#q').textContent=qty;
+    upd();
+  });
+  $('#m')&&($('#m').onclick=()=>{qty=Math.max(R.min_qty,qty-1);$('#q').textContent=qty;upd()});
+  $('#p')&&($('#p').onclick=()=>{qty=Math.min(1000,qty+1);$('#q').textContent=qty;upd()});
+
+  $('#addn')&&($('#addn').onclick=()=>{
+    const raw=$('#pn').value.trim();if(raw==='')return;
+    const n=+raw;
+    if(Number.isInteger(n)&&n>=0&&n<R.total&&!picked.includes(n))picked.push(n);
+    $('#pn').value='';
+    $('#pl').innerHTML=picked.map(x=>`<span data-rm="${x}" style="cursor:pointer">${fmtNum(x,R.total)} ✕</span>`).join('');
+    bindPickedRemove();upd();
+  });
+  bindPickedRemove();
+
+  $('#go').onclick=()=>{if(R&&cnt()>=R.min_qty)checkout();else alert('Selecciona al menos '+(R?R.min_qty:1)+' boleto(s)')};
+}
+
+function bindPickedRemove(){
+  document.querySelectorAll('[data-rm]').forEach(el=>el.onclick=()=>{
+    picked=picked.filter(x=>x!==+el.dataset.rm);
+    el.remove();upd();
+  });
+}
+
+function checkout(){
+  const d=$('#dlg');
+  d.innerHTML=`<h2>📋 Tus datos</h2>
+  <p class="mu" style="margin-top:-4px">Rifa: <b>${R.title}</b> · ${cnt()} boleto(s)</p>
+  <div class="row"><select id="ty" style="width:82px"><option>V</option><option>E</option><option>J</option></select>
+  <input id="ce" inputmode="numeric" placeholder="Número de cédula" style="flex:1"></div>
+  <input id="nm" placeholder="Nombre y apellido">
+  <input id="ph" inputmode="tel" placeholder="WhatsApp (ej: 04121234567)">
+  <select id="es"><option value="">Selecciona tu estado…</option>${ESTADOS.map(e=>`<option>${e}</option>`).join('')}</select>
+  <input id="me" placeholder="Método de pago (Pago Móvil, Zelle, Binance, Zinli)">
+  <button class="cta" id="ok">Continuar al pago →</button><p class="mu" id="er"></p>
+  <button id="x" style="width:100%;background:none;border:0;color:var(--mu);padding:10px;cursor:pointer">Cancelar</button>`;
+  d.showModal();$('#x').onclick=()=>d.close();
+
+  $('#ok').onclick=async()=>{
+    const v=id=>$(id).value.trim();
+    if(!v('#ce')||!v('#nm')||v('#ph').length<10||!v('#es')||!v('#me'))return $('#er').textContent='Por favor completa todos los campos.';
+    const fullCed=v('#ty')+v('#ce');
+    $('#ok').disabled=true;$('#er').textContent='Preparando tu orden…';
+    const{data,error}=await sb.rpc('create_order',{r:R.id,ced:fullCed,nm:v('#nm'),ph:v('#ph'),st:v('#es'),q:cnt(),mth:v('#me'),pick:R.pick_mode=='choose'?picked:null});
+    if(error){$('#ok').disabled=false;return $('#er').textContent=error.message}
+    pay(data,fullCed);
+  };
+}
+
+function pay(oid,fullCed){
+  const d=$('#dlg');
+  d.innerHTML=`<h2>💳 Realiza tu pago</h2>
+  <div class="card" style="white-space:pre-line;margin:8px 0">
+    <button class="copy-btn" id="cp">Copiar datos</button>
+    <div id="pinfo">${R.payment_info||'Solicita los datos de pago al organizador.'}</div>
+  </div>
+  <p style="font-size:1.1rem">Total a transferir: <b style="color:var(--ac)">${bs(cnt()*R.price_usd*R.rate)}</b> <span class="mu">($${(cnt()*R.price_usd).toFixed(2)})</span></p>
+  <input id="rf" placeholder="Número de referencia del pago">
+  <label class="mu">Adjunta captura legible del comprobante:</label>
+  <input id="fl" type="file" accept="image/*">
+  <button class="cta" id="sd">Enviar comprobante</button><p class="mu" id="er"></p>`;
+
+  $('#cp').onclick=()=>{navigator.clipboard?.writeText($('#pinfo').innerText);$('#cp').textContent='¡Copiado!'};
+
+  $('#sd').onclick=async()=>{
+    const f=$('#fl').files[0];
+    if(!f||!$('#rf').value.trim())return $('#er').textContent='Ingresa la referencia y adjunta la captura.';
+    $('#sd').disabled=true;$('#er').textContent='Subiendo comprobante…';
+    const path=`${R.id}/${oid}-${Date.now()}.jpg`;
+    const u=await sb.storage.from('comprobantes').upload(path,f);
+    if(u.error){$('#sd').disabled=false;return $('#er').textContent='Error al subir imagen. Intenta de nuevo.'}
+    await sb.rpc('attach_proof',{oid,rf:$('#rf').value.trim(),url:path});
+
+    d.innerHTML=`<div style="text-align:center;padding:8px 0">
+      <div style="font-size:2.6rem">⏳</div>
+      <h2 style="justify-content:center;font-size:1.3rem">¡Comprobante recibido!</h2>
+      <div class="notice">
+        Tu compra quedó registrada como <b>PENDIENTE DE APROBACIÓN</b>.<br><br>
+        Dirígete a <b>“Mis tickets”</b> con tu cédula (<b>${fullCed}</b>) y espera a que el organizador apruebe tu pago para ver tus números asignados.
+      </div>
+      <button class="cta" id="gomis">Ir a Mis tickets ahora →</button>
+      <button id="clz" style="width:100%;background:none;border:0;color:var(--mu);padding:12px;cursor:pointer">Cerrar</button>
+    </div>`;
+    $('#gomis').onclick=()=>misTickets(fullCed);
+    $('#clz').onclick=()=>{d.close();load()};
+  };
+}
+
+function renderOrdersList(list){
+  if(!list.length)return '<p class="mu">No encontramos compras asociadas a esa cédula.</p>';
+  return list.map(o=>`<div class="card" style="margin:10px 0;padding:13px">
+    <div class="row" style="justify-content:space-between"><b>${o.raffle}</b><span class="st ${o.status}">${o.status}</span></div>
+    <div class="mu" style="margin-top:4px">${o.qty} boleto(s) · ${new Date(o.created_at).toLocaleDateString('es-VE')}</div>
+    ${o.status=='cancelado'?`<p style="color:#fda4af;font-size:.88rem;margin:8px 0 0">Motivo: ${o.cancel_reason||'Pago no verificado'}</p>`:''}
+    ${o.status=='aprobado'?`<div class="nums">${o.nums.map(n=>`<span>${fmtNum(n,o.total)}</span>`).join('')}</div>`:''}
+    ${o.status=='pendiente'?`<p class="mu" style="margin:8px 0 0;color:#fde68a">⏳ En revisión. Tus números aparecerán aquí en cuanto tu pago sea aprobado.</p>`:''}
+  </div>`).join('');
+}
+
+function misTickets(prefillCed){
+  const d=$('#dlg');
+  const letter=prefillCed&&/^[VEJ]/.test(prefillCed)?prefillCed[0]:'V';
+  const digits=prefillCed?prefillCed.replace(/^[VEJ]/,''):'';
+  d.innerHTML=`<h2>🎟️ Mis tickets</h2>
+  <p class="mu" style="margin-top:-4px">Consulta el estado de tu pago y tus números aprobados.</p>
+  <div class="row"><select id="mt" style="width:74px;margin:0"><option ${letter=='V'?'selected':''}>V</option><option ${letter=='E'?'selected':''}>E</option><option ${letter=='J'?'selected':''}>J</option></select>
+  <input id="mc" inputmode="numeric" value="${digits}" placeholder="Ej: 24551789" style="flex:1;margin:0">
+  <button class="cta" id="bq" style="width:auto;padding:12px 16px">Ver</button></div>
+  <div id="rs" style="margin-top:10px"></div>
+  <button id="x" style="width:100%;background:none;border:0;color:var(--mu);padding:12px;cursor:pointer">Cerrar</button>`;
+  if(!d.open)d.showModal();
+  $('#x').onclick=()=>d.close();
+  const runSearch=async()=>{
+    let c=$('#mc').value.trim().toUpperCase();if(!c)return;
+    if(/^\d+$/.test(c))c=$('#mt').value+c;
+    $('#rs').innerHTML='<p class="mu">Consultando…</p>';
+    const{data}=await sb.rpc('my_orders',{ced:c});
+    $('#rs').innerHTML=renderOrdersList(data||[]);
+  };
+  $('#bq').onclick=runSearch;
+  if(digits)runSearch();
+}
+
+load();
+sb.channel('r').on('postgres_changes',{event:'*',schema:'public',table:'raffles'},()=>setTimeout(()=>{if(!$('#dlg').open)load()},1500)).subscribe();
+setInterval(()=>{if(!$('#dlg').open)load()},30000);
+</script></body></html>
