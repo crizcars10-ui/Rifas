@@ -1072,8 +1072,8 @@ function setupAdminHold() {
   brand.addEventListener('mouseleave', cancelHold);
 }
 
-load().catch(() => {
-  if (!R) $('#app').innerHTML = '<div class="card"><h2>Sin conexión</h2><p class="mu">No pudimos cargar las rifas. Revisa tu señal e inténtalo de nuevo.</p><button class="cta" onclick="location.reload()">Reintentar</button></div>';
+load().catch(err => {
+  if (!R) $('#app').innerHTML = `<div class="card"><h2>Error al cargar</h2><p class="mu">${esc(err?.message || JSON.stringify(err))}</p><button class="cta" onclick="location.reload()">Reintentar</button></div>`;
 });
 sb.channel('r').on('postgres_changes', {event: '*', schema: 'public', table: 'raffles'}, () => {
   clearTimeout(RT); RT = setTimeout(() => load().catch(() => {}), 1500);
@@ -1084,3 +1084,4 @@ $('#dlg').addEventListener('close', () => { if (R) { fixState(R); renderBody(); 
 </script>
 </body>
 </html>
+
