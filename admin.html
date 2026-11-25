@@ -179,18 +179,51 @@ async function home() {
   renderRaffles(RAFFLES_CACHE);
 }
 
+function ticketDigitsAdmin(total) { return Math.max(2, String(Math.max(0, (Number(total)||10000)-1)).length); }
+
 function renderBuyerSearch() {
   $('#main').innerHTML = `
   <div class="card">
     <h2>🔎 Búsqueda avanzada de participantes</h2>
     <p class="mu">Busca por número de boleto, nombre, cédula, teléfono, correo o referencia de pago. Las rifas eliminadas nunca aparecen.</p>
+    <label>Tipo de búsqueda</label>
+    <select id="bq-mode"><option value="ticket">Número de boleto</option><option value="person">Participante / referencia</option></select>
+    <label>Rifa de referencia para validar número</label>
+    <select id="bq-raffle">${RAFFLES_CACHE.map(r => `<option value="${r.id}" data-total="${r.total}">${esc(r.title)} · ${ticketDigitsAdmin(r.total)} dígitos</option>`).join('')}</select>
     <div class="row">
-      <input id="bq-input" placeholder="Ej: 0333, V-24551789, María, 0412..., REF-8821" style="flex:1;margin:0">
+      <input id="bq-input" data-invalid="0" placeholder="Número exacto del boleto" style="flex:1;margin:0">
       <button class="ac" id="bq-btn">Buscar</button>
     </div>
+    <p id="bq-error" class="mu" style="color:#fda4af" aria-live="polite"></p>
     <div id="bq-results" style="margin-top:12px"></div>
   </div>`;
 
+  const digitsForSearch = () => {
+    const sel = $('#bq-raffle'), total = Number(sel?.options[sel.selectedIndex]?.dataset.total || 10000);
+    return Math.max(2, String(Math.max(0,total-1)).length);
+  };
+  const numericSearch = q => /^\d+$/.test(q);
+  const updateSearchMode = () => {
+    const ticketMode=$('#bq-mode').value==='ticket';
+    $('#bq-input').placeholder=ticketMode ? 'Número exacto del boleto' : 'Nombre, cédula, teléfono o referencia';
+    $('#bq-input').value=''; $('#bq-input').dataset.invalid='0';
+    $('#bq-error').textContent=''; $('#bq-results').innerHTML='';
+    $('#bq-raffle').disabled=!ticketMode;
+  };
+  $('#bq-mode').onchange=updateSearchMode;
+  $('#bq-raffle').onchange = () => { $('#bq-input').value=''; $('#bq-input').dataset.invalid='0'; $('#bq-error').textContent=''; $('#bq-results').innerHTML=''; };
+  $('#bq-input').oninput = () => {
+    const q=$('#bq-input').value.trim(), d=digitsForSearch(), ticketMode=$('#bq-mode').value==='ticket';
+    if(ticketMode && numericSearch(q) && q.length>d) {
+      $('#bq-input').dataset.invalid='1';
+      $('#bq-error').textContent=`Esta rifa usa números de ${d} dígitos.`;
+      $('#bq-input').value=q.slice(0,d);
+    } else {
+      $('#bq-input').dataset.invalid='0';
+      $('#bq-error').textContent='';
+    }
+  };
+  updateSearchMode();
   const run = async () => {
     const q = ($('#bq-input').value || '').trim();
     const box = $('#bq-results');
@@ -198,6 +231,11 @@ function renderBuyerSearch() {
       box.innerHTML = '<p class="mu">Escribe un criterio para buscar.</p>';
       return;
     }
+    if ($('#bq-mode').value==='ticket' && (!numericSearch(q) || $('#bq-input').dataset.invalid === '1' || q.length !== digitsForSearch())) {
+      $('#bq-error').textContent=`Esta rifa usa números de ${digitsForSearch()} dígitos.`;
+      return;
+    }
+    $('#bq-error').textContent='';
     box.innerHTML = '<p class="mu">Buscando en rifas vigentes…</p>';
     const {data, error} = await sb.rpc('admin_search_buyers', {p_query: q});
     if (error) {
@@ -477,7 +515,7 @@ function form(r) {
     title: '', description: '', payment_info: '', price_usd: 1, rate: 1,
     total: 10000, min_qty: 1, max_qty: 100, pick_mode: 'random', status: 'activa',
     show_pct: true, show_winner: true, show_public_history: true,
-    image_url: '', draw_at: null, popular_qtys: [5, 10, 20], currency_rates: {}
+    image_url: '', draw_at: null, popular_qtys: [5, 10, 20], quantity_presets: [1, 5, 10, 20, 50], currency_rates: {}
   };
   $('#ed').innerHTML = `
   <button class="back" id="back">← Volver</button>
@@ -505,8 +543,11 @@ function form(r) {
   </select>
   <label>Fecha y hora del sorteo</label>
   <input id="dt" type="datetime-local" value="${v.draw_at ? new Date(new Date(v.draw_at) - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : ''}">
-  <label>Cantidades con etiqueta POPULAR (separadas por coma, ej: 5,10,20)</label>
-  <input id="pq" value="${esc((v.popular_qtys || [5, 10, 20]).join(','))}" placeholder="5,10,20">
+  <label>Botones de cantidad disponibles (separados por coma, ej: 1,5,10,20,50)</label>
+  <input id="qp" inputmode="numeric" value="${esc((v.quantity_presets || [1, 5, 10, 20, 50]).join(','))}" placeholder="1,5,10,20,50">
+  <p class="mu">El mínimo por compra siempre aparece como botón. Los valores fuera del rango mínimo/máximo no se mostrarán.</p>
+  <label>Etiquetar como POPULAR (separados por coma, ej: 10,20)</label>
+  <input id="pq" inputmode="numeric" value="${esc((v.popular_qtys || [5, 10, 20]).join(','))}" placeholder="5,10,20">
   <label class="chk-row"><input type="checkbox" id="sp" ${v.show_pct !== false ? 'checked' : ''}><span>Mostrar % de vendido en página pública</span></label>
   <label class="chk-row"><input type="checkbox" id="sw" ${v.show_winner !== false ? 'checked' : ''}><span>Mostrar ganador cuando se finalice</span></label>
   <label class="chk-row"><input type="checkbox" id="sh" ${v.show_public_history !== false ? 'checked' : ''}><span>Incluir en historial público al finalizar</span></label>
@@ -521,6 +562,23 @@ function form(r) {
   $('#back').onclick = $('#cn') ? ($('#cn').onclick = () => home()) : null;
   $('#sv').onclick = async () => {
     let img = v.image_url, f = $('#im').files[0];
+    const total = r ? Number(r.total) : Number($('#tt').value);
+    const minRaw = $('#mq').value.trim(), maxRaw = $('#mxq').value.trim();
+    const minQ = Number(minRaw), maxQ = Number(maxRaw);
+    if (!Number.isInteger(total) || total < 2 || total > 10000000) return $('#er').textContent = 'El total debe estar entre 2 y 10.000.000.';
+    if (!Number.isInteger(minQ) || minQ < 1 || minQ > total) return $('#er').textContent = 'El mínimo debe ser un entero entre 1 y el total de boletos.';
+    if (!Number.isInteger(maxQ) || maxQ < minQ || maxQ > total) return $('#er').textContent = `El máximo debe ser un entero entre ${minQ} y ${total}.`;
+    const parseQtyList = id => $('#'+id).value.split(',').map(x => x.trim()).filter(Boolean).map(Number);
+    const presetsRaw = parseQtyList('qp');
+    if ($('#qp').value.trim() && presetsRaw.some(n => !Number.isInteger(n) || n < 1 || n > total)) return $('#er').textContent = 'Los botones de cantidad deben ser enteros positivos y no superar el total.';
+    const presets = [...new Set(presetsRaw.filter(n => n >= minQ && n <= maxQ))].sort((a,b)=>a-b);
+    const pq = [...new Set(parseQtyList('pq').filter(n => Number.isInteger(n) && n >= minQ && n <= maxQ))];
+    const ratesObj = {...cr, VES: +$('#rt').value || 1, USD: 1, USDT: 1};
+    if (+$('#rcop').value > 0) ratesObj.COP = +$('#rcop').value;
+    if (+$('#rpen').value > 0) ratesObj.PEN = +$('#rpen').value;
+    if (+$('#rmxn').value > 0) ratesObj.MXN = +$('#rmxn').value;
+
+    // Solo subir el archivo después de validar los límites y presets.
     if (f) {
       if (f.type == 'image/gif' && f.size > 8e6) return $('#er').textContent = 'El GIF pesa más de 8 MB.';
       if (f.type != 'image/gif') f = await shrink(f);
@@ -529,13 +587,6 @@ function form(r) {
       if (u.error) return $('#er').textContent = 'Error subiendo imagen';
       img = sb.storage.from('rifas').getPublicUrl(p).data.publicUrl;
     }
-    const minQ = Math.max(1, +$('#mq').value || 1);
-    const maxQ = Math.max(minQ, +$('#mxq').value || 100);
-    const pq = $('#pq').value.split(',').map(x => +x.trim()).filter(x => Number.isInteger(x) && x > 0);
-    const ratesObj = {...cr, VES: +$('#rt').value || 1, USD: 1, USDT: 1};
-    if (+$('#rcop').value > 0) ratesObj.COP = +$('#rcop').value;
-    if (+$('#rpen').value > 0) ratesObj.PEN = +$('#rpen').value;
-    if (+$('#rmxn').value > 0) ratesObj.MXN = +$('#rmxn').value;
 
     const row = {
       title: $('#t').value.trim(),
@@ -549,11 +600,14 @@ function form(r) {
       show_pct: $('#sp').checked,
       show_winner: $('#sw').checked,
       show_public_history: $('#sh').checked,
-      popular_qtys: pq.length ? pq : [5, 10, 20],
+      popular_qtys: pq,
+      quantity_presets: presets,
       image_url: img,
       draw_at: $('#dt').value ? new Date($('#dt').value).toISOString() : null
     };
     if (!row.title) return $('#er').textContent = 'Escribe un título.';
+    if (!presets.includes(minQ)) presets.unshift(minQ);
+    row.quantity_presets = presets;
     if (!r) { row.total = Math.min(10000000, +$('#tt').value); row.pick_mode = $('#pm').value; row.status = 'activa'; }
     const q = r ? sb.from('raffles').update(row).eq('id', r.id) : sb.from('raffles').insert(row).select();
     const {data, error} = await q;
