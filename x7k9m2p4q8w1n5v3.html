@@ -68,6 +68,33 @@ label{font-size:.82rem;color:var(--mu);font-weight:600;display:block;margin-top:
 .swatch.active{outline:2px solid #fff;outline-offset:2px}
 .preview-banner{border-radius:14px;padding:12px;border:1px solid var(--line);margin-top:10px;background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 22%,#081020),color-mix(in srgb,var(--ac2) 22%,#081020))}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0f172a;border:1px solid var(--ac);color:#fff;padding:10px 18px;border-radius:99px;font-weight:700;font-size:.86rem;z-index:200;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+
+/* ==========================================================================
+   CAPA OPERATIVA 2026 · mejoras incrementales compatibles con el esquema SQL
+   ========================================================================== */
+:root{
+  --focus-ring:0 0 0 3px color-mix(in srgb,var(--ac) 28%,transparent);
+  --surface-elevated:rgba(20,32,54,.96);
+  --motion-fast:160ms cubic-bezier(.2,.8,.2,1);
+}
+:focus-visible{outline:2px solid var(--ac);outline-offset:3px;box-shadow:var(--focus-ring)}
+button,a,input,select,textarea{transition:background-color var(--motion-fast),border-color var(--motion-fast),box-shadow var(--motion-fast),transform var(--motion-fast)}
+button:disabled{filter:saturate(.55)}
+input,select,textarea{font-variant-numeric:tabular-nums}
+::selection{background:color-mix(in srgb,var(--ac) 35%,transparent)}
+.card{box-shadow:0 12px 30px rgba(0,0,0,.20),inset 0 1px rgba(255,255,255,.025)}
+.modal-bg{overscroll-behavior:contain}
+.modal{background:linear-gradient(145deg,var(--surface-elevated),#091426)}
+.toast{max-width:min(92vw,560px);border-radius:13px}
+.live-region{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.order-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,.42fr);gap:8px;margin:10px 0}
+.order-tools input,.order-tools select{margin:0}
+.order-card{content-visibility:auto;contain-intrinsic-size:auto 230px}
+.ref-copy{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;padding:2px 4px;color:var(--ac);font-weight:800}
+.action-busy{opacity:.72;pointer-events:none}
+@media(max-width:560px){.order-tools{grid-template-columns:1fr}.order-tools>*{width:100%!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
 </style>
 </head>
 <body>
@@ -160,7 +187,7 @@ function login(errMsg = '') {
 
 async function home() {
   VIEW = 'home';
-  sb.rpc('clean_expired_orders').catch(() => {});
+  sb.rpc('clean_expired_orders').then(({error})=>{if(error)console.warn('Limpieza de reservas:',error.message)}).catch(e=>console.warn('Limpieza de reservas no disponible'));
   const {data: rs} = await sb.from('raffles').select('*').order('created_at', {ascending: false});
   RAFFLES_CACHE = rs || [];
   RID = (RAFFLES_CACHE.some(x => x.id == RID) ? RID : (RAFFLES_CACHE[0] && RAFFLES_CACHE[0].id)) || null;
@@ -1098,12 +1125,192 @@ function renderPayMethods(methods) {
   });
 }
 
+
+/* Helpers defensivos: no sustituyen la autorización del servidor. */
+function humanError(error, fallback='No se pudo completar la operación. Verifica tu conexión y permisos.'){
+  const msg=String(error?.message||error||'');
+  if(/acceso denegado|permission|not authorized|jwt|auth/i.test(msg)) return 'Tu sesión no tiene permisos para esta acción. Vuelve a iniciar sesión.';
+  if(/network|fetch|timeout|failed to|offline/i.test(msg)) return 'No hay conexión estable. Revisa internet e inténtalo de nuevo.';
+  if(/duplicate|unique/i.test(msg)) return 'El registro cambió mientras trabajabas. Actualiza la vista antes de repetir.';
+  if(/not found|no encontrado/i.test(msg)) return 'Este registro ya no existe o fue modificado.';
+  return fallback;
+}
+function safeCsvCell(value){
+  let v=String(value??'');
+  // Neutraliza fórmulas al abrir CSV en Excel/Sheets.
+  if(/^[\s\u0000-\u001f]*[=+\-@]/.test(v)) v="'"+v;
+  return '"'+v.replace(/"/g,'""')+'"';
+}
+function copyText(value){
+  const t=String(value??'');
+  if(navigator.clipboard?.writeText) navigator.clipboard.writeText(t).then(()=>toast('Copiado')).catch(()=>toast('No se pudo copiar', 'error'));
+  else {const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{document.execCommand('copy');toast('Copiado')}catch(e){toast('No se pudo copiar')}x.remove();}
+}
+function setBusy(button,busy,label){
+  if(!button)return;
+  if(busy){button.dataset.oldText=button.textContent;button.textContent=label||'Procesando…';button.disabled=true;button.classList.add('action-busy')}
+  else{button.textContent=button.dataset.oldText||button.textContent;button.disabled=false;button.classList.remove('action-busy')}
+}
+const _baseToast=toast;
+toast=function(message,type='success'){
+  const el=document.createElement('div');el.className='toast '+(type==='error'?'error':'success');
+  el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.textContent=String(message||'');
+  document.body.appendChild(el);setTimeout(()=>el.remove(),3200);
+};
+
+/* Validación de sesión y rol: fallos cerrados, mensajes comprensibles. */
+start = async function(){
+  try{
+    const {data,error}=await sb.auth.getSession();
+    if(error) throw error;
+    if(!data?.session){login();return;}
+    const {data:isAdm,error:roleError}=await sb.rpc('is_admin');
+    if(roleError) throw roleError;
+    if(isAdm!==true){await sb.auth.signOut();login('Esta cuenta no tiene permisos de administrador.');return;}
+    await loadSettings();
+    await home();
+  }catch(error){
+    console.error('Admin bootstrap:',error);
+    login(humanError(error,'No fue posible verificar tu sesión. Recarga e inténtalo nuevamente.'));
+  }
+};
+login = function(errMsg=''){
+  $('#app').innerHTML=`<section class="card" style="max-width:440px;margin:clamp(28px,9vh,90px) auto" aria-labelledby="login-title">
+    <h2 id="login-title">🔐 Panel del organizador</h2><p class="mu">Acceso exclusivo para cuentas autorizadas.</p>
+    <form id="login-form" autocomplete="on">
+      <label for="em">Correo electrónico</label><input id="em" name="email" type="email" autocomplete="username" required>
+      <label for="pw">Contraseña</label><input id="pw" name="password" type="password" autocomplete="current-password" required>
+      <button class="ac" id="lg" type="submit" style="width:100%">Entrar al panel</button>
+    </form><p class="mu" id="er" role="alert" style="color:#fda4af">${esc(errMsg)}</p>
+  </section>`;
+  $('#login-form').onsubmit=async e=>{
+    e.preventDefault();const b=$('#lg'),err=$('#er');setBusy(b,true,'Verificando…');err.textContent='';
+    try{const {error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});if(error)throw error;await start();}
+    catch(error){err.textContent=/invalid login|credentials/i.test(String(error.message))?'Correo o contraseña incorrectos.':humanError(error,'No se pudo iniciar sesión.');}
+    finally{if(document.body.contains(b))setBusy(b,false);}
+  };
+};
+
+/* Pedidos: búsqueda local instantánea, filtros por método y moneda, acciones idempotentes visualmente.
+   La transición real y los bloqueos de concurrencia siguen siendo responsabilidad de las RPC. */
+orders = async function(r){
+  const host=$('#od');if(!host)return;
+  const requestKey=`${r.id}:${FLT}`;
+  host.innerHTML='<div class="card"><div class="skeleton"></div><p class="mu">Cargando pedidos…</p></div>';
+  const {data,error}=await sb.from('orders').select('*,tickets(num)').eq('raffle_id',r.id).eq('status',FLT).order('created_at',{ascending:false}).limit(250);
+  if(error){host.innerHTML=`<div class="card"><p class="mu" role="alert">${esc(humanError(error,'No se pudieron cargar los pedidos.'))}</p><button id="retry-orders">Reintentar</button></div>`;$('#retry-orders').onclick=()=>orders(r);return;}
+  if(!$('#od')||RID!==r.id||VIEW!=='home')return;
+  const rows=data||[],methods=[...new Set(rows.map(x=>x.method).filter(Boolean))].sort(),currencies=[...new Set(rows.map(x=>x.currency||'VES').filter(Boolean))].sort();
+  host.innerHTML=`<section aria-label="Gestión de pedidos">
+    <div class="row" style="margin:12px 0">${['pendiente','aprobado','cancelado'].map(st=>`<button class="${st===FLT?'ac':''}" style="flex:1;text-transform:capitalize" data-s="${st}" aria-pressed="${st===FLT}">${st}</button>`).join('')}</div>
+    <div class="order-tools">
+      <input id="order-q" type="search" placeholder="Buscar nombre, cédula, teléfono o referencia…" aria-label="Buscar pedidos">
+      <select id="order-method" aria-label="Filtrar método"><option value="ALL">Todos los métodos</option>${methods.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select>
+      <select id="order-currency" aria-label="Filtrar moneda"><option value="ALL">Todas las monedas</option>${currencies.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select>
+    </div>
+    <p class="mu" id="order-count" aria-live="polite">${rows.length} pedidos cargados · máximo 250 en esta vista</p>
+    <div id="order-list"></div></section>`;
+  const list=$('#order-list'),q=$('#order-q'),mf=$('#order-method'),cf=$('#order-currency');
+  const render=()=>{
+    const term=q.value.trim().toLocaleLowerCase('es'),method=mf.value,currency=cf.value;
+    const filtered=rows.filter(o=>{
+      const hay=[o.name,o.cedula,o.phone,o.email,o.ref,o.method,o.currency].join(' ').toLocaleLowerCase('es');
+      return (!term||hay.includes(term))&&(method==='ALL'||o.method===method)&&(currency==='ALL'||(o.currency||'VES')===currency);
+    });
+    $('#order-count').textContent=`${filtered.length} de ${rows.length} pedidos cargados`;
+    list.innerHTML=filtered.map(o=>{
+      const nums=(o.tickets||[]).map(t=>fmtNum(t.num,r.total)).sort();
+      const amount=(o.currency&&o.currency!=='VES'&&Number(o.amount_currency)>0)?`${Number(o.amount_currency).toLocaleString('es-VE',{minimumFractionDigits:2,maximumFractionDigits:2})} ${esc(o.currency)} (${bs(o.amount_bs)})`:bs(o.amount_bs);
+      const wa=(o.phone||'').replace(/\D/g,'').replace(/^0/,'58');
+      const msg=o.status==='aprobado'?`¡Hola ${o.name}! Tu pago para *${r.title}* fue APROBADO. Tus números: ${nums.join(', ')}. ¡Mucha suerte!`:`Hola ${o.name}, te contactamos por tu pedido de *${r.title}* (ref. ${o.ref||'sin referencia'}).`;
+      return `<article class="card order-card" data-order="${o.id}">
+        <div class="row" style="justify-content:space-between"><b>${esc(o.name)} · ${esc(o.cedula)}</b><span class="st ${esc(o.status)}">${esc(o.status)}</span></div>
+        <div class="mu">${esc(o.phone)} · ${esc(o.method||'')} · ${new Date(o.created_at).toLocaleString('es-VE')}</div>
+        <div style="margin:7px 0"><b>${Number(o.qty||0).toLocaleString('es-VE')} boleto(s)</b> · ${amount} · Ref:
+          <button type="button" class="ref-copy" data-copy="${esc(o.ref||'')}" title="Copiar referencia">${esc(o.ref||'—')} ⧉</button></div>
+        ${nums.length?`<div class="nums">${nums.map(n=>`<span>${n}</span>`).join('')}</div>`:''}
+        ${o.cancel_reason?`<p class="mu" style="color:#fda4af">Motivo: ${esc(o.cancel_reason)}</p>`:''}
+        <div class="row" style="margin-top:10px">
+          ${o.proof_url?`<button type="button" data-proof="${esc(o.proof_url)}" data-ref="${esc(o.ref||'')}" data-amt="${esc(amount)}">🧾 Comprobante</button>`:''}
+          ${wa?`<a href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener noreferrer"><button type="button">💬 WhatsApp</button></a>`:''}
+          ${o.status==='pendiente'?`<button type="button" class="ok" data-approve="${o.id}">✓ Aprobar</button><button type="button" class="no" data-cancel="${o.id}">✕ Cancelar</button>`:''}
+          ${o.status==='cancelado'?`<button type="button" class="ac" data-regen="${o.id}">♻️ Regenerar libres</button>`:''}
+        </div></article>`;
+    }).join('')||'<div class="card"><p class="mu">No hay pedidos que coincidan con estos filtros.</p></div>';
+    list.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyText(b.dataset.copy));
+    list.querySelectorAll('[data-proof]').forEach(b=>b.onclick=()=>openProof(b.dataset.proof,b.dataset.ref,b.dataset.amt));
+    list.querySelectorAll('[data-approve]').forEach(b=>b.onclick=async()=>{
+      if(!confirm('¿Confirmas que el comprobante y el monto corresponden a este pedido?'))return;
+      setBusy(b,true,'Aprobando…');
+      try{const {error}=await sb.rpc('set_order_status',{oid:b.dataset.approve,st:'aprobado'});if(error)throw error;toast('Pedido aprobado');await orders(r);}
+      catch(e){setBusy(b,false);toast(humanError(e,'No se pudo aprobar. El pedido pudo cambiar en otra sesión.'),'error');}
+    });
+    list.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>cancelOrder(b.dataset.cancel,r,b));
+    list.querySelectorAll('[data-regen]').forEach(b=>b.onclick=async()=>{
+      if(!confirm('Se intentarán recuperar los números históricos disponibles y completar la cantidad original. ¿Continuar?'))return;
+      setBusy(b,true,'Regenerando…');
+      try{const {data,error}=await sb.rpc('reassign_cancelled_order',{p_order_id:b.dataset.regen,p_preferred_num:null});if(error)throw error;if(!data?.ok)throw new Error(data?.error||'No se pudo regenerar');toast(data.message||'Pedido regenerado');await orders(r);await home();}
+      catch(e){setBusy(b,false);toast(humanError(e,'No fue posible regenerar el pedido.'),'error');}
+    });
+  };
+  q.oninput=render;mf.onchange=render;cf.onchange=render;
+  host.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{FLT=b.dataset.s;METHOD_FLT='ALL';orders(r);});
+  render();
+};
+async function cancelOrder(orderId,r,trigger){
+  const modal=document.createElement('div');modal.className='modal-bg';
+  modal.innerHTML=`<section class="modal" role="dialog" aria-modal="true" aria-labelledby="cancel-title">
+    <h2 id="cancel-title">Cancelar pedido</h2>
+    <p class="mu">Los boletos se liberarán. El motivo quedará registrado y podrá ser visible para el comprador.</p>
+    <label for="cancel-reason">Motivo claro de cancelación</label>
+    <textarea id="cancel-reason" rows="3" maxlength="500" placeholder="Ej.: comprobante ilegible, monto incompleto o referencia no localizada." required></textarea>
+    <div class="row" style="justify-content:flex-end"><button type="button" id="cancel-back">Volver</button><button type="button" class="no" id="cancel-confirm" disabled>Confirmar cancelación</button></div>
+    <p class="mu" id="cancel-error" role="alert"></p></section>`;
+  document.body.appendChild(modal);const reason=modal.querySelector('#cancel-reason'),ok=modal.querySelector('#cancel-confirm');
+  const close=()=>modal.remove();modal.querySelector('#cancel-back').onclick=close;modal.onclick=e=>{if(e.target===modal)close();};
+  reason.oninput=()=>ok.disabled=reason.value.trim().length<4;reason.focus();
+  ok.onclick=async()=>{if(reason.value.trim().length<4)return;setBusy(ok,true,'Cancelando…');
+    try{const {error}=await sb.rpc('set_order_status',{oid:orderId,st:'cancelado',reason:reason.value.trim()});if(error)throw error;close();toast('Pedido cancelado y boletos liberados');await orders(r);await home();}
+    catch(e){setBusy(ok,false);modal.querySelector('#cancel-error').textContent=humanError(e,'No se pudo cancelar: el pedido pudo cambiar en otra sesión.');}
+  };
+  modal.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+}
+
+/* Exportación CSV: paginación por lotes, celdas seguras y liberación de memoria. */
+exportCsv = async function(r){
+  const btn=$('#expcsv');if(btn)setBusy(btn,true,'Preparando…');
+  try{
+    let all=[],from=0,batch=1000;
+    while(true){
+      const {data,error}=await sb.from('orders').select('*,tickets(num)').eq('raffle_id',r.id).order('created_at',{ascending:false}).range(from,from+batch-1);
+      if(error)throw error;const part=data||[];all.push(...part);if(part.length<batch)break;from+=batch;
+    }
+    if(!all.length){toast('No hay pedidos para exportar.');return;}
+    const csv=[['Fecha','Estado','Nombre','Cedula','Telefono','Correo','Cantidad','Metodo','Moneda','Monto_Moneda','Monto_Bs','Referencia','Boletos'].map(safeCsvCell).join(',')];
+    all.forEach(o=>csv.push([new Date(o.created_at).toISOString(),o.status,o.name,o.cedula,o.phone,o.email,o.qty,o.method,o.currency||'VES',o.amount_currency??'',o.amount_bs,o.ref,(o.tickets||[]).map(t=>fmtNum(t.num,r.total)).sort().join(' ')].map(safeCsvCell).join(',')));
+    const blob=new Blob(['\uFEFF'+csv.join('\r\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download=`rifa-${String(r.title).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/gi,'_').toLowerCase()}.csv`;
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);toast(`CSV exportado · ${all.length.toLocaleString('es-VE')} pedidos`);
+  }catch(e){console.error('CSV export:',e);toast(humanError(e,'No se pudo generar el CSV.'),'error');}
+  finally{if(btn&&document.body.contains(btn))setBusy(btn,false);}
+};
+
+/* Protección ante actualizaciones en tiempo real: nunca reemplazar una edición activa,
+   un campo enfocado, un diálogo o un formulario con cambios locales. */
+function hasUnsavedInteraction(){
+  if(document.querySelector('.modal-bg'))return true;
+  const active=document.activeElement;
+  if(active&&/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName))return true;
+  if(VIEW==='form'||VIEW==='settings')return true;
+  return !!document.querySelector('form:focus-within');
+}
+
+
 let RT_ORD = null;
 sb.channel('o').on('postgres_changes', {event: '*', schema: 'public', table: 'orders'}, () => {
   clearTimeout(RT_ORD);
   RT_ORD = setTimeout(() => {
-    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
-    if (RID && VIEW === 'home' && !typing && !document.querySelector('.modal-bg')) home();
+    if (RID && VIEW === 'home' && !hasUnsavedInteraction()) home();
   }, 1500);
 }).subscribe();
 start();
