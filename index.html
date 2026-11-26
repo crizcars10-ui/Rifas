@@ -924,13 +924,7 @@ function goAction() {
   haptic(15);
   openCheckout(rf);
 }
-  const rf = R; if (!rf) return;
-  const L = limits(rf), s = S(rf);
-  if (L.avail <= 0) return;
-  if (rf.pick_mode !== 'choose') {
-    const v = parseInt($('#q-input')?.value, 10); s.qty = Number.isFinite(v) ? v : s.qty;
-    if (s.bumped) { s.bumped = false; return showErr(`Ajustamos tu cantidad a ${nf(s.qty)} (el mínimo de esta rifa). Toca Participar de nuevo para continuar.`); }
-  }
+  
   const n = cnt();
   if (n < L.lo) return showErr(rf.pick_mode == 'choose' ? `Esta rifa exige mínimo ${nf(L.lo)} número(s). Te faltan ${nf(L.lo - n)}.` : `Esta rifa exige mínimo ${nf(L.lo)} boleto(s) por compra.`);
   if (n > L.maxNow) return showErr(`El máximo por compra en esta rifa es ${nf(L.maxNow)} boleto(s).`);
