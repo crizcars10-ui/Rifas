@@ -851,7 +851,143 @@ function render() {
   app.innerHTML = `${topBar}<div id="herobox">${heroHtml()}</div><div id="rbody"></div><div id="searchbox"></div>${histHtml(PAST)}${footerHtml()}`;
   $('#bot').classList.remove('hid'); renderBody(); renderSearch(); bindStatic(); bindHero(); startCarousel();
 }
+// ==========================================================================
+// SISTEMA DE MANTENIMIENTO Y MINI-JUEGO
+// ==========================================================================
+function renderMaintenance() {
+  const s = SETTINGS || {};
+  let socialsHtml = '';
+  if (s.instagram) socialsHtml += `<a href="https://instagram.com/${esc(s.instagram.replace('@', ''))}" target="_blank">Instagram</a>`;
+  if (s.facebook) socialsHtml += `<a href="${esc(s.facebook.startsWith('http') ? s.facebook : 'https://facebook.com/' + s.facebook)}" target="_blank">Facebook</a>`;
+  if (s.tiktok) socialsHtml += `<a href="https://tiktok.com/@${esc(s.tiktok.replace('@', ''))}" target="_blank">TikTok</a>`;
+  if (s.email) socialsHtml += `<a href="mailto:${esc(s.email)}">Correo</a>`;
 
+  document.body.innerHTML = `
+    <div id="maint-screen">
+      <div class="maint-content">
+        <div class="maint-title">🚧 Estamos Mejorando</div>
+        <div class="maint-text">Estamos trabajando para darte la mejor experiencia. ¡Mientras tanto, intenta romper el récord!</div>
+        
+        <div class="game-area" id="game-area">
+          <div class="game-score" id="game-score">0</div>
+          <div class="game-player" id="game-player">🦖</div>
+          <div class="game-ground"></div>
+          
+          <div class="game-overlay" id="game-over">
+            <h2 style="color:var(--err); margin-bottom:10px;">¡Game Over!</h2>
+            <button class="cta" id="btn-retry" style="width:auto; padding:12px 30px;">Reintentar</button>
+          </div>
+        </div>
+        <p class="mu" style="margin-top:10px; font-size:0.8rem;">Toca la pantalla para saltar</p>
+      </div>
+
+      <div class="footer" style="margin-bottom:20px;">
+        <b style="font-size:1.2rem; font-weight:900; color:var(--tx);">${esc(s.brand_name || BRAND || 'Rifas')}</b>
+        <div class="maint-socials">${socialsHtml}</div>
+      </div>
+    </div>
+  `;
+
+  // Lógica del Juego
+  const area = document.getElementById('game-area');
+  const player = document.getElementById('game-player');
+  const scoreEl = document.getElementById('game-score');
+  const overlay = document.getElementById('game-over');
+  const btnRetry = document.getElementById('btn-retry');
+
+  const chars = ['🦖', '🚀', '🥷', '🐧', '🤖'];
+  const obstaclesList = ['🌵', '🪨', '🛸', '🔥', '💣'];
+  const bgColors = ['#0b1324', '#1a0a1e', '#071912', '#051024'];
+
+  let isPlaying = false, isJumping = false, score = 0, speed = 5;
+  let playerY = 0, velocity = 0, gravity = 0.8;
+  let obstacleX = 100, obstacleEl = null;
+  let gameLoopId;
+
+  function initGame() {
+    player.textContent = chars[Math.floor(Math.random() * chars.length)];
+    area.style.background = bgColors[Math.floor(Math.random() * bgColors.length)];
+    playerY = 0; velocity = 0; score = 0; speed = 5; obstacleX = 100;
+    scoreEl.textContent = score;
+    overlay.style.display = 'none';
+    player.style.bottom = '25px';
+    if (obstacleEl) obstacleEl.remove();
+    isPlaying = true; isJumping = false;
+    spawnObstacle();
+    cancelAnimationFrame(gameLoopId);
+    gameLoop();
+  }
+
+  function spawnObstacle() {
+    if (obstacleEl) obstacleEl.remove();
+    obstacleEl = document.createElement('div');
+    obstacleEl.className = 'game-obstacle';
+    obstacleEl.textContent = obstaclesList[Math.floor(Math.random() * obstaclesList.length)];
+    obstacleEl.style.left = '100%';
+    area.appendChild(obstacleEl);
+    obstacleX = area.offsetWidth;
+  }
+
+  function jump(e) {
+    if (e) e.preventDefault();
+    if (!isPlaying || isJumping) return;
+    isJumping = true;
+    velocity = 12; // Fuerza del salto
+    if (navigator.vibrate) navigator.vibrate(10);
+  }
+
+  area.addEventListener('pointerdown', jump);
+
+  function gameLoop() {
+    if (!isPlaying) return;
+
+    // Física del jugador
+    if (isJumping) {
+      playerY += velocity;
+      velocity -= gravity;
+      if (playerY <= 0) {
+        playerY = 0;
+        isJumping = false;
+      }
+      player.style.bottom = (25 + playerY) + 'px';
+    }
+
+    // Mover obstáculo
+    obstacleX -= speed;
+    if (obstacleEl) obstacleEl.style.left = obstacleX + 'px';
+
+    // Si el obstáculo sale de pantalla, generar otro y subir puntos
+    if (obstacleX < -50) {
+      score += 10;
+      scoreEl.textContent = score;
+      speed += 0.2;
+      spawnObstacle();
+    }
+
+    // Detección de colisiones
+    if (obstacleEl) {
+      const pRect = { bottom: 25 + playerY, left: 50, right: 50 + player.offsetWidth };
+      const oRect = { bottom: 25, left: obstacleX, right: obstacleX + obstacleEl.offsetWidth };
+
+      if (pRect.right > oRect.left && pRect.left < oRect.right && pRect.bottom < oRect.bottom + 30) {
+        // Colisión
+        isPlaying = false;
+        overlay.style.display = 'flex';
+        if (navigator.vibrate) navigator.vibrate([50, 30, 50]);
+        return;
+      }
+    }
+
+    gameLoopId = requestAnimationFrame(gameLoop);
+  }
+
+  btnRetry.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    initGame();
+  });
+
+  initGame();
+}
 function renderBody() {
   const rb = $('#rbody'); if (!rb || !R) return;
   const rf = R, L = limits(rf), s = S(rf), choose = rf.pick_mode == 'choose';
