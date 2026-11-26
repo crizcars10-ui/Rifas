@@ -810,7 +810,6 @@ function renderBody() {
   const rf = R, L = limits(rf), s = S(rf), choose = rf.pick_mode == 'choose';
   const pct = Math.min(100, (rf.sold || 0) / rf.total * 100).toFixed(1);
   const popular = Array.isArray(rf.popular_qtys) ? rf.popular_qtys.map(Number) : [];
-  const ex = fmtNum(Math.floor((L.total - 1) / 3), L.total);
   const limTxt = L.avail <= 0 ? 'Agotada' : `Mín ${nf(L.lo)} · Máx ${nf(L.maxNow)}`;
 
   const progress = rf.show_pct !== false
@@ -834,7 +833,6 @@ function renderBody() {
       <div class="nums" id="pl"></div>
       ${hasGrid ? `<div class="tgrid" id="tgrid"></div>` : ''}`;
   } else {
-    // ARREGLO ESTRUCTURAL AQUÍ: WRAPPER PARA BOTONES Y BADGE
     selector = `<h2>🎟️ Selecciona cantidad</h2>
       <div class="pk">
         ${presetsFor(rf).map(n => {
@@ -869,9 +867,7 @@ function renderBody() {
     </div>
   </div>
   ${rf.description ? `<div class="card"><h2>🎁 Premios y detalles</h2><div style="white-space:pre-line;font-weight:500;line-height:1.6">${esc(rf.description)}</div></div>` : ''}
-  rb.innerHTML = `<h1>${esc(rf.title)}</h1>
-${rf.draw_at ? `<div class="mu" style="font-weight... (resto de tu código de arriba)
-
+  
   <div class="card" id="selector">${selector}${L.avail > 0 ? `<button class="cta" id="go2" style="margin-top:20px">Participar ahora →</button>` : ''}</div>
   <div class="trust-strip" style="display:flex;justify-content:space-around;gap:6px;padding:14px;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid var(--line);font-size:.78rem;color:var(--mu);text-align:center;margin:16px 0;font-weight:600">
     <span>🔒 Asignación atómica</span>
@@ -879,9 +875,6 @@ ${rf.draw_at ? `<div class="mu" style="font-weight... (resto de tu código de ar
     <span>🧾 Comprobante auditado</span>
   </div>
   <div id="topbox">${topHtml(rf)}</div>`;
-
-  rb.classList.remove('swap'); void rb.offsetWidth;
-  clearInterval(CD_TIMER); startCountdown(); upd();
 
   rb.classList.remove('swap'); void rb.offsetWidth; rb.classList.add('swap');
   clearInterval(CD_TIMER); startCountdown(); upd(); bindBody();
