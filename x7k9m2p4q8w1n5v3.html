@@ -348,7 +348,25 @@ function toast(msg, type = 'success') {
   setTimeout(() => el.remove(), 3200);
 }
 
-const PALETTE = ['#ffb703', '#fb8500', '#10b981', '#3b82f6', '#a855f7', '#ef4444', '#ec4899', '#14b8a6'];
+const PALETTE = ['#ffb703', '#f5c451', '#fb8500', '#ff7b54', '#10b981', '#00f5d4', '#3b82f6', '#a855f7', '#ef4444', '#ec4899', '#b45309', '#e2e8f0'];
+const THEME_PRESETS = {
+  default:       { ac: '#ffb703', ac2: '#fb8500', label: 'Default (Oscuro moderno)' },
+  oro:           { ac: '#f5c451', ac2: '#d97706', label: '👑 Oro / VIP (Lujo y premios mayores)' },
+  esmeralda:     { ac: '#10b981', ac2: '#34d399', label: '🍀 Esmeralda / Fortuna (Dinero y suerte)' },
+  neon:          { ac: '#00f5d4', ac2: '#ff007f', label: '⚡ Neón / Cyber (Tecnología y gaming)' },
+  atardecer:     { ac: '#ff7b54', ac2: '#ffb26b', label: '🌅 Atardecer / Tropical (Verano y energía)' },
+  arena:         { ac: '#b45309', ac2: '#d97706', label: '🏛️ Minimalista / Arena (Editorial claro)' },
+  patrio:        { ac: '#facc15', ac2: '#ef4444', label: '🇻🇪 Patrio / Tricolor (Celebración)' },
+  navidad:       { ac: '#ff3333', ac2: '#10b981', label: '🎄 Navidad (Nieve + tonos festivos)' },
+  halloween:     { ac: '#f97316', ac2: '#a855f7', label: '🎃 Halloween (Fantasmas + púrpura/naranja)' },
+  cumpleanos:    { ac: '#ec4899', ac2: '#f43f5e', label: '🎂 Cumpleaños (Globos + rosa/fucsia)' },
+  'san-valentin':{ ac: '#ef4444', ac2: '#fda4af', label: '💘 San Valentín (Corazones + rojo)' },
+  azul:          { ac: '#3b82f6', ac2: '#60a5fa', label: '🔵 Azul profesional' },
+  negro:         { ac: '#e2e8f0', ac2: '#94a3b8', label: '⚫ Negro elegante' },
+  blanco:        { ac: '#b45309', ac2: '#92400e', label: '⚪ Claro / Blanco' },
+  custom:        { ac: '#ffb703', ac2: '#fb8500', label: '🖼️ Personalizado (Imagen / GIF)' }
+};
+
 const PAYMENT_TYPES = [
   {code: 'pago_movil', label: 'Pago Móvil (Venezuela)', currency: 'VES'},
   {code: 'transferencia', label: 'Transferencia Bancaria', currency: 'VES'},
@@ -358,26 +376,34 @@ const PAYMENT_TYPES = [
 ];
 
 let RID = null, FLT = 'pendiente', METHOD_FLT = 'ALL', VIEW = 'home', SETTINGS = null, RAFFLES_CACHE = [];
-let FX_TIMER = null;
+let FX_TIMER = null, CHAR_TIMER = null;
 
-// ==========================================================================
-// LÓGICA DE TEMAS Y FONDO ANIMADO (SINTAXIS COMPARTIDA CON INDEX)
-// ==========================================================================
-function applyThemeAndFx() {
-  const theme = SETTINGS?.theme || 'default';
-  document.body.className = document.body.className.replace(/theme-\w+/g, '').trim();
+function applyThemeAndFx(override = null) {
+  const cfg = override ? {...SETTINGS, ...override} : SETTINGS;
+  const theme = cfg?.theme || 'default';
+  const animBg = cfg?.animated_bg !== false;
+
+  document.body.className = document.body.className.replace(/\btheme-[a-z0-9-]+\b/g, '').trim();
   if (theme && theme !== 'default') document.body.classList.add('theme-' + theme);
-  
-  if (SETTINGS?.primary_color) document.documentElement.style.setProperty('--ac', SETTINGS.primary_color);
-  if (SETTINGS?.secondary_color) document.documentElement.style.setProperty('--ac2', SETTINGS.secondary_color);
+  document.body.classList.toggle('no-anim', !animBg);
+
+  if (theme === 'custom' && cfg?.custom_bg_url) {
+    document.body.style.setProperty('--custom-bg', `url("${cfg.custom_bg_url}")`);
+  } else {
+    document.body.style.removeProperty('--custom-bg');
+  }
+
+  if (cfg?.primary_color) document.documentElement.style.setProperty('--ac', cfg.primary_color);
+  if (cfg?.secondary_color) document.documentElement.style.setProperty('--ac2', cfg.secondary_color);
 
   clearInterval(FX_TIMER);
+  clearInterval(CHAR_TIMER);
   const layer = $('#fx-layer');
-  if(!layer) return;
+  if (!layer) return;
   layer.innerHTML = '';
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
 
-  // Spawner de personajes especiales
+  if (!animBg || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+
   const spawnCharacter = () => {
     if (document.hidden) return;
     const el = document.createElement('div');
@@ -389,32 +415,40 @@ function applyThemeAndFx() {
       el.className = 'balloon-floater'; el.textContent = theme === 'cumpleanos' ? '🎈' : '💘'; el.style.left = (Math.random() * 80 + 10) + 'vw'; layer.appendChild(el); setTimeout(() => el.remove(), 15000);
     }
   };
-  FX_TIMER = setInterval(spawnCharacter, 5000);
-  spawnCharacter();
+  if (['navidad', 'halloween', 'cumpleanos', 'san-valentin'].includes(theme)) {
+    spawnCharacter();
+    CHAR_TIMER = setInterval(spawnCharacter, 6500);
+  }
 
-  // Partículas (Nieve, hojas, corazones)
-  let glyphs = null;
-  if (theme === 'navidad') glyphs = ['❄️', '❅', '✨'];
-  else if (theme === 'halloween') glyphs = ['🍂', '🕸️', '✨'];
-  else if (theme === 'cumpleanos') glyphs = ['✨', '🎉'];
-  else if (theme === 'san-valentin') glyphs = ['❤️', '✨'];
+  const particleMap = {
+    'navidad': ['❄️', '❅', '✨'],
+    'halloween': ['🍂', '🕸️', '✨'],
+    'cumpleanos': ['✨', '🎉', '🎊'],
+    'san-valentin': ['❤️', '✨', '💖'],
+    'oro': ['✦', '✨', '👑'],
+    'esmeralda': ['🍀', '✨', '💎'],
+    'neon': ['⚡', '💠', '✨'],
+    'atardecer': ['✨', '☀️', '🌴'],
+    'patrio': ['⭐', '✨']
+  };
+  const glyphs = particleMap[theme] || null;
 
   if (glyphs) {
     const spawnParticle = () => {
       if (document.hidden) return;
       const el = document.createElement('span');
       el.className = 'particle'; el.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
-      el.style.left = (Math.random() * 96) + 'vw'; el.style.fontSize = (12 + Math.random() * 12) + 'px';
-      el.style.setProperty('--drift', ((Math.random() - 0.5) * 100) + 'px');
+      el.style.left = (Math.random() * 96) + 'vw'; el.style.fontSize = (11 + Math.random() * 11) + 'px';
+      el.style.setProperty('--drift', ((Math.random() - 0.5) * 90) + 'px');
       el.style.setProperty('--rot', ((Math.random() - 0.5) * 360) + 'deg');
-      const dur = 6000 + Math.random() * 6000; el.style.animationDuration = dur + 'ms';
+      const dur = 6500 + Math.random() * 5500; el.style.animationDuration = dur + 'ms';
       layer.appendChild(el); setTimeout(() => el.remove(), dur + 200);
     };
-    for (let i = 0; i < 8; i++) setTimeout(spawnParticle, i * 200);
-    setInterval(spawnParticle, 1000);
+    for (let i = 0; i < 6; i++) setTimeout(spawnParticle, i * 250);
+    FX_TIMER = setInterval(spawnParticle, 1000);
   }
 }
-
+   
 async function start() {
   const {data: {session}} = await sb.auth.getSession();
   if (!session) return login();
