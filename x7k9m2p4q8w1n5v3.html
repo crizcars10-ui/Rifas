@@ -7,9 +7,9 @@
 <title>Panel Organizador</title>
 <style>
 :root{
-  --bg:#060b16;--card:rgba(17,28,50,.92);--line:rgba(255,255,255,.11);
+  --bg:#060b16;--card:rgba(19,31,56,.92);--line:rgba(255,255,255,.11);
   --ac:#ffb703;--ac2:#fb8500;--tx:#f8fafc;--mu:#94a3b8;
-  --ok:#34d399;--no:#fb7185;--warn:#ffd166 
+  --ok:#34d399;--no:#fb7185;--warn:#ffd166
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{
@@ -17,7 +17,7 @@ body{
   background:radial-gradient(circle at 20% 0%,color-mix(in srgb,var(--ac) 16%,transparent),transparent 45%),var(--bg);
   min-height:100vh;padding-bottom:48px
 }
-main{max-width:740px;margin:auto;padding:14px}
+main{max-width:760px;margin:auto;padding:14px}
 .card{background:var(--card);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 12px 30px rgba(0,0,0,.35)}
 h2{font-size:1.15rem;margin:0 0 8px;font-weight:900}
 .mu{color:var(--mu);font-size:.86rem}
@@ -36,9 +36,10 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
-@media(max-width:520px){.g2{grid-template-columns:1fr}}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+@media(max-width:540px){.g2,.g4{grid-template-columns:1fr 1fr}}
 .stat{background:#081020;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
-.stat b{display:block;font-size:1.08rem;color:var(--ac)}.stat span{font-size:.74rem;color:var(--mu)}
+.stat b{display:block;font-size:1.05rem;color:var(--ac)}.stat span{font-size:.73rem;color:var(--mu)}
 .st{padding:3px 10px;border-radius:99px;font-size:.75rem;font-weight:900;color:#0b0f19;text-transform:uppercase}
 .pendiente,.reservado{background:var(--warn)}.aprobado,.regenerado{background:var(--ok)}.cancelado,.liberado{background:var(--no)}
 .active-pill{background:rgba(52,211,153,.18);color:#6ee7b7;border:1px solid rgba(52,211,153,.4);padding:3px 10px;border-radius:99px;font-size:.75rem;font-weight:800}
@@ -55,7 +56,8 @@ label{font-size:.82rem;color:var(--mu);font-weight:600;display:block;margin-top:
 .modal-bg{position:fixed;inset:0;background:rgba(2,6,15,.85);backdrop-filter:blur(6px);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
 .modal{background:#0d172a;border:1px solid rgba(255,255,255,.15);border-radius:20px;width:min(94vw,520px);max-height:88vh;overflow:auto;padding:20px;animation:pop .24s cubic-bezier(.16,1,.3,1)}
 @keyframes pop{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
-.viewer-img{max-width:100%;max-height:70vh;border-radius:12px;cursor:zoom-in;transition:transform .3s}
+.viewer-wrap{overflow:auto;max-height:66vh;display:grid;place-items:center;background:#050912;border-radius:12px;padding:8px}
+.viewer-img{max-width:100%;max-height:64vh;border-radius:10px;cursor:zoom-in;transition:transform .25s}
 .viewer-img.zoomed{transform:scale(1.85);cursor:zoom-out}
 .pay-card{background:#081020;border:1px solid var(--line);border-radius:14px;padding:13px;margin:10px 0}
 .hist-item{border-left:3px solid var(--line);padding:8px 12px;margin:6px 0;background:#081020;border-radius:0 10px 10px 0}
@@ -65,6 +67,7 @@ label{font-size:.82rem;color:var(--mu);font-weight:600;display:block;margin-top:
 .swatch{width:30px;height:30px;border-radius:99px;border:2px solid rgba(255,255,255,.25);cursor:pointer;padding:0}
 .swatch.active{outline:2px solid #fff;outline-offset:2px}
 .preview-banner{border-radius:14px;padding:12px;border:1px solid var(--line);margin-top:10px;background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 22%,#081020),color-mix(in srgb,var(--ac2) 22%,#081020))}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0f172a;border:1px solid var(--ac);color:#fff;padding:10px 18px;border-radius:99px;font-weight:700;font-size:.86rem;z-index:200;box-shadow:0 10px 30px rgba(0,0,0,.6)}
 </style>
 </head>
 <body>
@@ -80,7 +83,7 @@ if (typeof supabase == 'undefined' || !SB_URL || /PEGA/.test(SB_URL)) {
 }
 const sb = supabase.createClient(SB_URL, SB_KEY);
 const $ = s => document.querySelector(s);
-const bs = n => 'Bs ' + Number(n || 0).toLocaleString('es-VE', {maximumFractionDigits: 2});
+const bs = n => 'Bs ' + Number(n || 0).toLocaleString('es-VE', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 function ticketDigits(total) { return Math.max(2, String(Math.max(1, (Number(total) || 1000) - 1)).length); }
 function fmtNum(n, total) { return String(n).padStart(ticketDigits(total), '0'); }
 function bindDigits(inp, digits, msg) {
@@ -94,6 +97,13 @@ function bindDigits(inp, digits, msg) {
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 }
+function toast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2600);
+}
 
 const PALETTE = ['#ffb703', '#fb8500', '#10b981', '#3b82f6', '#a855f7', '#ef4444', '#ec4899', '#14b8a6'];
 const PAYMENT_TYPES = [
@@ -104,11 +114,16 @@ const PAYMENT_TYPES = [
   {code: 'internacional', label: 'Otro país / Moneda (COP, PEN, MXN, EUR...)', currency: 'OTHER'}
 ];
 
-let RID = null, FLT = 'pendiente', VIEW = 'home', SETTINGS = null, RAFFLES_CACHE = [], ORD_FILTER = '';
+let RID = null, FLT = 'pendiente', METHOD_FLT = 'ALL', VIEW = 'home', SETTINGS = null, RAFFLES_CACHE = [];
 
 async function start() {
   const {data: {session}} = await sb.auth.getSession();
   if (!session) return login();
+  const {data: isAdm} = await sb.rpc('is_admin');
+  if (!isAdm) {
+    await sb.auth.signOut();
+    return login('Esta cuenta no tiene permisos de administrador.');
+  }
   await loadSettings();
   home();
 }
@@ -128,14 +143,14 @@ async function loadSettings() {
   document.title = 'Panel · ' + (SETTINGS.brand_name || 'Rifas');
 }
 
-function login() {
+function login(errMsg = '') {
   $('#app').innerHTML = `<div class="card" style="max-width:420px;margin:40px auto">
     <h2>🔐 Panel del organizador</h2>
-    <p class="mu">Ingresa con tu cuenta de administrador.</p>
+    <p class="mu">Ingresa con tu cuenta autorizada.</p>
     <input id="em" type="email" placeholder="Correo electrónico">
     <input id="pw" type="password" placeholder="Contraseña">
     <button class="ac" id="lg" style="width:100%">Entrar al panel</button>
-    <p class="mu" id="er" style="color:#fda4af"></p>
+    <p class="mu" id="er" style="color:#fda4af">${esc(errMsg)}</p>
   </div>`;
   $('#lg').onclick = async () => {
     const {error} = await sb.auth.signInWithPassword({email: $('#em').value.trim(), password: $('#pw').value});
@@ -145,6 +160,7 @@ function login() {
 
 async function home() {
   VIEW = 'home';
+  sb.rpc('clean_expired_orders').catch(() => {});
   const {data: rs} = await sb.from('raffles').select('*').order('created_at', {ascending: false});
   RAFFLES_CACHE = rs || [];
   RID = (RAFFLES_CACHE.some(x => x.id == RID) ? RID : (RAFFLES_CACHE[0] && RAFFLES_CACHE[0].id)) || null;
@@ -189,106 +205,30 @@ function renderBuyerSearch() {
   VIEW = 'buscar';
   $('#main').innerHTML = `
   <div class="card">
-    <h2>🔎 Búsqueda avanzada de participantes</h2>
+    <h2>🔎 Búsqueda global de participantes</h2>
     <p class="mu">Busca por número de boleto, nombre, cédula, teléfono, correo o referencia de pago.</p>
     <div class="row">
-      <input id="bq-input" placeholder="Ej: 0333, V24551789, María, 0412..., REF8821" style="flex:1;margin:0">
+      <input id="bq-input" placeholder="Ej: 0333, V-24551789, María, 0412..., REF-8821" style="flex:1;margin:0">
       <button class="ac" id="bq-btn">Buscar</button>
     </div>
     <div id="bq-results" style="margin-top:12px"></div>
   </div>`;
 
-  const bindActions = (box, runFn) => {
-    box.querySelectorAll('[data-p]').forEach(b => {
-      b.onclick = () => openProof(b.dataset.p);
-    });
-
-    box.querySelectorAll('[data-a]').forEach(b => {
-      b.onclick = async () => {
-        b.disabled = true;
-        const {error} = await sb.rpc('set_order_status', {oid: b.dataset.a, st: 'aprobado'});
-        if (error) {
-          alert('Error al aprobar: ' + error.message);
-          b.disabled = false;
-          return;
-        }
-        await runFn();
-      };
-    });
-
-    box.querySelectorAll('[data-c]').forEach(b => {
-      b.onclick = async () => {
-        if (!confirm('¿Cancelar este pedido? Sus boletos quedan libres y el comprador verá el motivo.')) return;
-        const m = prompt('Motivo de la cancelación (el comprador lo verá):');
-        if (m === null) return;
-        b.disabled = true;
-        const {error} = await sb.rpc('set_order_status', {oid: b.dataset.c, st: 'cancelado', reason: m});
-        if (error) {
-          alert('Error al cancelar: ' + error.message);
-          b.disabled = false;
-          return;
-        }
-        await runFn();
-      };
-    });
-
-    box.querySelectorAll('[data-regen]').forEach(b => {
-      b.onclick = async () => {
-        if (!confirm('¿Regenerar los boletos libres de este pedido cancelado?')) return;
-        b.disabled = true;
-        const {data: res, error} = await sb.rpc('reassign_cancelled_order', {
-          p_order_id: b.dataset.regen,
-          p_preferred_nums: null
-        });
-        if (error) {
-          alert('Error al regenerar: ' + error.message);
-          b.disabled = false;
-          return;
-        }
-        alert(res?.ok ? res.message : (res?.error || 'No se pudo regenerar'));
-        await runFn();
-      };
-    });
-  };
-
   const run = async () => {
     const q = ($('#bq-input').value || '').trim();
     const box = $('#bq-results');
-    const btn = $('#bq-btn');
-
-    if (!q) {
-      box.innerHTML = '<p class="mu">Escribe un criterio para buscar.</p>';
-      return;
-    }
-
-    btn.disabled = true;
-    box.innerHTML = '<p class="mu">Buscando…</p>';
-
+    if (!q) { box.innerHTML = '<p class="mu">Escribe un criterio para buscar.</p>'; return; }
+    box.innerHTML = '<p class="mu">Buscando en rifas vigentes…</p>';
     const {data, error} = await sb.rpc('admin_search_buyers', {p_query: q});
-    btn.disabled = false;
-
-    if (error) {
-      box.innerHTML = `<p class="mu" style="color:#fda4af">${esc(error.message)}</p>`;
-      return;
-    }
-
+    if (error) { box.innerHTML = `<p class="mu" style="color:#fda4af">${esc(error.message)}</p>`; return; }
     const rows = Array.isArray(data) ? data : [];
-    if (!rows.length) {
-      box.innerHTML = '<p class="mu">No se encontraron registros.</p>';
-      return;
-    }
+    if (!rows.length) { box.innerHTML = '<p class="mu">No se encontraron registros.</p>'; return; }
 
     const grouped = new Map();
     rows.forEach(item => {
-      const key = String(item.cedula || item.name || item.order_id || item.id || Math.random()).toLowerCase();
+      const key = (item.cedula || item.name || item.order_id).toLowerCase();
       if (!grouped.has(key)) {
-        grouped.set(key, {
-          name: item.name,
-          cedula: item.cedula,
-          phone: item.phone,
-          email: item.email,
-          items: []
-        });
+        grouped.set(key, {name: item.name, cedula: item.cedula, phone: item.phone, email: item.email, items: []});
       }
       grouped.get(key).items.push(item);
     });
@@ -300,76 +240,29 @@ function renderBuyerSearch() {
             <b>${esc(person.name)}</b> <span class="mu">· ${esc(person.cedula || 'Sin cédula')}</span>
             <div class="mu">${esc(person.phone || '')}${person.email ? ` · ${esc(person.email)}` : ''}</div>
           </div>
-          <span class="active-pill">${person.items.length} participación(es)</span>
+          <span class="active-pill">${person.items.length} pedido(s)</span>
         </div>
         ${person.items.map(o => {
-          const oid = o.order_id || o.id;
-          const phone = o.phone || person.phone;
           const nums = Array.isArray(o.nums) ? o.nums.map(n => fmtNum(n, o.raffle_total)) : [];
           const amtText = (o.currency && o.currency !== 'VES' && Number(o.amount_currency) > 0)
             ? `${Number(o.amount_currency).toFixed(2)} ${esc(o.currency)} (${bs(o.amount_bs)})`
             : bs(o.amount_bs);
-
-          return `
-            <div class="pay-card" style="margin:8px 0 0">
-              <div class="row" style="justify-content:space-between">
-                <b>${esc(o.raffle_title)} <span class="mu">(${esc(o.raffle_status)})</span></b>
-                <span class="st ${esc(o.status)}">${esc(o.status)}</span>
-              </div>
-              <div class="mu" style="margin-top:4px">${o.qty} boleto(s) · ${amtText} · Método: <b>${esc(o.method || '—')}</b> · Ref: <b>${esc(o.ref || '—')}</b></div>
-              <div class="mu">${new Date(o.created_at).toLocaleString('es-VE')}</div>
-              ${o.cancel_reason ? `<div style="color:#fda4af;font-size:.85rem;margin-top:4px">Motivo: ${esc(o.cancel_reason)}</div>` : ''}
-              ${nums.length ? `<div class="nums">${nums.map(n => `<span>${n}</span>`).join('')}</div>` : ''}
-              <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">
-                ${o.proof_url ? `<button class="btn" data-p="${esc(o.proof_url)}">Ver comprobante</button>` : ''}
-                ${phone ? `<a class="btn" href="https://wa.me/${String(phone).replace(/\D/g,'').replace(/^0/,'58')}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
-                ${o.status !== 'aprobado' ? `<button class="btn ok" data-a="${oid}">Aprobar</button>` : ''}
-                ${o.status !== 'cancelado' ? `<button class="btn no" data-c="${oid}">Cancelar</button>` : ''}
-                ${o.status === 'cancelado' ? `<button class="btn ac" data-regen="${oid}">Regenerar libres</button>` : ''}
-              </div>
-            </div>`;
+          return `<div class="pay-card" style="margin:8px 0 0">
+            <div class="row" style="justify-content:space-between">
+              <b>${esc(o.raffle_title)} <span class="mu">(${esc(o.raffle_status)})</span></b>
+              <span class="st ${esc(o.status)}">${esc(o.status)}</span>
+            </div>
+            <div class="mu" style="margin-top:4px">${o.qty} boleto(s) · ${amtText} · Método: <b>${esc(o.method || '—')}</b> · Ref: <b>${esc(o.ref || '—')}</b></div>
+            <div class="mu">${new Date(o.created_at).toLocaleString('es-VE')}</div>
+            ${o.cancel_reason ? `<div style="color:#fda4af;font-size:.85rem;margin-top:4px">Motivo: ${esc(o.cancel_reason)}</div>` : ''}
+            ${nums.length ? `<div class="nums">${nums.map(n => `<span>${n}</span>`).join('')}</div>` : ''}
+          </div>`;
         }).join('')}
       </div>`).join('');
-
-    bindActions(box, run);
   };
 
   $('#bq-btn').onclick = run;
   $('#bq-input').onkeydown = e => { if (e.key === 'Enter') run(); };
-}
-
-async function exportRaffleCsv(r) {
-  const {data, error} = await sb.from('orders').select('*,tickets(num)').eq('raffle_id', r.id).eq('status', 'aprobado').order('created_at', {ascending: true});
-  if (error) return alert('Error exportando: ' + error.message);
-  if (!data || !data.length) return alert('No hay pedidos aprobados en esta rifa todavía.');
-
-  const rows = [['Fecha', 'Cedula', 'Nombre', 'Telefono', 'Correo', 'Cantidad', 'Metodo', 'Referencia', 'Monto_Bs', 'Moneda', 'Monto_Divisa', 'Boletos']];
-  data.forEach(o => {
-    const nums = (o.tickets || []).map(t => fmtNum(t.num, r.total)).sort().join(' | ');
-    rows.push([
-      new Date(o.created_at).toLocaleString('es-VE'),
-      o.cedula,
-      o.name,
-      o.phone,
-      o.email || '',
-      o.qty,
-      o.method || '',
-      o.ref || '',
-      o.amount_bs || 0,
-      o.currency || 'VES',
-      o.amount_currency || '',
-      nums
-    ]);
-  });
-
-  const csv = '\uFEFF' + rows.map(row => row.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
-  const blob = new Blob([csv], {type: 'text/csv;charset=utf-8;'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `participantes-${r.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
 }
 
 function renderRaffles(list) {
@@ -393,10 +286,11 @@ function renderRaffles(list) {
   sb.rpc('raffle_sold', {r: r.id}).then(async ({data: sold}) => {
     sold = sold || 0;
     const pct = Math.min(100, sold / r.total * 100).toFixed(1);
-    const {data: allOrd} = await sb.from('orders').select('status,amount_bs,qty').eq('raffle_id', r.id);
+    const {data: allOrd} = await sb.from('orders').select('status,amount_bs,amount_currency,currency,qty').eq('raffle_id', r.id);
     const pendCnt = (allOrd || []).filter(o => o.status == 'pendiente').length;
-    const approvedBs = (allOrd || []).filter(o => o.status == 'aprobado').reduce((a, b) => a + Number(b.amount_bs || 0), 0);
-    const approvedTickets = (allOrd || []).filter(o => o.status == 'aprobado').reduce((a, b) => a + Number(b.qty || 0), 0);
+    const approved = (allOrd || []).filter(o => o.status == 'aprobado');
+    const approvedBs = approved.reduce((a, b) => a + Number(b.amount_bs || 0), 0);
+    const approvedUsdEq = approved.reduce((a, b) => a + (Number(b.qty || 0) * Number(r.price_usd || 0)), 0);
 
     let statusHtml = '';
     if (r.status === 'finalizada') statusHtml = `<span class="closed-pill">■ FINALIZADA</span>`;
@@ -408,37 +302,37 @@ function renderRaffles(list) {
       ${statusHtml}
       <span class="mu">Límites: <b>${r.min_qty} – ${r.max_qty || 100}</b></span>
     </div>
-    <div class="g3">
-      <div class="stat"><b>${approvedTickets.toLocaleString()} / ${r.total.toLocaleString()}</b><span>Aprobados (${pct}% ocupado)</span></div>
-      <div class="stat"><b>${bs(approvedBs)}</b><span>Recaudado ($${(approvedTickets * r.price_usd).toFixed(2)})</span></div>
+    <div class="g4">
+      <div class="stat"><b>${sold.toLocaleString()} / ${r.total.toLocaleString()}</b><span>Vendidos (${pct}%)</span></div>
+      <div class="stat"><b>${bs(approvedBs)}</b><span>Recaudado Bs</span></div>
+      <div class="stat"><b>$${approvedUsdEq.toFixed(2)}</b><span>Equiv. USD</span></div>
       <div class="stat"><b>${pendCnt}</b><span>Por revisar</span></div>
     </div>
 
     <div class="row" style="margin-top:10px">
       <button id="ev" style="flex:1">✏️ Editar</button>
-      <button id="exp" style="flex:1">📥 Exportar Excel</button>
       ${r.status === 'activa' ? `
         <button id="pause" class="warn" style="flex:1">${r.paused ? '▶️ Reanudar' : '⏸️ Pausar'}</button>
-        <button id="close" class="no" style="flex:1">🔒 Cerrar</button>
+        <button id="close" class="no" style="flex:1">🔒 Sortear / Cerrar</button>
       ` : `
         <button id="open" class="ok" style="flex:1">🔓 Reabrir</button>
       `}
+      <button id="expcsv" title="Exportar pedidos aprobados a Excel/CSV">📥 CSV</button>
     </div>
 
     <div class="row" style="margin-top:10px">
-      <input id="wn" inputmode="numeric" placeholder="Boleto (${ticketDigits(r.total)} dígitos, ej: ${fmtNum(Math.floor((r.total - 1) / 3), r.total)})" style="flex:1;margin:0" autocomplete="off">
-      <button id="wb">🔍 Historial</button>
+      <input id="wn" inputmode="numeric" placeholder="Auditar boleto (${ticketDigits(r.total)} dígitos, ej: ${fmtNum(Math.floor((r.total - 1) / 3), r.total)})" style="flex:1;margin:0" autocomplete="off">
+      <button id="wb">🔍 Auditar</button>
     </div>
     <div id="wr" style="margin-top:8px"></div>
 
     <div class="card danger-zone" style="margin-top:16px;padding:12px">
       <b style="color:#fda4af">Zona peligrosa</b>
-      <p class="mu" style="margin:6px 0 10px">Borrar esta rifa elimina pedidos, boletos y bitácora asociada de forma permanente.</p>
+      <p class="mu" style="margin:6px 0 10px">Borrar esta rifa elimina pedidos, boletos, contador y bitácora asociada de forma permanente.</p>
       <button class="no" id="del" style="width:100%">🗑️ Borrar rifa definitivamente</button>
     </div>`;
 
     $('#ev').onclick = () => form(r);
-    $('#exp').onclick = () => exportRaffleCsv(r);
     $('#pause') && ($('#pause').onclick = async () => {
       await sb.from('raffles').update({paused: !r.paused}).eq('id', r.id);
       home();
@@ -449,6 +343,7 @@ function renderRaffles(list) {
       await sb.from('raffles').update({status: 'activa', paused: false}).eq('id', r.id);
       home();
     });
+    $('#expcsv').onclick = () => exportCsv(r);
     $('#wb').onclick = () => showTicketHistory(r);
     bindDigits($('#wn'), ticketDigits(r.total), t => { $('#wr').innerHTML = t ? `<p class="mu" style="color:#fda4af">${esc(t)}</p>` : ''; });
     $('#wn').onkeydown = e => { if (e.key === 'Enter') showTicketHistory(r); };
@@ -457,15 +352,51 @@ function renderRaffles(list) {
   });
 }
 
+async function exportCsv(r) {
+  toast('Generando archivo CSV…');
+  const {data} = await sb.from('orders').select('*,tickets(num)').eq('raffle_id', r.id).order('created_at', {ascending: false});
+  if (!data || !data.length) return toast('No hay pedidos para exportar.');
+  const lines = [['Fecha', 'Estado', 'Nombre', 'Cedula', 'Telefono', 'Correo', 'Cantidad', 'Metodo', 'Moneda', 'Monto_Moneda', 'Monto_Bs', 'Referencia', 'Boletos'].join(',')];
+  data.forEach(o => {
+    const nums = (o.tickets || []).map(t => fmtNum(t.num, r.total)).sort().join(' ');
+    const cols = [
+      new Date(o.created_at).toLocaleString('es-VE'),
+      o.status,
+      o.name,
+      o.cedula,
+      o.phone,
+      o.email || '',
+      o.qty,
+      o.method,
+      o.currency || 'VES',
+      o.amount_currency || o.amount_bs,
+      o.amount_bs,
+      o.ref || '',
+      nums
+    ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`);
+    lines.push(cols.join(','));
+  });
+  const blob = new Blob(['\uFEFF' + lines.join('\n')], {type: 'text/csv;charset=utf-8;'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `rifa-${r.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.csv`;
+  a.click();
+}
+
 function closeRaffle(r) {
+  let generatedHash = null;
   const modal = document.createElement('div');
   modal.className = 'modal-bg';
   modal.innerHTML = `<div class="modal">
-    <h2>🔒 Finalizar rifa</h2>
-    <p class="mu">Al cerrar, deja de recibir compras. Puedes elegir qué se muestra al público.</p>
-    <label>Número ganador (opcional)</label>
-    <input id="wnum" inputmode="numeric" autocomplete="off" placeholder="${ticketDigits(r.total)} dígitos, ej: ${fmtNum(Math.floor((r.total - 1) / 3), r.total)}">
-    <p id="wnum-err" class="mu" style="color:#fda4af;margin:0 0 6px"></p>
+    <h2>🔒 Finalizar y sortear rifa</h2>
+    <p class="mu">Puedes ingresar el número ganador según la lotería oficial o generar un ganador criptográfico (CSPRNG) entre los boletos vendidos.</p>
+    <label>Número ganador</label>
+    <div class="row">
+      <input id="wnum" inputmode="numeric" autocomplete="off" placeholder="${ticketDigits(r.total)} dígitos" style="flex:1;margin:0">
+      <button type="button" class="ac" id="csprng-btn">🎲 Sortear al azar</button>
+    </div>
+    <p id="wnum-err" class="mu" style="color:#fda4af;margin:6px 0"></p>
+    <div id="csprng-info" class="mu" style="margin-bottom:8px"></div>
     <label class="chk-row"><input type="checkbox" id="sw" ${r.show_winner !== false ? 'checked' : ''}><span>Mostrar boleto ganador al público</span></label>
     <label class="chk-row"><input type="checkbox" id="sh" ${r.show_public_history !== false ? 'checked' : ''}><span>Mostrar esta rifa en el historial público</span></label>
     <div class="row" style="margin-top:14px">
@@ -475,7 +406,23 @@ function closeRaffle(r) {
   </div>`;
   document.body.appendChild(modal);
   $('#cx').onclick = () => modal.remove();
-  bindDigits($('#wnum'), ticketDigits(r.total), t => { $('#wnum-err').textContent = t; });
+  bindDigits($('#wnum'), ticketDigits(r.total), t => { $('#wnum-err').textContent = t; generatedHash = null; });
+
+  $('#csprng-btn').onclick = async () => {
+    const btn = $('#csprng-btn');
+    btn.disabled = true;
+    const {data, error} = await sb.rpc('draw_cryptographic_winner', {p_raffle_id: r.id, p_only_sold: true});
+    btn.disabled = false;
+    if (error || !data?.ok) {
+      $('#wnum-err').textContent = error?.message || data?.error || 'No se pudo sortear.';
+      return;
+    }
+    $('#wnum').value = fmtNum(data.winner_num, r.total);
+    generatedHash = data.proof_hash;
+    $('#wnum-err').textContent = '';
+    $('#csprng-info').innerHTML = `✅ Seleccionado: <b>#${fmtNum(data.winner_num, r.total)}</b> (${esc(data.owner)})<br><span style="font-size:.74rem">Hash SHA-256: ${esc(data.proof_hash.slice(0, 24))}…</span>`;
+  };
+
   $('#ok').onclick = async () => {
     const w = $('#wnum').value.trim(), d = ticketDigits(r.total);
     if (w !== '' && (!/^\d+$/.test(w) || w.length > d || +w >= r.total)) {
@@ -487,6 +434,7 @@ function closeRaffle(r) {
     const {error} = await sb.from('raffles').update({
       status: 'finalizada',
       winner_num: w === '' ? null : +w,
+      draw_proof_hash: generatedHash,
       show_winner: $('#sw').checked,
       show_public_history: $('#sh').checked
     }).eq('id', r.id);
@@ -502,7 +450,7 @@ function confirmDelete(r) {
   modal.innerHTML = `<div class="modal" style="border-color:#fb7185">
     <div style="text-align:center;font-size:2.8rem;margin-bottom:8px">⚠️</div>
     <h2 style="text-align:center;color:#fda4af">¿Borrar definitivamente?</h2>
-    <p class="mu" style="text-align:center">Vas a eliminar <b>${esc(r.title)}</b> y TODO lo relacionado:<br>• Pedidos<br>• Boletos<br>• Historial de boletos<br><br>Esta acción <b>no se puede deshacer</b>.</p>
+    <p class="mu" style="text-align:center">Vas a eliminar <b>${esc(r.title)}</b> y TODO lo relacionado:<br>• Pedidos<br>• Boletos y contador<br>• Historial de boletos<br><br>Esta acción <b>no se puede deshacer</b>.</p>
     <label>Escribe <b>BORRAR</b> para confirmar</label>
     <input id="conf" placeholder="BORRAR" autocomplete="off">
     <div class="row" style="margin-top:12px">
@@ -521,7 +469,7 @@ function confirmDelete(r) {
     if (error || (data && data.ok === false)) {
       ok.disabled = false;
       ok.textContent = 'Eliminar para siempre';
-      alert(error?.message || data?.error || 'No se pudo borrar.');
+      alert(error?.message || data?.error || 'No se pudo borrar. Revisa permisos en Supabase.');
       return;
     }
     RID = null;
@@ -536,9 +484,9 @@ async function showTicketHistory(r) {
   if (!raw) return fail(`Escribe un número de ${d} dígitos.`);
   if (!/^\d+$/.test(raw) || raw.length > d) return fail(`Esta rifa usa números de ${d} dígitos.`);
   const n = parseInt(raw, 10);
-  if (n >= r.total) return fail(`Número fuera de rango: va del ${fmtNum(0, r.total)} al ${fmtNum(r.total - 1, r.total)}.`);
+  if (n >= r.total) return fail(`Número fuera de rango: esta rifa va del ${fmtNum(0, r.total)} al ${fmtNum(r.total - 1, r.total)}.`);
   $('#wn').value = fmtNum(n, r.total);
-  $('#wr').innerHTML = '<p class="mu">Consultando historial…</p>';
+  $('#wr').innerHTML = '<p class="mu">Consultando auditoría…</p>';
   const {data, error} = await sb.rpc('ticket_status', {r: r.id, n});
   if (error || !data) {
     $('#wr').innerHTML = `<p class="mu" style="color:#fda4af">${esc(error?.message || 'Error al consultar.')}</p>`;
@@ -569,7 +517,7 @@ async function showTicketHistory(r) {
   }
 
   if (data.history && data.history.length) {
-    html += `<h2 style="margin-top:14px;font-size:1rem">📜 Historial completo del boleto</h2>`;
+    html += `<h2 style="margin-top:14px;font-size:1rem">📜 Bitácora inmutable del boleto</h2>`;
     data.history.forEach(h => {
       html += `<div class="hist-item ${esc(h.status)}">
         <div class="row" style="justify-content:space-between"><b>${esc(h.name)}</b><span class="st ${esc(h.status)}">${esc(h.status)}</span></div>
@@ -587,7 +535,7 @@ async function showTicketHistory(r) {
     if (!confirm(`¿Reasignar el boleto #${fmtNum(n, r.total)} y aprobar este pedido?`)) return;
     rOne.disabled = true;
     const {data: res} = await sb.rpc('reassign_cancelled_order', {p_order_id: data.order_id, p_preferred_num: n});
-    alert(res?.ok ? res.message : (res?.error || 'No se pudo regenerar'));
+    toast(res?.ok ? res.message : (res?.error || 'No se pudo regenerar'));
     showTicketHistory(r);
     orders(r);
   };
@@ -597,7 +545,7 @@ async function showTicketHistory(r) {
     if (!confirm('¿Regenerar todos los boletos libres de este pedido cancelado?')) return;
     rBatch.disabled = true;
     const {data: res} = await sb.rpc('reassign_cancelled_order', {p_order_id: data.order_id, p_preferred_num: null});
-    alert(res?.ok ? res.message : (res?.error || 'No se pudo regenerar'));
+    toast(res?.ok ? res.message : (res?.error || 'No se pudo regenerar'));
     showTicketHistory(r);
     orders(r);
   };
@@ -683,12 +631,12 @@ function form(r) {
     if (!$('#t').value.trim()) return fail('Escribe un título.');
     if (!(+$('#pu').value > 0)) return fail('El precio en USD debe ser mayor que 0.');
     if (!(+$('#rt').value > 0)) return fail('La tasa en Bs debe ser mayor que 0.');
-    if (!r && (!Number.isInteger(total) || total < 100 || total > 10000000)) return fail('El total de boletos debe estar entre 100 y 10.000.000.');
+    if (!r && (!Number.isInteger(total) || total < 10 || total > 10000000)) return fail('El total de boletos debe estar entre 10 y 10.000.000.');
     if (!(minQ >= 1)) return fail('El mínimo por compra debe ser al menos 1.');
     if (!(maxQ >= minQ)) return fail(`El máximo por compra (${maxQ || 0}) no puede ser menor que el mínimo (${minQ}).`);
     if (maxQ > total) return fail(`El máximo por compra (${maxQ.toLocaleString('es-VE')}) no puede superar el total de boletos (${total.toLocaleString('es-VE')}).`);
     const sp = splitPresets();
-    if (sp.bad.length) return fail(`Botones fuera de rango (${minQ} a ${maxQ}): ${sp.bad.join(', ')}.`);
+    if (sp.bad.length) return fail(`Estos botones están fuera del rango permitido (${minQ.toLocaleString('es-VE')} a ${maxQ.toLocaleString('es-VE')}): ${sp.bad.join(', ')}.`);
     if (sp.good.length > 5) return fail('Pon máximo 5 botones además del mínimo.');
     $('#sv').disabled = true;
     let img = v.image_url, f = $('#im').files[0];
@@ -728,6 +676,7 @@ function form(r) {
     const {data, error} = await q;
     if (error) { $('#sv').disabled = false; return $('#er').textContent = error.message; }
     if (!r && data) RID = data[0].id;
+    toast('Rifa guardada');
     home();
   };
 }
@@ -735,57 +684,63 @@ function form(r) {
 async function shrink(f) {
   try {
     const b = await createImageBitmap(f), k = Math.min(1, 1280 / Math.max(b.width, b.height)), c = document.createElement('canvas');
-    c.width = basync.width * k; c.height = b.height * k; c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
+    c.width = b.width * k; c.height = b.height * k; c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
     const bl = await new Promise(r => c.toBlob(r, 'image/webp', .82));
     return bl && bl.size < f.size ? new File([bl], 'img.webp', {type: 'image/webp'}) : f;
   } catch (e) { return f; }
 }
 
- async function orders(r) {
-  const {data, error} = await sb.from('orders').select('*').eq('raffle_id', r.id).eq('status', FLT).order('created_at', {ascending: false}).limit(100);
-  if (error) { $('#od').innerHTML = `<div class="card"><p class="err-txt">${esc(error.message)}</p></div>`; return; }
-  const filtered = (data || []).filter(o => {
-    if (!ORD_FILTER) return true;
-    const q = ORD_FILTER.toLowerCase();
-    return (o.name || '').toLowerCase().includes(q)
-      || (o.cedula || '').toLowerCase().includes(q)
-      || (o.ref || '').toLowerCase().includes(q)
-      || (o.phone || '').toLowerCase().includes(q);
-  });
+async function orders(r) {
+  const {data} = await sb.from('orders').select('*,tickets(num)').eq('raffle_id', r.id).eq('status', FLT).order('created_at', {ascending: false}).limit(100);
+  const allRows = data || [];
+  const uniqueMethods = [...new Set(allRows.map(o => o.method).filter(Boolean))];
+  if (METHOD_FLT !== 'ALL' && !uniqueMethods.includes(METHOD_FLT)) METHOD_FLT = 'ALL';
+  const filtered = METHOD_FLT === 'ALL' ? allRows : allRows.filter(o => o.method === METHOD_FLT);
 
   $('#od').innerHTML = `
-  <div class="row" style="margin:12px 0 8px">
+  <div class="row" style="margin:12px 0">
     ${['pendiente', 'aprobado', 'cancelado'].map(s => `<button class="${s == FLT ? 'ac' : ''}" style="flex:1;text-transform:capitalize" data-s="${s}">${s}</button>`).join('')}
   </div>
-  <input id="ord-q" value="${esc(ORD_FILTER)}" placeholder="Filtrar rápido por referencia, cédula o nombre…" style="margin-bottom:10px">
+  ${uniqueMethods.length > 1 ? `<div class="row" style="margin-bottom:10px">
+    <span class="mu">Método:</span>
+    <select id="mflt" style="width:auto;flex:1;margin:0;padding:8px 10px">
+      <option value="ALL">Todos (${allRows.length})</option>
+      ${uniqueMethods.map(m => `<option value="${esc(m)}" ${METHOD_FLT === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}
+    </select>
+  </div>` : ''}
   ${filtered.map(o => {
     const wa = (o.phone || '').replace(/\D/g, '').replace(/^0/, '58');
     const nums = (o.tickets || []).map(t => fmtNum(t.num, r.total)).sort();
     const amtLabel = (o.currency && o.currency !== 'VES' && Number(o.amount_currency) > 0)
       ? `${Number(o.amount_currency).toFixed(2)} ${esc(o.currency)} (${bs(o.amount_bs)})`
       : bs(o.amount_bs);
+    const waMsg = o.status === 'aprobado'
+      ? `¡Hola ${o.name}! Tu pago para *${r.title}* fue APROBADO ✅.\nTus números son: ${nums.join(', ')}\n¡Mucha suerte!`
+      : `Hola ${o.name}, te escribimos sobre tu pedido en *${r.title}* (Ref: ${o.ref || 'sin referencia'}).`;
     return `<div class="card">
       <div class="row" style="justify-content:space-between"><b>${esc(o.name)} · ${esc(o.cedula)}</b><span class="st ${esc(o.status)}">${esc(o.status)}</span></div>
       <div class="mu">${esc(o.phone)} · ${esc(o.method || '')} · ${new Date(o.created_at).toLocaleString('es-VE')}</div>
       <div style="margin:6px 0"><b>${o.qty} boleto(s)</b> · ${amtLabel} · Ref: <b>${esc(o.ref || '—')}</b></div>
-      ${nums.length && o.status == 'aprobado' ? `<div class="nums">${nums.map(n => `<span>${n}</span>`).join('')}</div>` : ''}
+      ${nums.length ? `<div class="nums">${nums.map(n => `<span>${n}</span>`).join('')}</div>` : ''}
       ${o.cancel_reason ? `<p class="mu" style="color:#fda4af">Motivo: ${esc(o.cancel_reason)}</p>` : ''}
       <div class="row" style="margin-top:10px">
-        ${o.proof_url ? `<button data-p="${esc(o.proof_url)}">🧾 Ver comprobante</button>` : ''}
-        <a href="https://wa.me/${wa}" target="_blank" rel="noopener" style="text-decoration:none"><button type="button">💬 WhatsApp</button></a>
+        ${o.proof_url ? `<button data-p="${esc(o.proof_url)}" data-ref="${esc(o.ref || '')}" data-amt="${esc(amtLabel)}">🧾 Comprobante</button>` : ''}
+        <a href="https://wa.me/${wa}?text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener" style="text-decoration:none"><button type="button">💬 WhatsApp</button></a>
         ${o.status != 'aprobado' ? `<button class="ok" data-a="${o.id}">✓ Aprobar</button>` : ''}
         ${o.status != 'cancelado' ? `<button class="no" data-c="${o.id}">✕ Cancelar</button>` : ''}
         ${o.status == 'cancelado' ? `<button class="ac" data-regen="${o.id}">♻️ Regenerar libres</button>` : ''}
       </div>
     </div>`;
-  }).join('') || '<div class="card"><p class="mu" style="margin:0">No hay pedidos que coincidan en esta categoría.</p></div>'}`;
+  }).join('') || '<div class="card"><p class="mu" style="margin:0">No hay pedidos en esta categoría.</p></div>'}`;
 
-  $('#ord-q').oninput = e => { ORD_FILTER = e.target.value; orders(r); };
   document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { FLT = b.dataset.s; orders(r); });
-  document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => openProof(b.dataset.p));
+  $('#mflt') && ($('#mflt').onchange = e => { METHOD_FLT = e.target.value; orders(r); });
+  document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => openProof(b.dataset.p, b.dataset.ref, b.dataset.amt));
   document.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
     b.disabled = true;
-    await sb.rpc('set_order_status', {oid: b.dataset.a, st: 'aprobado'});
+    const {error} = await sb.rpc('set_order_status', {oid: b.dataset.a, st: 'aprobado'});
+    if (error) { b.disabled = false; return alert(error.message); }
+    toast('✅ Pedido aprobado');
     home();
   });
   document.querySelectorAll('[data-c]').forEach(b => b.onclick = async () => {
@@ -793,35 +748,47 @@ async function shrink(f) {
     const m = prompt('Motivo de la cancelación (el comprador lo verá):');
     if (m === null) return;
     b.disabled = true;
-    await sb.rpc('set_order_status', {oid: b.dataset.c, st: 'cancelado', reason: m});
+    const {error} = await sb.rpc('set_order_status', {oid: b.dataset.c, st: 'cancelado', reason: m});
+    if (error) { b.disabled = false; return alert(error.message); }
+    toast('Pedido cancelado y boletos liberados');
     home();
   });
   document.querySelectorAll('[data-regen]').forEach(b => b.onclick = async () => {
     if (!confirm('¿Regenerar los boletos libres de este pedido cancelado?')) return;
     b.disabled = true;
     const {data: res} = await sb.rpc('reassign_cancelled_order', {p_order_id: b.dataset.regen, p_preferred_num: null});
-    alert(res?.ok ? res.message : (res?.error || 'No se pudo regenerar'));
+    toast(res?.ok ? res.message : (res?.error || 'No se pudo regenerar'));
     home();
   });
 }
 
-async function openProof(path) {
+async function openProof(path, ref = '', amt = '') {
   const {data} = await sb.storage.from('comprobantes').createSignedUrl(path, 300);
   if (!data?.signedUrl) return alert('No se pudo cargar el comprobante');
+  let rot = 0;
   const modal = document.createElement('div');
   modal.className = 'modal-bg';
   modal.innerHTML = `<div class="modal" style="text-align:center">
-    <div class="row" style="justify-content:space-between;margin-bottom:10px">
-      <b>Comprobante</b>
-      <button id="cx">Cerrar</button>
+    <div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <div style="text-align:left"><b>Comprobante</b><div class="mu">Ref: <b>${esc(ref || '—')}</b> · ${esc(amt)}</div></div>
+      <div class="row">
+        <button type="button" class="mini-btn" id="rot">↻ Rotar</button>
+        <button id="cx">Cerrar</button>
+      </div>
     </div>
-    <img src="${data.signedUrl}" class="viewer-img" id="vimg" alt="Comprobante">
+    <div class="viewer-wrap">
+      <img src="${data.signedUrl}" class="viewer-img" id="vimg" alt="Comprobante">
+    </div>
     <p class="mu" style="margin-top:8px">Toca la imagen para acercar / alejar</p>
   </div>`;
   document.body.appendChild(modal);
   $('#cx').onclick = () => modal.remove();
   modal.onclick = e => { if (e.target === modal) $('#cx').click(); };
   $('#vimg').onclick = () => $('#vimg').classList.toggle('zoomed');
+  $('#rot').onclick = () => {
+    rot = (rot + 90) % 360;
+    $('#vimg').style.transform = `rotate(${rot}deg)`;
+  };
 }
 
 async function settingsView() {
@@ -835,9 +802,13 @@ async function settingsView() {
   <h2>⚙️ Configuración de la plataforma</h2>
 
   <div class="card">
-    <h2>🏷️ Marca</h2>
+    <h2>🏷️ Marca y reglas</h2>
     <label>Nombre de la marca</label>
     <input id="bn" value="${esc(s.brand_name || '')}" placeholder="Ej: Rifas Imperio">
+    <label>Tiempo de reserva automática (minutos sin adjuntar comprobante)</label>
+    <input id="rmin" type="number" min="5" max="1440" value="${s.reservation_minutes || 30}">
+    <label>Términos legales / condiciones del sorteo (pie de página)</label>
+    <textarea id="trm" rows="2">${esc(s.terms_text || '')}</textarea>
     <label>Logo</label>
     <input id="logo" type="file" accept="image/*">
     ${s.logo_url ? `<img src="${esc(s.logo_url)}" style="max-height:48px;margin:8px 0;border-radius:8px">` : ''}
@@ -861,7 +832,7 @@ async function settingsView() {
 
   <div class="card">
     <h2>💳 Métodos de pago estructurados</h2>
-    <p class="mu">Crea, reordena, edita o elimina métodos. Cada dato clave tendrá botón de copiar en el checkout.</p>
+    <p class="mu">Crea, reordena, edita o elimina métodos. El comprador podrá copiar cada campo o todos juntos.</p>
     <div id="pays"></div>
     <button type="button" id="addpay" style="width:100%;margin-top:8px">+ Agregar método de pago</button>
   </div>
@@ -907,14 +878,18 @@ async function settingsView() {
   $('#back').onclick = () => home();
 
   const syncColors = () => {
-    const p = $('#pc').value, sec = $('#sc').value;
+    const p = $('#pc').value;
+    const sec = $('#sc').value;
     document.documentElement.style.setProperty('--ac', p);
     document.documentElement.style.setProperty('--ac2', sec);
     document.querySelectorAll('#sw-primary .swatch').forEach(sw => sw.classList.toggle('active', sw.dataset.hex.toLowerCase() === p.toLowerCase()));
   };
   $('#pc').oninput = syncColors;
   $('#sc').oninput = syncColors;
-  document.querySelectorAll('#sw-primary .swatch').forEach(sw => sw.onclick = () => { $('#pc').value = sw.dataset.hex; syncColors(); });
+  document.querySelectorAll('#sw-primary .swatch').forEach(sw => sw.onclick = () => {
+    $('#pc').value = sw.dataset.hex;
+    syncColors();
+  });
 
   renderPayMethods(methods);
 
@@ -966,6 +941,8 @@ async function settingsView() {
 
     const row = {
       brand_name: $('#bn').value.trim() || 'Rifas',
+      reservation_minutes: Math.max(5, Math.min(1440, parseInt($('#rmin').value, 10) || 30)),
+      terms_text: $('#trm').value,
       logo_url: logo,
       whatsapp: $('#wa').value.trim(),
       email: $('#em').value.trim(),
@@ -983,7 +960,7 @@ async function settingsView() {
     };
     const {error} = await sb.from('app_settings').upsert({id: 1, ...row});
     $('#msg').textContent = error ? error.message : '✅ Configuración guardada';
-    if (!error) { SETTINGS = {...SETTINGS, ...row}; setTimeout(() => home(), 850); }
+    if (!error) { SETTINGS = {...SETTINGS, ...row}; setTimeout(() => home(), 750); }
   };
 }
 
