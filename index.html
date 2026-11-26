@@ -293,7 +293,9 @@ input.bad{border-color:var(--err)!important;box-shadow:0 0 0 4px rgba(239,68,68,
   position:fixed;right:16px;bottom:calc(160px + env(safe-area-inset-bottom, 0px));z-index:24;
   width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#25D366,#128C7E);color:#fff;
   display:grid;place-items:center;font-size:1.7rem;box-shadow:0 8px 25px rgba(37,211,102,.5);
-  text-decoration:none;border:2px solid rgba(255,255,255,.2);cursor:pointer;transition:transform .2s var(--ease-spring)
+  text-decoration:none;border:2px solid rgba(255,255,255,.2);cursor:pointer;transition:transform .2s var(--ease-spring);
+  transform: translateZ(0); /* NUEVO: Fuerza capa GPU */
+  will-change: transform; /* NUEVO: Prepara el navegador para la animación */
 }
 .wa-float:active{transform:scale(.9)}
 
