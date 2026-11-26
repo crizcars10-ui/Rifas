@@ -721,11 +721,28 @@ function applyThemeAndFx() {
 }
 
 async function loadSettings() {
-  const {data} = await sb.from('app_settings').select('*').eq('id', 1).maybeSingle();
-  SETTINGS = data || {brand_name: BRAND || 'Rifas', theme: 'default', animated_bg: true, payment_methods: []};
+  try {
+    // Se agrega un límite de 3.5 segundos para que nunca se quede colgado
+    const { data } = await sb.from('app_settings')
+      .select('*')
+      .eq('id', 1)
+      .abortSignal(AbortSignal.timeout(3500))
+      .maybeSingle();
+
+    SETTINGS = data || {brand_name: BRAND || 'Rifas', theme: 'default', animated_bg: true, payment_methods: []};
+  } catch (e) {
+    // Si falla o tarda demasiado, usa la configuración por defecto para que la página cargue
+    SETTINGS = SETTINGS || {brand_name: BRAND || 'Rifas', theme: 'default', animated_bg: true, payment_methods: []};
+  }
+
   applyThemeAndFx();
   const wa = $('#wafloat');
-  if (SETTINGS.whatsapp) { wa.href = `https://wa.me/${SETTINGS.whatsapp.replace(/\D/g, '')}`; wa.classList.remove('hid'); } else { wa.classList.add('hid'); }
+  if (SETTINGS.whatsapp) { 
+    wa.href = `https://wa.me/${SETTINGS.whatsapp.replace(/\D/g, '')}`; 
+    wa.classList.remove('hid'); 
+  } else { 
+    wa.classList.add('hid'); 
+  }
   document.title = SETTINGS.brand_name || BRAND || 'Rifas';
 }
 
