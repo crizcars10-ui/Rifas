@@ -295,16 +295,22 @@ input.bad{border-color:var(--err)!important;box-shadow:0 0 0 4px rgba(239,68,68,
 .tabs button{flex:1;padding:10px;border:0;background:none;border-radius:10px;font-weight:800;color:var(--mu);cursor:pointer;transition:all .2s var(--ease-spring)}
 .tabs button.on{background:var(--ac);color:#0b0f19;box-shadow:0 4px 10px var(--ambient-glow)}
 
-/* WA Float - MOVIDO MÁS ARRIBA PARA NO TAPAR EL BOTÓN CTA */
+/* WA Float - Fijado con GPU para evitar temblores */
 .wa-float{
-  position:fixed;right:16px;bottom:calc(160px + env(safe-area-inset-bottom, 0px));z-index:24;
+  position:fixed;right:16px;
+  bottom:calc(105px + env(safe-area-inset-bottom, 0px)); /* Altura perfecta sobre tu nueva barra */
+  z-index:24;
   width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#25D366,#128C7E);color:#fff;
   display:grid;place-items:center;font-size:1.7rem;box-shadow:0 8px 25px rgba(37,211,102,.5);
-  text-decoration:none;border:2px solid rgba(255,255,255,.2);cursor:pointer;transition:transform .2s var(--ease-spring);
-  transform: translateZ(0); /* NUEVO: Fuerza capa GPU */
-  will-change: transform; /* NUEVO: Prepara el navegador para la animación */
+  text-decoration:none;border:2px solid rgba(255,255,255,.2);cursor:pointer;
+  transition:transform .2s var(--ease-spring);
+  transform: translateZ(0); /* Fuerza la capa GPU para que no tiemble */
+  will-change: transform;
 }
-.wa-float:active{transform:scale(.9)}
+/* Animación al tocar el botón (se mantiene igual de bonita) */
+.wa-float:active{
+  transform: scale(.9) translateZ(0); 
+}
 
 /* Cuadrícula de números */
 .tgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-height:220px;overflow-y:auto;padding:8px;background:rgba(0,0,0,.2);border-radius:14px;border:1px solid var(--line);margin-top:10px;overscroll-behavior:contain;}
