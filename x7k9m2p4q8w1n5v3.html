@@ -1234,20 +1234,7 @@ async function settingsView() {
 
   $('#back').onclick = () => home();
 
-  const syncColors = () => {
-    const p = $('#pc').value;
-    const sec = $('#sc').value;
-    document.documentElement.style.setProperty('--ac', p);
-    document.documentElement.style.setProperty('--ac2', sec);
-    document.querySelectorAll('#sw-primary .swatch').forEach(sw => sw.classList.toggle('active', sw.dataset.hex.toLowerCase() === p.toLowerCase()));
-  };
-  $('#pc').oninput = syncColors;
-  $('#sc').oninput = syncColors;
-  document.querySelectorAll('#sw-primary .swatch').forEach(sw => sw.onclick = () => {
-    $('#pc').value = sw.dataset.hex;
-    syncColors();
-  });
-
+  
   renderPayMethods(methods);
 
   $('#addpay').onclick = () => {
