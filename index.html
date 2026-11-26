@@ -1427,7 +1427,11 @@ function openCheckout(rf) {
         }
         working('Validando…');
         const ap = await sb.rpc('attach_proof', {oid: D.oid, rf: ref, url: D.proofPath});
-        if (ap.error) throw new Error(ap.error.message || 'No se pudo enlazar el comprobante.');
+        if (ap.error) {
+  // Si falla la referencia, cancelamos la orden para liberar los boletos
+  await sb.rpc('set_order_status', {oid: D.oid, st: 'cancelado', reason: 'Fallo al guardar referencia duplicada'});
+  throw new Error(ap.error.message || 'No se pudo enlazar el comprobante.');
+        }
 
         const code = String(D.oid).slice(0, 8).toUpperCase();
         s.picked = []; s.qty = limits(rf).lo || 1;
