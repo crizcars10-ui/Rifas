@@ -217,10 +217,30 @@ async function home() {
     document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
     if (b.dataset.tab === 'rifas') renderRaffles(RAFFLES_CACHE);
     else if (b.dataset.tab === 'pedidos') {
-      const cur = RAFFLES_CACHE.find(x => x.id == RID);
-      $('#main').innerHTML = '<div id="od"></div>';
-      if (cur) orders(cur);
-      else $('#od').innerHTML = '<div class="card"><p class="mu">Selecciona o crea una rifa primero.</p></div>';
+      } else if (b.dataset.tab === 'pedidos') {
+      VIEW = 'home';
+      $('#main').innerHTML = `
+        <div class="card" style="padding:12px">
+          <label>Ver pedidos de</label>
+          <select id="ord-raffle" style="margin:0">
+            <option value="ALL" ${RID === 'ALL' ? 'selected' : ''}>🌐 Todas las rifas (historial unificado)</option>
+            \( {RAFFLES_CACHE.map(x => `<option value=" \){x.id}" \( {x.id == RID ? 'selected' : ''}> \){x.status == 'activa' ? (x.paused ? '⏸️' : '🟢') : '🔴'} ${esc(x.title)}</option>`).join('')}
+          </select>
+        </div>
+        <div id="od"></div>`;
+      const go = () => {
+        const v = $('#ord-raffle')?.value || 'ALL';
+        RID = v;
+        if (v === 'ALL') orders(null);
+        else {
+          const cur = RAFFLES_CACHE.find(x => x.id == v);
+          if (cur) orders(cur);
+          else $('#od').innerHTML = '<div class="card"><p class="mu">Rifa no encontrada.</p></div>';
+        }
+      };
+      $('#ord-raffle').onchange = go;
+      go();
+}
     } else if (b.dataset.tab === 'buscar') {
       renderBuyerSearch();
     }
