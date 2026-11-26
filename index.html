@@ -790,25 +790,43 @@ async function load(more) {
   if (!more) {
     if (R && busy()) { PENDING = true; return; }
 
-    // 1. Cargar solo la configuración primero (es súper rápido)
+    // 1. Cargar solo la configuración primero
     await loadSettings();
 
-    // 2. Si el mantenimiento está activo, cortar aquí mismo y mostrar el juego
+    // 2. Si el mantenimiento está activo, cortar y mostrar el juego
     if (SETTINGS && SETTINGS.maintenance_mode === true) {
       return renderMaintenance();
     }
 
-    // 3. Si NO hay mantenimiento, cargar el resto de datos
+    // 3. Si no hay mantenimiento, cargar las rifas
     Promise.resolve(sb.rpc('clean_expired_orders')).catch(() => {});
     const [{data: all}, h0] = await Promise.all([ 
       sb.from('raffles').select('*').order('created_at', {ascending: false}), 
       sb.rpc('raffle_history', {p_off: 0}) 
     ]);
     
-    // ... (El resto del código de la función load() sigue igual, no lo borres) ...
-}
-return render();
+    const act = (all || []).filter(x => x.status === 'activa' && !x.paused);
+    await Promise.all(act.map(async rf => {
+      rf.sold = (await sb.rpc('raffle_sold', {r: rf.id})).data || 0;
+      if (rf.pick_mode === 'choose' && rf.total <= 10000) {
+        const {data: tk} = await sb.rpc('get_taken_tickets', {r: rf.id});
+        TAKEN_CACHE[rf.id] = new Set((tk || []).map(x => Number(x.num)));
+      }
+    }));
+    const cur = act.find(x => x.id === CUR_ID) || act[0] || null;
+    const top = cur ? (await sb.rpc('top_buyers', {r: cur.id})).data || [] : [];
+    
+    if (R && busy()) { PENDING = true; return; }
+    
+    PENDING = false; ALL_RAFFLES = all || []; ACTIVES = act;
+    IDX = Math.max(0, ACTIVES.findIndex(x => x.id === CUR_ID));
+    R = ACTIVES[IDX] || null; CUR_ID = R?.id || null; ACTIVES.forEach(fixState);
+    if (R) TOP[R.id] = top;
+    PAST = h0.data || []; OFF = 12; MORE = PAST.length == 12;
+    
+    return render();
   }
+  
   const h = await sb.rpc('raffle_history', {p_off: OFF});
   PAST = PAST.concat(h.data || []); OFF += 12; MORE = (h.data || []).length == 12; render();
 }
