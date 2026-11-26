@@ -1499,7 +1499,7 @@ orders = async function(r){
           (o.proof_url ? '<button type="button" data-proof="' + esc(o.proof_url) + '" data-ref="' + esc(o.ref || '') + '" data-amt="' + esc(amount) + '" style="border-radius:10px">Comprobante</button>' : '') +
           (wa ? '<a href="https://wa.me/' + wa + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener noreferrer"><button type="button" style="border-radius:10px">WhatsApp</button></a>' : '') +
           (o.status === 'pendiente' ? '<button type="button" class="ok" data-approve="' + o.id + '" style="border-radius:10px">Aprobar</button><button type="button" class="no" data-cancel="' + o.id + '" style="border-radius:10px">Cancelar</button>' : '') +
-         (o.status === 'aprobado' ? '<button type="button" class="no" data-cancel="' + o.id + '" style="border-radius:10px">Cancelar y Liberar</button>' : '') +
+         (o.status === 'aprobado' ? '<button type="button" class="no" data-cancel="' + o.id + '" style="border-radius:10px">Cancelar</button>' : '') +
           (o.status === 'cancelado' ? '<button type="button" class="ac" data-regen="' + o.id + '" style="border-radius:10px">Regenerar</button>' : '') +
         '</div></article>';
     }).join('') || '<div class="card"><p class="mu" style="text-align:center;padding:20px">No hay pedidos que coincidan.</p></div>';
