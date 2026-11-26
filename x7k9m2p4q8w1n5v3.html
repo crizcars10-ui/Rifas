@@ -1192,25 +1192,17 @@ async function settingsView() {
   </div>
 
   <div class="card">
-    <h2>🎨 Tema y paleta visual</h2>
+    <h2>🎨 Tema, tipografía y atmósfera</h2>
     <label>Tema de temporada / estilo</label>
     <select id="th">
-      <option value="default" ${s.theme == 'default' ? 'selected' : ''}>Default (oscuro moderno)</option>
-      <option value="navidad" ${s.theme == 'navidad' ? 'selected' : ''}>🎄 Navidad (nieve + tonos festivos)</option>
-      <option value="halloween" ${s.theme == 'halloween' ? 'selected' : ''}>🎃 Halloween (partículas + púrpura/naranja)</option>
-      <option value="cumpleanos" ${s.theme == 'cumpleanos' ? 'selected' : ''}>🎂 Cumpleaños (rosa/fucsia festivo)</option>
-      <option value="san-valentin" ${s.theme == 'san-valentin' ? 'selected' : ''}>💘 San Valentín (rojo romántico)</option>
-      <option value="azul" ${s.theme == 'azul' ? 'selected' : ''}>Azul profesional</option>
-      <option value="negro" ${s.theme == 'negro' ? 'selected' : ''}>Negro elegante</option>
-      <option value="blanco" ${s.theme == 'blanco' ? 'selected' : ''}>Claro / blanco</option>
-      <option value="custom" ${s.theme == 'custom' ? 'selected' : ''}>Personalizado (imagen/GIF)</option>
+      ${Object.entries(THEME_PRESETS).map(([key, val]) => `<option value="${key}" ${s.theme == key ? 'selected' : ''}>${val.label}</option>`).join('')}
     </select>
 
-    <label class="chk-row"><input type="checkbox" id="abg" ${s.animated_bg !== false ? 'checked' : ''}><span>Fondo animado con ondas / gradientes suaves</span></label>
-    <label class="chk-row" style="margin-top:16px;border-color:var(--warn); background:rgba(245,158,11,.1)">
-  <input type="checkbox" id="maint" ${s.maintenance_mode ? 'checked' : ''}>
-  <span style="color:#fde68a">🚧 Modo Mantenimiento (Cierra la página pública)</span>
-</label>
+    <label class="chk-row"><input type="checkbox" id="abg" ${s.animated_bg !== false ? 'checked' : ''}><span>Fondo animado, partículas y destellos</span></label>
+    <label class="chk-row" style="margin-top:12px;border-color:var(--warn); background:rgba(245,158,11,.1)">
+      <input type="checkbox" id="maint" ${s.maintenance_mode ? 'checked' : ''}>
+      <span style="color:#fde68a">🚧 Modo Mantenimiento (Cierra la página pública con mini-juego)</span>
+    </label>
 
     <label>Paleta rápida de color primario</label>
     <div class="swatches" id="sw-primary">
@@ -1222,16 +1214,21 @@ async function settingsView() {
       <div><label>Color secundario</label><input id="sc" type="color" value="${esc(s.secondary_color || '#fb8500')}"></div>
     </div>
 
-    <div class="preview-banner" id="prev-box">
-      <b style="color:var(--ac);font-size:1.05rem">Vista previa en vivo</b>
-      <div class="mu" style="font-weight:600;margin-top:4px">Tema, colores y acentos aplicados al instante.</div>
+    <div class="preview-banner" id="prev-box" style="padding:18px;margin-top:14px">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <span class="active-pill" style="border-color:var(--ac);color:var(--ac);background:color-mix(in srgb,var(--ac) 15%,transparent)">● VISTA PREVIA REAL</span>
+        <span class="mu" id="prev-font-tag" style="font-size:.75rem;font-weight:700">Tipografía activa</span>
+      </div>
+      <div id="prev-title" style="font-family:var(--font-display);font-size:1.35rem;font-weight:900;line-height:1.15;margin-bottom:6px">Gran Sorteo Especial 2026</div>
+      <div class="mu" style="font-weight:600;margin-bottom:12px">Así se verán los titulares, tarjetas y botones en la página pública.</div>
+      <button type="button" class="ac" style="width:100%;padding:12px;border-radius:12px;pointer-events:none">Participar ahora →</button>
     </div>
 
     <label style="margin-top:16px">Fondo personalizado (imagen o GIF)</label>
     <input id="bgf" type="file" accept="image/*" style="padding:10px">
     ${s.custom_bg_url ? `<p class="mu" style="font-weight:600">Actual: ${esc(s.custom_bg_url.slice(0, 64))}…</p>` : ''}
   </div>
-
+  
   <button class="ac" id="save" style="width:100%;padding:18px;border-radius:16px;font-size:1.1rem">💾 Guardar toda la configuración</button>
   <p class="mu" id="msg" style="text-align:center;margin-top:12px;font-weight:700;color:var(--ok)"></p>`;
 
