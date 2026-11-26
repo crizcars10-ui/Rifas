@@ -6,201 +6,206 @@
 <meta name="robots" content="noindex">
 <title>Panel Organizador</title>
 <style>
+/* ==========================================================================
+   DOPAMINE ADMIN 2027 - CORE VARIABLES & THEMES
+   ========================================================================== */
 :root{
-  --bg:#060b16;--bg2:#0b1324;--card:rgba(19,31,56,.86);--card-solid:#111c32;--line:rgba(255,255,255,.10);
-  --ac:#ffb703;--ac2:#fb8500;--tx:#f8fafc;--mu:#94a3b8;
-  --ok:#34d399;--no:#fb7185;--warn:#ffd166;
-  /* Nuevas variables de profundidad y luz */
-  --rim-light:rgba(255,255,255,0.18);
-  --rim-light-strong:rgba(255,255,255,0.28);
-  --ambient-glow:color-mix(in srgb,var(--ac) 18%,transparent);
-  --glass-edge:color-mix(in srgb,var(--ac) 35%,transparent);
-  --motion-fast:160ms cubic-bezier(.2,.8,.2,1);
-  --ease-out:cubic-bezier(.16,1,.3,1);
+  --bg:#060b16;--bg2:#0b1324;--card:rgba(17,28,50,.7);--card-solid:#111c32;
+  --line:rgba(255,255,255,.12);--ac:#ffb703;--ac2:#fb8500;
+  --tx:#f8fafc;--mu:#94a3b8;--ok:#10b981;--warn:#f59e0b;--err:#ef4444;
+  --glow:rgba(255,183,3,.3);--radius:24px;
+  --rim-light:rgba(255,255,255,0.25);
+  --rim-light-strong:rgba(255,255,255,0.4);
+  --ambient-glow:color-mix(in srgb,var(--ac) 25%,transparent);
+  --glass-edge:color-mix(in srgb,var(--ac) 40%,transparent);
+  --scrim-top:rgba(6,11,22,0);
+  --scrim-bottom:rgba(6,11,22,0.95);
+  --ease-spring:cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  --ease-out:cubic-bezier(0.16, 1, 0.3, 1);
 }
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
 body{
   margin:0;color:var(--tx);font:15px/1.48 'Inter',system-ui,-apple-system,sans-serif;
   background:
-    radial-gradient(circle at 20% 0%,color-mix(in srgb,var(--ac) 16%,transparent),transparent 45%),
-    radial-gradient(circle at 80% 20%,color-mix(in srgb,var(--ac2) 12%,transparent),transparent 50%),
+    radial-gradient(circle at 10% -10%,color-mix(in srgb,var(--ac) 20%,transparent),transparent 50%),
+    radial-gradient(circle at 90% 10%,color-mix(in srgb,var(--ac2) 20%,transparent),transparent 50%),
     linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%);
   min-height:100vh;padding-bottom:48px;
   -webkit-font-smoothing:antialiased;
   text-rendering:optimizeLegibility;
-}
-main{max-width:760px;margin:auto;padding:14px;position:relative;z-index:2}
-
-/* ===== TARJETAS CON LIQUID GLASS ===== */
-.card{
-  position:relative;
-  background:color-mix(in srgb,var(--card-solid) 90%,transparent);
-  backdrop-filter:blur(14px) saturate(1.4);
-  -webkit-backdrop-filter:blur(14px) saturate(1.4);
-  border:1px solid var(--rim-light);
-  border-radius:18px;padding:16px;margin:12px 0;
-  box-shadow:
-    0 12px 30px rgba(0,0,0,.25),
-    inset 0 1px 0 var(--rim-light-strong),
-    0 0 28px -8px var(--ambient-glow);
-  animation:fadeUp .35s cubic-bezier(.16,1,.3,1) both;
-}
-@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-
-h2{font-size:1.15rem;margin:0 0 8px;font-weight:900;display:flex;align-items:center;gap:6px}
-.mu{color:var(--mu);font-size:.86rem}
-input,select,textarea,button{font:inherit;color:var(--tx)}
-input,select,textarea{
-  width:100%;padding:11px 12px;margin:4px 0 10px;
-  background:rgba(8,16,32,.82);border:1px solid var(--line);border-radius:11px;outline:none;
-  transition:border-color var(--motion-fast),box-shadow var(--motion-fast);
-}
-input:focus,select:focus,textarea:focus{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 22%,transparent)}
-input[type="color"]{padding:4px;height:42px;cursor:pointer}
-
-button{
-  padding:10px 14px;border:1px solid var(--line);background:rgba(13,23,44,.82);
-  border-radius:11px;font-weight:800;cursor:pointer;
-  transition:transform .12s,opacity .15s,background var(--motion-fast),box-shadow var(--motion-fast);
-  position:relative;overflow:hidden;
-}
-button:active{transform:scale(.96)}
-button:disabled{opacity:.5;cursor:not-allowed}
-.ac{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#0b0f19;border:0;box-shadow:0 4px 16px var(--ambient-glow)}
-.ok{background:var(--ok);color:#062318;border:0}
-.no{background:var(--no);color:#2b090e;border:0}
-.warn{background:var(--warn);color:#1a1200;border:0}
-.mini-btn{padding:6px 10px;font-size:.78rem;border-radius:9px}
-
-/* Shimmer sutil en botones principales */
-@media (prefers-reduced-motion: no-preference) {
-  .ac:not(:disabled)::after {
-    content:"";position:absolute;inset:0;
-    background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.25) 50%,transparent 70%);
-    transform:translateX(-120%);
-    animation:shimmerSweep 3.2s ease-in-out infinite;
-  }
-  @keyframes shimmerSweep {
-    0%, 60% { transform: translateX(-120%); }
-    100% { transform: translateX(120%); }
-  }
+  overflow-x:hidden;
 }
 
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
-.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
-@media(max-width:540px){.g2,.g4{grid-template-columns:1fr 1fr}}
-
-.stat{background:rgba(8,16,32,.82);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
-.stat b{display:block;font-size:1.05rem;color:var(--ac)}.stat span{font-size:.73rem;color:var(--mu)}
-
-.st{padding:3px 10px;border-radius:99px;font-size:.75rem;font-weight:900;color:#0b0f19;text-transform:uppercase}
-.pendiente,.reservado{background:var(--warn)}.aprobado,.regenerado{background:var(--ok)}.cancelado,.liberado{background:var(--no)}
-.active-pill{background:rgba(52,211,153,.18);color:#6ee7b7;border:1px solid rgba(52,211,153,.4);padding:3px 10px;border-radius:99px;font-size:.75rem;font-weight:800}
-.paused-pill{background:rgba(255,209,102,.18);color:#fde68a;border:1px solid rgba(255,209,102,.4);padding:3px 10px;border-radius:99px;font-size:.75rem;font-weight:800}
-.closed-pill{background:rgba(251,113,133,.18);color:#fda4af;border:1px solid rgba(251,113,133,.4);padding:3px 10px;border-radius:99px;font-size:.75rem;font-weight:800}
-
-label{font-size:.82rem;color:var(--mu);font-weight:600;display:block;margin-top:6px}
-.chk-row{display:flex;align-items:center;gap:10px;background:rgba(8,16,32,.82);border:1px solid var(--line);padding:11px 13px;border-radius:12px;margin:8px 0 12px;cursor:pointer}
-.chk-row input{width:20px;height:20px;margin:0;accent-color:var(--ac)}
-
-.nums span{display:inline-block;background:rgba(8,16,32,.82);border:1px solid rgba(255,183,3,.35);color:#fde68a;border-radius:7px;padding:3px 8px;margin:2px;font-size:.82rem;font-weight:800}
-
-.tabs{display:flex;background:rgba(8,16,32,.82);padding:4px;border-radius:12px;border:1px solid var(--line);margin-bottom:12px;gap:4px}
-.tabs button{flex:1;padding:9px 8px;border:0;background:none;border-radius:9px;font-weight:700;color:var(--mu);cursor:pointer;font-size:.86rem}
-.tabs button.on{background:var(--ac);color:#0b0f19}
-
-.danger-zone{border:1px solid rgba(251,113,133,.4);background:rgba(251,113,133,.08)}
-.modal-bg{position:fixed;inset:0;background:rgba(2,6,15,.85);backdrop-filter:blur(6px);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
-.modal{background:linear-gradient(145deg,var(--card-solid),#091426);border:1px solid rgba(255,255,255,.15);border-radius:20px;width:min(94vw,520px);max-height:88vh;overflow:auto;padding:20px;animation:pop .24s cubic-bezier(.16,1,.3,1);box-shadow:0 24px 60px rgba(0,0,0,.78),0 0 40px -10px var(--ambient-glow)}
-@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
-
-.viewer-wrap{overflow:auto;max-height:66vh;display:grid;place-items:center;background:#050912;border-radius:12px;padding:8px}
-.viewer-img{max-width:100%;max-height:64vh;border-radius:10px;cursor:zoom-in;transition:transform .25s}
-.viewer-img.zoomed{transform:scale(1.85);cursor:zoom-out}
-
-.pay-card{background:rgba(8,16,32,.82);border:1px solid var(--line);border-radius:14px;padding:13px;margin:10px 0}
-.hist-item{border-left:3px solid var(--line);padding:8px 12px;margin:6px 0;background:rgba(8,16,32,.82);border-radius:0 10px 10px 0}
-.hist-item.aprobado,.hist-item.regenerado{border-color:var(--ok)}.hist-item.pendiente,.hist-item.reservado{border-color:var(--warn)}.hist-item.cancelado,.hist-item.liberado{border-color:var(--no)}
-
-.back{display:inline-flex;align-items:center;gap:6px;color:var(--ac);font-weight:800;background:none;border:0;padding:6px 0;cursor:pointer;margin-bottom:8px}
-
-.swatches{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
-.swatch{width:30px;height:30px;border-radius:99px;border:2px solid rgba(255,255,255,.25);cursor:pointer;padding:0;transition:transform .12s}
-.swatch.active{outline:2px solid #fff;outline-offset:2px;transform:scale(1.1)}
-
-.preview-banner{border-radius:14px;padding:12px;border:1px solid var(--line);margin-top:10px;background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 22%,#081020),color-mix(in srgb,var(--ac2) 22%,#081020))}
-
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:linear-gradient(145deg,var(--card-solid),#091426);border:1px solid var(--ac);color:#fff;padding:10px 18px;border-radius:99px;font-weight:700;font-size:.86rem;z-index:200;box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 20px -5px var(--ambient-glow)}
-.toast.error{border-color:var(--no)}
-
-.order-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,.42fr);gap:8px;margin:10px 0}
-.order-tools input,.order-tools select{margin:0}
-.order-card{content-visibility:auto;contain-intrinsic-size:auto 230px}
-.ref-copy{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;padding:2px 4px;color:var(--ac);font-weight:800}
-.action-busy{opacity:.72;pointer-events:none}
-
-/* ===== ANIMACIÓN ESCALONADA (STAGGER) ===== */
-@media (prefers-reduced-motion: no-preference) {
-  #main > .card,
-  #od > .card,
-  .pay-card,
-  .stat {
-    animation: staggerIn 0.5s var(--ease-out) both;
-  }
-  #main > .card:nth-child(1) { animation-delay: 0.02s; }
-  #main > .card:nth-child(2) { animation-delay: 0.06s; }
-  #main > .card:nth-child(3) { animation-delay: 0.10s; }
-  #main > .card:nth-child(4) { animation-delay: 0.14s; }
-  #main > .card:nth-child(5) { animation-delay: 0.18s; }
-  .g4 .stat:nth-child(1) { animation-delay: 0.02s; }
-  .g4 .stat:nth-child(2) { animation-delay: 0.06s; }
-  .g4 .stat:nth-child(3) { animation-delay: 0.10s; }
-  .g4 .stat:nth-child(4) { animation-delay: 0.14s; }
-}
-@keyframes staggerIn {
-  from { opacity: 0; transform: translateY(12px) scale(0.98); }
-  to { opacity: 1; transform: none; }
-}
-
-/* ===== TEMAS ESTACIONALES ===== */
-body.theme-navidad{
-  --ac:#ff4d4d;--ac2:#34d399;
-  background:radial-gradient(circle at 18% 0%,rgba(255,77,77,.22),transparent 45%),radial-gradient(circle at 85% 15%,rgba(52,211,153,.20),transparent 48%),linear-gradient(180deg,#071912 0%,#0b2218 100%);
-}
-body.theme-halloween{
-  --ac:#f97316;--ac2:#a855f7;
-  background:radial-gradient(circle at 20% 0%,rgba(249,115,22,.28),transparent 45%),radial-gradient(circle at 85% 20%,rgba(168,85,247,.22),transparent 48%),linear-gradient(180deg,#16081d 0%,#1f0b29 100%);
-}
-body.theme-cumpleanos{
-  --ac:#ec4899;--ac2:#f43f5e;
-  background:radial-gradient(circle at 15% 0%,rgba(236,72,153,.28),transparent 45%),radial-gradient(circle at 85% 20%,rgba(244,63,94,.22),transparent 48%),linear-gradient(180deg,#1a0a1e 0%,#2d0f2b 100%);
-}
-body.theme-san-valentin{
-  --ac:#ef4444;--ac2:#fda4af;
-  background:radial-gradient(circle at 18% 0%,rgba(239,68,68,.25),transparent 45%),radial-gradient(circle at 85% 15%,rgba(253,164,175,.20),transparent 48%),linear-gradient(180deg,#1a0508 0%,#2b0a10 100%);
-}
-body.theme-azul{
-  --ac:#3b82f6;--ac2:#60a5fa;
-  background:radial-gradient(circle at 15% 0%,rgba(59,130,246,.26),transparent 45%),linear-gradient(180deg,#051024 0%,#0a1933 100%);
-}
-body.theme-negro{
-  --ac:#94a3b8;--ac2:#64748b;
-  background:linear-gradient(180deg,#050507 0%,#0c0d12 100%);
-}
+/* Temas Dinámicos (Se activan desde el panel) */
+body.theme-navidad{--ac:#ff4d4d;--ac2:#34d399;--bg:#071912;--bg2:#0d281c;background:radial-gradient(circle at 18% 0%,rgba(255,77,77,.25),transparent 45%),radial-gradient(circle at 85% 15%,rgba(52,211,153,.20),transparent 48%),linear-gradient(180deg,#071912 0%,#0b2218 100%)}
+body.theme-halloween{--ac:#f97316;--ac2:#a855f7;--bg:#16081d;--bg2:#240c2b;background:radial-gradient(circle at 20% 0%,rgba(249,115,22,.3),transparent 45%),radial-gradient(circle at 85% 20%,rgba(168,85,247,.25),transparent 48%),linear-gradient(180deg,#16081d 0%,#1f0b29 100%)}
+body.theme-cumpleanos{--ac:#ec4899;--ac2:#f43f5e;--bg:#1a0a1e;--bg2:#2d0f2b;background:radial-gradient(circle at 15% 0%,rgba(236,72,153,.3),transparent 45%),radial-gradient(circle at 85% 20%,rgba(244,63,94,.25),transparent 48%),linear-gradient(180deg,#1a0a1e 0%,#2d0f2b 100%)}
+body.theme-san-valentin{--ac:#ef4444;--ac2:#fda4af;--bg:#1a0508;--bg2:#2b0a10;background:radial-gradient(circle at 18% 0%,rgba(239,68,68,.3),transparent 45%),radial-gradient(circle at 85% 15%,rgba(253,164,175,.25),transparent 48%),linear-gradient(180deg,#1a0508 0%,#2b0a10 100%)}
+body.theme-azul{--ac:#3b82f6;--ac2:#60a5fa;--bg:#051024;--bg2:#0b1d3d;background:radial-gradient(circle at 15% 0%,rgba(59,130,246,.3),transparent 45%),linear-gradient(180deg,#051024 0%,#0a1933 100%)}
+body.theme-negro{--ac:#94a3b8;--ac2:#64748b;--bg:#050507;--bg2:#0c0d12;background:linear-gradient(180deg,#050507 0%,#0c0d12 100%)}
 body.theme-blanco{
-  --bg:#f1f5f9;--bg2:#e2e8f0;--card-solid:#ffffff;--card:rgba(255,255,255,.95);
-  --tx:#0f172a;--mu:#475569;--line:rgba(15,23,42,.12);
+  --bg:#f1f5f9;--bg2:#e2e8f0;--card:rgba(255,255,255,.85);--card-solid:#ffffff;
+  --line:rgba(15,23,42,.15);--tx:#0f172a;--mu:#475569;--rim-light:rgba(255,255,255,0.8);
   --ac:#b45309;--ac2:#92400e;
   background:linear-gradient(180deg,#f8fafc 0%,#eef2f6 100%);
 }
-body.theme-blanco input,body.theme-blanco select,body.theme-blanco textarea{background:#f8fafc;color:#0f172a}
-body.theme-blanco .stat,body.theme-blanco .pay-card,body.theme-blanco .chk-row{background:#fff}
-body.theme-blanco .tabs{background:#fff}
-body.theme-blanco .modal{background:#fff;color:#0f172a}
 
-/* ===== ACCESIBILIDAD Y MOTION ===== */
+/* ==========================================================================
+   PERSONAJES Y PARTÍCULAS DE FONDO (SINTAXIS COMPARTIDA CON INDEX)
+   ========================================================================== */
+#fx-layer{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.particle{position:absolute;top:-24px;user-select:none;pointer-events:none;animation:fallParticle linear forwards;will-change:transform,opacity;}
+@keyframes fallParticle{0%{transform:translate3d(0,-20px,0) rotate(0deg);opacity:0}12%{opacity:.85}88%{opacity:.85}100%{transform:translate3d(var(--drift,24px),105vh,0) rotate(var(--rot,220deg));opacity:0}}
+
+.santa-walker { position: fixed; bottom: -50px; left: -100px; font-size: 3.5rem; z-index: 0; pointer-events: none; animation: walkSanta 25s linear infinite; opacity: 0; }
+@keyframes walkSanta {
+  0% { transform: translateX(0) translateY(0) scaleX(1); opacity: 0; }
+  5% { opacity: 0.6; }
+  45% { transform: translateX(110vw) translateY(-10px) scaleX(1); opacity: 0.6; }
+  50% { transform: translateX(110vw) translateY(-10px) scaleX(-1); opacity: 0.6; }
+  95% { opacity: 0.6; }
+  100% { transform: translateX(-100px) translateY(0) scaleX(-1); opacity: 0; }
+}
+.ghost-floater { position: fixed; top: 20vh; left: -100px; font-size: 3rem; z-index: 0; pointer-events: none; animation: floatGhost 18s linear infinite; opacity: 0; }
+@keyframes floatGhost {
+  0% { transform: translateX(0) translateY(0); opacity: 0; }
+  10% { opacity: 0.4; }
+  90% { opacity: 0.4; }
+  100% { transform: translateX(110vw) translateY(-20vh); opacity: 0; }
+}
+.balloon-floater { position: fixed; bottom: -100px; font-size: 2.5rem; z-index: 0; pointer-events: none; animation: floatBalloon 15s linear forwards; opacity: 0; }
+@keyframes floatBalloon {
+  0% { transform: translateY(0) rotate(-10deg); opacity: 0; }
+  10% { opacity: 0.6; }
+  90% { opacity: 0.6; }
+  100% { transform: translateY(-120vh) rotate(15deg); opacity: 0; }
+}
+
+/* Ripple & Confetti */
+.ripple { position: absolute; border-radius: 50%; transform: scale(0); animation: ripple-anim 0.6s linear; background: rgba(255,255,255,0.4); pointer-events: none; }
+@keyframes ripple-anim { to { transform: scale(4); opacity: 0; } }
+.confetti-piece { position: fixed; width: 8px; height: 8px; z-index: 9999; pointer-events: none; border-radius: 2px; }
+
+/* ==========================================================================
+   UI PRINCIPAL
+   ========================================================================== */
+main{max-width:760px;margin:auto;padding:14px;position:relative;z-index:2}
+
+/* Tarjetas Liquid Glass */
+.card{
+  position:relative;
+  background:var(--card);
+  backdrop-filter:blur(24px) saturate(180%);
+  -webkit-backdrop-filter:blur(24px) saturate(180%);
+  border:1px solid var(--rim-light);
+  border-radius:var(--radius);padding:18px;margin:16px 0;
+  box-shadow:
+    0 12px 40px rgba(0,0,0,.3),
+    inset 0 1px 1px var(--rim-light-strong),
+    inset 0 -1px 1px rgba(0,0,0,.2),
+    0 0 35px -10px var(--ambient-glow);
+  animation:fadeUp .4s var(--ease-spring) both;
+  transform-origin: center top;
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px) scale(.96)}to{opacity:1;transform:none}}
+
+h2{font-size:1.15rem;margin:0 0 12px;font-weight:900;display:flex;align-items:center;gap:8px;background:linear-gradient(to right, #fff, #cbd5e1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+body.theme-blanco h2{-webkit-text-fill-color:var(--tx); background:none;}
+.mu{color:var(--mu);font-size:.86rem;font-weight:500}
+label{font-size:.82rem;color:var(--mu);font-weight:700;display:block;margin-top:10px;margin-bottom:4px}
+input,select,textarea,button{font:inherit;color:var(--tx)}
+input,select,textarea{
+  width:100%;padding:12px 14px;margin:4px 0 12px;
+  background:rgba(0,0,0,.2);border:1px solid var(--line);border-radius:14px;outline:none;
+  transition:all .2s var(--ease-spring);font-weight:600;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--ac);box-shadow:0 0 0 4px color-mix(in srgb,var(--ac) 20%,transparent);background:rgba(0,0,0,.4)}
+body.theme-blanco input,body.theme-blanco select,body.theme-blanco textarea{background:#f8fafc;color:#0f172a}
+
+/* Botones Dopamine */
+button{
+  padding:12px 16px;border:1px solid var(--rim-light);background:rgba(255,255,255,.05);
+  border-radius:14px;font-weight:800;cursor:pointer;
+  transition:all .2s var(--ease-spring);position:relative;overflow:hidden;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1), 0 2px 8px rgba(0,0,0,.2);
+}
+button:active{transform:scale(.94)}
+button:disabled{opacity:.5;cursor:not-allowed;filter:grayscale(.5)}
+.ac{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#0b0f19;border:0;box-shadow:0 6px 20px var(--ambient-glow), inset 0 1px 1px rgba(255,255,255,.4)}
+.ok{background:var(--ok);color:#062318;border:0;box-shadow:0 6px 20px rgba(16,185,129,.3)}
+.no{background:var(--err);color:#fff;border:0;box-shadow:0 6px 20px rgba(239,68,68,.3)}
+.warn{background:var(--warn);color:#1a1200;border:0;box-shadow:0 6px 20px rgba(245,158,11,.3)}
+.mini-btn{padding:8px 12px;font-size:.78rem;border-radius:10px}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ac:not(:disabled)::after {
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.4) 50%,transparent 70%);
+    transform:translateX(-120%);animation:shimmerSweep 3.5s ease-in-out infinite;
+  }
+  @keyframes shimmerSweep { 0%, 60% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+}
+
+/* Layout & Grids */
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+@media(max-width:540px){.g2,.g4{grid-template-columns:1fr 1fr}}
+
+.stat{background:rgba(255,255,255,.03);border:1px solid var(--rim-light);border-radius:16px;padding:12px;text-align:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+.stat b{display:block;font-size:1.2rem;color:var(--ac);text-shadow:0 0 10px var(--ambient-glow)}.stat span{font-size:.75rem;color:var(--mu);font-weight:600}
+
+.st{padding:4px 12px;border-radius:99px;font-size:.75rem;font-weight:900;color:#0b0f19;text-transform:uppercase;letter-spacing:.05em}
+.pendiente,.reservado{background:var(--warn)}.aprobado,.regenerado{background:var(--ok)}.cancelado,.liberado{background:var(--err)}
+
+.active-pill{background:rgba(52,211,153,.15);color:#6ee7b7;border:1px solid rgba(52,211,153,.4);padding:4px 12px;border-radius:99px;font-size:.75rem;font-weight:800}
+.paused-pill{background:rgba(255,209,102,.15);color:#fde68a;border:1px solid rgba(255,209,102,.4);padding:4px 12px;border-radius:99px;font-size:.75rem;font-weight:800}
+.closed-pill{background:rgba(251,113,133,.15);color:#fda4af;border:1px solid rgba(251,113,133,.4);padding:4px 12px;border-radius:99px;font-size:.75rem;font-weight:800}
+
+.chk-row{display:flex;align-items:center;gap:12px;background:rgba(0,0,0,.2);border:1px solid var(--line);padding:12px 14px;border-radius:14px;margin:8px 0 14px;cursor:pointer;transition:background .2s}
+.chk-row:hover{background:rgba(0,0,0,.3)}
+.chk-row input{width:22px;height:22px;margin:0;accent-color:var(--ac)}
+
+.nums span{display:inline-block;background:rgba(255,255,255,.05);border:1px solid var(--rim-light);color:var(--tx);border-radius:8px;padding:4px 10px;margin:4px;font-size:.82rem;font-weight:800}
+
+.tabs{display:flex;background:rgba(0,0,0,.3);padding:5px;border-radius:16px;border:1px solid var(--line);margin-bottom:16px;gap:4px}
+.tabs button{flex:1;padding:10px;border:0;background:none;border-radius:12px;font-weight:800;color:var(--mu);cursor:pointer;font-size:.88rem;box-shadow:none}
+.tabs button.on{background:var(--ac);color:#0b0f19;box-shadow:0 4px 15px var(--ambient-glow)}
+
+/* Modales Liquid Glass */
+.modal-bg{position:fixed;inset:0;background:rgba(2,6,15,.85);backdrop-filter:blur(8px);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:linear-gradient(145deg,var(--card-solid),var(--bg));border:1px solid var(--rim-light);border-radius:24px;width:min(94vw,520px);max-height:88vh;overflow:auto;padding:24px;animation:pop .3s var(--ease-spring);box-shadow:0 30px 80px rgba(0,0,0,.9), 0 0 50px -10px var(--ambient-glow)}
+@keyframes pop{from{opacity:0;transform:translateY(20px) scale(.95)}to{opacity:1;transform:none}}
+
+.viewer-wrap{overflow:auto;max-height:66vh;display:grid;place-items:center;background:rgba(0,0,0,.5);border-radius:16px;padding:10px}
+.viewer-img{max-width:100%;max-height:64vh;border-radius:12px;cursor:zoom-in;transition:transform .3s var(--ease-spring)}
+.viewer-img.zoomed{transform:scale(1.85);cursor:zoom-out}
+
+.pay-card{background:rgba(255,255,255,.03);border:1px solid var(--rim-light);border-radius:16px;padding:14px;margin:12px 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.hist-item{border-left:4px solid var(--line);padding:10px 14px;margin:8px 0;background:rgba(255,255,255,.03);border-radius:0 12px 12px 0}
+.hist-item.aprobado,.hist-item.regenerado{border-color:var(--ok)}.hist-item.pendiente,.hist-item.reservado{border-color:var(--warn)}.hist-item.cancelado,.hist-item.liberado{border-color:var(--err)}
+
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--ac);font-weight:800;background:none;border:0;padding:8px 0;cursor:pointer;margin-bottom:12px;font-size:1rem}
+
+.swatches{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 16px}
+.swatch{width:36px;height:36px;border-radius:50%;border:2px solid rgba(255,255,255,.3);cursor:pointer;padding:0;transition:all .2s var(--ease-spring);box-shadow:inset 0 2px 5px rgba(0,0,0,.3)}
+.swatch.active{outline:3px solid #fff;outline-offset:3px;transform:scale(1.15)}
+
+.preview-banner{border-radius:16px;padding:16px;border:1px solid var(--rim-light);margin-top:12px;background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 20%,transparent),color-mix(in srgb,var(--ac2) 20%,transparent));backdrop-filter:blur(10px)}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:linear-gradient(145deg,var(--card-solid),var(--bg));border:1px solid var(--ac);color:#fff;padding:12px 20px;border-radius:99px;font-weight:800;font-size:.9rem;z-index:200;box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 20px -5px var(--ambient-glow);animation:toastIn .3s var(--ease-spring)}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%, 20px)}to{opacity:1;transform:translate(-50%, 0)}}
+.toast.error{border-color:var(--err);box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 20px -5px rgba(239,68,68,.4)}
+
+.order-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,.42fr);gap:10px;margin:12px 0}
+.order-tools input,.order-tools select{margin:0}
+.order-card{content-visibility:auto;contain-intrinsic-size:auto 230px;margin-bottom:14px;}
+.ref-copy{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;padding:2px 4px;color:var(--ac);font-weight:800;box-shadow:none;font-size:1rem}
+.ref-copy:active{transform:scale(.95)}
+.action-busy{opacity:.72;pointer-events:none}
+
+/* Accesibilidad y Motion */
 :focus-visible{outline:2px solid var(--ac);outline-offset:3px;box-shadow:0 0 0 4px color-mix(in srgb,var(--ac) 20%,transparent)}
 ::selection{background:color-mix(in srgb,var(--ac) 35%,transparent)}
 button[disabled]{filter:saturate(.55)}
@@ -210,10 +215,12 @@ input,select,textarea{font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
   .ac::after{display:none}
+  .santa-walker, .ghost-floater, .balloon-floater { display: none; }
 }
 </style>
 </head>
 <body>
+<div id="fx-layer" aria-hidden="true"></div>
 <main id="app"></main>
 
 <script src="config.js"></script>
@@ -240,6 +247,46 @@ function bindDigits(inp, digits, msg) {
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 }
+
+// --- MICROINTERACCIONES GLOBALES ---
+function createRipple(e) {
+  const btn = e.target.closest('button') || e.target.closest('.swatch') || e.target.closest('.tabs button');
+  if (!btn) return;
+  const circle = document.createElement('span');
+  const diameter = Math.max(btn.clientWidth, btn.clientHeight);
+  const radius = diameter / 2;
+  const rect = btn.getBoundingClientRect();
+  circle.style.width = circle.style.height = `${diameter}px`;
+  circle.style.left = `${e.clientX - rect.left - radius}px`;
+  circle.style.top = `${e.clientY - rect.top - radius}px`;
+  circle.classList.add('ripple');
+  const ripple = btn.getElementsByClassName('ripple')[0];
+  if (ripple) ripple.remove();
+  btn.appendChild(circle);
+  if (navigator.vibrate) navigator.vibrate(8);
+}
+
+function burstConfetti(x, y) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const colors = ['var(--ac)', 'var(--ac2)', '#fff', '#ffe066'];
+  for (let i = 0; i < 15; i++) {
+    const p = document.createElement('div');
+    p.className = 'confetti-piece';
+    p.style.left = x + 'px';
+    p.style.top = y + 'px';
+    p.style.background = colors[Math.floor(Math.random() * colors.length)];
+    document.body.appendChild(p);
+    requestAnimationFrame(() => {
+      p.style.transition = 'all 0.8s cubic-bezier(0.25, 1, 0.5, 1)';
+      p.style.transform = `translate(${(Math.random() - 0.5) * 250}px, ${(Math.random() - 0.5) * 250}px) rotate(${Math.random() * 720}deg)`;
+      p.style.opacity = '0';
+    });
+    setTimeout(() => p.remove(), 800);
+  }
+}
+
+document.addEventListener('click', createRipple);
+
 function toast(msg, type = 'success') {
   const el = document.createElement('div');
   el.className = 'toast ' + (type === 'error' ? 'error' : '');
@@ -260,6 +307,62 @@ const PAYMENT_TYPES = [
 ];
 
 let RID = null, FLT = 'pendiente', METHOD_FLT = 'ALL', VIEW = 'home', SETTINGS = null, RAFFLES_CACHE = [];
+let FX_TIMER = null;
+
+// ==========================================================================
+// LÓGICA DE TEMAS Y FONDO ANIMADO (SINTAXIS COMPARTIDA CON INDEX)
+// ==========================================================================
+function applyThemeAndFx() {
+  const theme = SETTINGS?.theme || 'default';
+  document.body.className = document.body.className.replace(/theme-\w+/g, '').trim();
+  if (theme && theme !== 'default') document.body.classList.add('theme-' + theme);
+  
+  if (SETTINGS?.primary_color) document.documentElement.style.setProperty('--ac', SETTINGS.primary_color);
+  if (SETTINGS?.secondary_color) document.documentElement.style.setProperty('--ac2', SETTINGS.secondary_color);
+
+  clearInterval(FX_TIMER);
+  const layer = $('#fx-layer');
+  if(!layer) return;
+  layer.innerHTML = '';
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+
+  // Spawner de personajes especiales
+  const spawnCharacter = () => {
+    if (document.hidden) return;
+    const el = document.createElement('div');
+    if (theme === 'navidad') {
+      el.className = 'santa-walker'; el.textContent = '🎅'; layer.appendChild(el); setTimeout(() => el.remove(), 25000);
+    } else if (theme === 'halloween') {
+      el.className = 'ghost-floater'; el.textContent = Math.random() > .5 ? '👻' : '🦇'; el.style.top = (Math.random() * 50 + 10) + 'vh'; layer.appendChild(el); setTimeout(() => el.remove(), 18000);
+    } else if (theme === 'cumpleanos' || theme === 'san-valentin') {
+      el.className = 'balloon-floater'; el.textContent = theme === 'cumpleanos' ? '🎈' : '💘'; el.style.left = (Math.random() * 80 + 10) + 'vw'; layer.appendChild(el); setTimeout(() => el.remove(), 15000);
+    }
+  };
+  FX_TIMER = setInterval(spawnCharacter, 5000);
+  spawnCharacter();
+
+  // Partículas (Nieve, hojas, corazones)
+  let glyphs = null;
+  if (theme === 'navidad') glyphs = ['❄️', '❅', '✨'];
+  else if (theme === 'halloween') glyphs = ['🍂', '🕸️', '✨'];
+  else if (theme === 'cumpleanos') glyphs = ['✨', '🎉'];
+  else if (theme === 'san-valentin') glyphs = ['❤️', '✨'];
+
+  if (glyphs) {
+    const spawnParticle = () => {
+      if (document.hidden) return;
+      const el = document.createElement('span');
+      el.className = 'particle'; el.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
+      el.style.left = (Math.random() * 96) + 'vw'; el.style.fontSize = (12 + Math.random() * 12) + 'px';
+      el.style.setProperty('--drift', ((Math.random() - 0.5) * 100) + 'px');
+      el.style.setProperty('--rot', ((Math.random() - 0.5) * 360) + 'deg');
+      const dur = 6000 + Math.random() * 6000; el.style.animationDuration = dur + 'ms';
+      layer.appendChild(el); setTimeout(() => el.remove(), dur + 200);
+    };
+    for (let i = 0; i < 8; i++) setTimeout(spawnParticle, i * 200);
+    setInterval(spawnParticle, 1000);
+  }
+}
 
 async function start() {
   const {data: {session}} = await sb.auth.getSession();
@@ -283,24 +386,28 @@ async function loadSettings() {
     secondary_color: '#fb8500',
     payment_methods: []
   };
-  if (SETTINGS.primary_color) document.documentElement.style.setProperty('--ac', SETTINGS.primary_color);
-  if (SETTINGS.secondary_color) document.documentElement.style.setProperty('--ac2', SETTINGS.secondary_color);
-  if (SETTINGS.theme && SETTINGS.theme !== 'default') document.body.classList.add('theme-' + SETTINGS.theme);
+  applyThemeAndFx();
   document.title = 'Panel · ' + (SETTINGS.brand_name || 'Rifas');
 }
 
 function login(errMsg = '') {
-  $('#app').innerHTML = `<div class="card" style="max-width:420px;margin:40px auto">
+  $('#app').innerHTML = `<div class="card" style="max-width:440px;margin:clamp(28px,9vh,90px) auto">
     <h2>🔐 Panel del organizador</h2>
     <p class="mu">Ingresa con tu cuenta autorizada.</p>
     <input id="em" type="email" placeholder="Correo electrónico">
     <input id="pw" type="password" placeholder="Contraseña">
-    <button class="ac" id="lg" style="width:100%">Entrar al panel</button>
-    <p class="mu" id="er" style="color:#fda4af">${esc(errMsg)}</p>
+    <button class="ac" id="lg" style="width:100%;margin-top:12px;padding:14px">Entrar al panel</button>
+    <p class="mu" id="er" style="color:#fda4af;margin-top:12px;font-weight:700">${esc(errMsg)}</p>
   </div>`;
   $('#lg').onclick = async () => {
     const {error} = await sb.auth.signInWithPassword({email: $('#em').value.trim(), password: $('#pw').value});
-    error ? ($('#er').textContent = 'Correo o contraseña incorrectos') : start();
+    if (error) {
+      $('#er').textContent = 'Correo o contraseña incorrectos';
+    } else {
+      const rect = $('#lg').getBoundingClientRect();
+      burstConfetti(rect.left + rect.width/2, rect.top + rect.height/2);
+      start();
+    }
   };
 }
 
@@ -313,13 +420,13 @@ async function home() {
   const activeCount = RAFFLES_CACHE.filter(x => x.status == 'activa' && !x.paused).length;
 
   $('#app').innerHTML = `
-  <div class="row" style="margin-bottom:8px">
+  <div class="row" style="margin-bottom:12px">
     <div style="flex:1">
       <h2>⚙️ Panel · ${esc(SETTINGS.brand_name || 'Rifas')}</h2>
       <span class="mu">${activeCount} rifa(s) activa(s) visibles al público</span>
     </div>
-    <button id="cfg">⚙️ Config</button>
-    <button id="so">Salir</button>
+    <button id="cfg" style="border-radius:14px;padding:10px 16px">⚙️ Config</button>
+    <button id="so" style="border-radius:14px;padding:10px 16px">Salir</button>
   </div>
 
   <div class="tabs">
@@ -338,7 +445,7 @@ async function home() {
     else if (b.dataset.tab === 'pedidos') {
       VIEW = 'home';
       $('#main').innerHTML = `
-        <div class="card" style="padding:12px">
+        <div class="card" style="padding:16px">
           <label>Ver pedidos de</label>
           <select id="ord-raffle" style="margin:0">
             <option value="ALL">Todas las rifas (historial unificado)</option>
@@ -370,15 +477,15 @@ function renderBuyerSearch() {
   $('#main').innerHTML = `
   <div class="card">
     <h2>🔎 Búsqueda global de participantes</h2>
-    <p class="mu">Busca por número de boleto, nombre, cédula, teléfono, correo o referencia de pago.</p>
+    <p class="mu" style="margin-bottom:12px">Busca por número de boleto, nombre, cédula, teléfono, correo o referencia.</p>
     <div class="row">
-      <input id="bq-input" placeholder="Ej: 0333, V-24551789, María, 0412..., REF-8821" style="flex:1;margin:0">
-      <button class="ac" id="bq-btn">Buscar</button>
+      <input id="bq-input" placeholder="Ej: 0333, V-24551789, María, REF-8821" style="flex:1;margin:0">
+      <button class="ac" id="bq-btn" style="padding:14px 20px;border-radius:14px;font-size:1rem">Buscar</button>
     </div>
-    <div id="bq-results" style="margin-top:12px"></div>
+    <div id="bq-results" style="margin-top:16px"></div>
   </div>`;
 
-  const run = async () => {
+  const run = async (e) => {
     const q = ($('#bq-input').value || '').trim();
     const box = $('#bq-results');
     if (!q) { box.innerHTML = '<p class="mu">Escribe un criterio para buscar.</p>'; return; }
@@ -398,11 +505,11 @@ function renderBuyerSearch() {
     });
 
     box.innerHTML = Array.from(grouped.values()).map(person => `
-      <div class="card" style="margin:10px 0;padding:14px">
+      <div class="card" style="margin:10px 0;padding:16px">
         <div class="row" style="justify-content:space-between">
           <div>
-            <b>${esc(person.name)}</b> <span class="mu">· ${esc(person.cedula || 'Sin cédula')}</span>
-            <div class="mu">${esc(person.phone || '')}${person.email ? ` · ${esc(person.email)}` : ''}</div>
+            <b style="font-size:1.05rem">${esc(person.name)}</b> <span class="mu">· ${esc(person.cedula || 'Sin cédula')}</span>
+            <div class="mu" style="margin-top:4px">${esc(person.phone || '')}${person.email ? ` · ${esc(person.email)}` : ''}</div>
           </div>
           <span class="active-pill">${person.items.length} pedido(s)</span>
         </div>
@@ -411,15 +518,15 @@ function renderBuyerSearch() {
           const amtText = (o.currency && o.currency !== 'VES' && Number(o.amount_currency) > 0)
             ? `${Number(o.amount_currency).toFixed(2)} ${esc(o.currency)} (${bs(o.amount_bs)})`
             : bs(o.amount_bs);
-          return `<div class="pay-card" style="margin:8px 0 0">
+          return `<div class="pay-card" style="margin:10px 0 0">
             <div class="row" style="justify-content:space-between">
               <b>${esc(o.raffle_title)} <span class="mu">(${esc(o.raffle_status)})</span></b>
               <span class="st ${esc(o.status)}">${esc(o.status)}</span>
             </div>
-            <div class="mu" style="margin-top:4px">${o.qty} boleto(s) · ${amtText} · Método: <b>${esc(o.method || '—')}</b> · Ref: <b>${esc(o.ref || '—')}</b></div>
-            <div class="mu">${new Date(o.created_at).toLocaleString('es-VE')}</div>
-            ${o.cancel_reason ? `<div style="color:#fda4af;font-size:.85rem;margin-top:4px">Motivo: ${esc(o.cancel_reason)}</div>` : ''}
-            ${nums.length ? `<div class="nums">${nums.map(n => `<span>${n}</span>`).join('')}</div>` : ''}
+            <div class="mu" style="margin-top:6px">${o.qty} boleto(s) · ${amtText} · Método: <b>${esc(o.method || '—')}</b> · Ref: <b>${esc(o.ref || '—')}</b></div>
+            <div class="mu" style="margin-top:2px">${new Date(o.created_at).toLocaleString('es-VE')}</div>
+            ${o.cancel_reason ? `<div style="color:#fda4af;font-size:.85rem;margin-top:6px;font-weight:600">Motivo: ${esc(o.cancel_reason)}</div>` : ''}
+            ${nums.length ? `<div class="nums" style="margin-top:8px">${nums.map(n => `<span>${n}</span>`).join('')}</div>` : ''}
           </div>`;
         }).join('')}
       </div>`).join('');
@@ -435,10 +542,10 @@ function renderRaffles(list) {
   $('#main').innerHTML = `
   <div class="card">
     <div class="row">
-      <select id="sel" style="flex:1;margin:0">${list.length ? list.map(x => `<option value="${x.id}" ${x.id == RID ? 'selected' : ''}>${x.status == 'activa' ? (x.paused ? '⏸️' : '🟢') : '🔴'} ${esc(x.title)}</option>`).join('') : '<option>Sin rifas aún</option>'}</select>
-      <button class="ac" id="nw">+ Nueva</button>
+      <select id="sel" style="flex:1;margin:0;padding:14px">${list.length ? list.map(x => `<option value="${x.id}" ${x.id == RID ? 'selected' : ''}>${x.status == 'activa' ? (x.paused ? '⏸️' : '🟢') : '🔴'} ${esc(x.title)}</option>`).join('') : '<option>Sin rifas aún</option>'}</select>
+      <button class="ac" id="nw" style="padding:14px 20px;border-radius:14px">+ Nueva</button>
     </div>
-    <div id="ed" style="margin-top:12px"></div>
+    <div id="ed" style="margin-top:16px"></div>
   </div>
   <div id="od"></div>`;
 
@@ -462,9 +569,9 @@ function renderRaffles(list) {
     else statusHtml = `<span class="active-pill">● ABIERTA</span>`;
 
     $('#ed').innerHTML = `
-    <div class="row" style="justify-content:space-between;margin-bottom:8px">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px">
       ${statusHtml}
-      <span class="mu">Límites: <b>${r.min_qty} – ${r.max_qty || 100}</b></span>
+      <span class="mu" style="font-weight:600">Límites: <b>${r.min_qty} – ${r.max_qty || 100}</b></span>
     </div>
     <div class="g4">
       <div class="stat"><b>${sold.toLocaleString()} / ${r.total.toLocaleString()}</b><span>Vendidos (${pct}%)</span></div>
@@ -473,27 +580,27 @@ function renderRaffles(list) {
       <div class="stat"><b>${pendCnt}</b><span>Por revisar</span></div>
     </div>
 
-    <div class="row" style="margin-top:10px">
-      <button id="ev" style="flex:1">✏️ Editar</button>
+    <div class="row" style="margin-top:14px">
+      <button id="ev" style="flex:1;padding:14px;border-radius:14px">✏️ Editar</button>
       ${r.status === 'activa' ? `
-        <button id="pause" class="warn" style="flex:1">${r.paused ? '▶️ Reanudar' : '⏸️ Pausar'}</button>
-        <button id="close" class="no" style="flex:1">🔒 Sortear / Cerrar</button>
+        <button id="pause" class="warn" style="flex:1;padding:14px;border-radius:14px">${r.paused ? '▶️ Reanudar' : '⏸️ Pausar'}</button>
+        <button id="close" class="no" style="flex:1;padding:14px;border-radius:14px">🔒 Sortear / Cerrar</button>
       ` : `
-        <button id="open" class="ok" style="flex:1">🔓 Reabrir</button>
+        <button id="open" class="ok" style="flex:1;padding:14px;border-radius:14px">🔓 Reabrir</button>
       `}
-      <button id="expcsv" title="Exportar pedidos aprobados a Excel/CSV">📥 CSV</button>
+      <button id="expcsv" title="Exportar pedidos aprobados a Excel/CSV" style="padding:14px;border-radius:14px">📥 CSV</button>
     </div>
 
-    <div class="row" style="margin-top:10px">
-      <input id="wn" inputmode="numeric" placeholder="Auditar boleto (${ticketDigits(r.total)} dígitos, ej: ${fmtNum(Math.floor((r.total - 1) / 3), r.total)})" style="flex:1;margin:0" autocomplete="off">
-      <button id="wb">🔍 Auditar</button>
+    <div class="row" style="margin-top:14px">
+      <input id="wn" inputmode="numeric" placeholder="Auditar boleto (${ticketDigits(r.total)} dígitos, ej: ${fmtNum(Math.floor((r.total - 1) / 3), r.total)})" style="flex:1;margin:0;padding:14px" autocomplete="off">
+      <button id="wb" style="padding:14px 20px;border-radius:14px">🔍 Auditar</button>
     </div>
-    <div id="wr" style="margin-top:8px"></div>
+    <div id="wr" style="margin-top:12px"></div>
 
-    <div class="card danger-zone" style="margin-top:16px;padding:12px">
-      <b style="color:#fda4af">Zona peligrosa</b>
-      <p class="mu" style="margin:6px 0 10px">Borrar esta rifa elimina pedidos, boletos, contador y bitácora asociada de forma permanente.</p>
-      <button class="no" id="del" style="width:100%">🗑️ Borrar rifa definitivamente</button>
+    <div class="card danger-zone" style="margin-top:20px;padding:16px;border-radius:16px">
+      <b style="color:#fda4af;font-size:1.05rem">Zona peligrosa</b>
+      <p class="mu" style="margin:8px 0 14px">Borrar esta rifa elimina pedidos, boletos, contador y bitácora asociada de forma permanente.</p>
+      <button class="no" id="del" style="width:100%;padding:14px;border-radius:14px">🗑️ Borrar rifa definitivamente</button>
     </div>`;
 
     $('#ev').onclick = () => form(r);
@@ -543,19 +650,19 @@ function closeRaffle(r) {
   modal.className = 'modal-bg';
   modal.innerHTML = `<div class="modal">
     <h2>🔒 Finalizar y sortear rifa</h2>
-    <p class="mu">Puedes ingresar el número ganador según la lotería oficial o generar un ganador criptográfico (CSPRNG) entre los boletos vendidos.</p>
+    <p class="mu" style="margin-bottom:16px">Puedes ingresar el número ganador según la lotería oficial o generar un ganador criptográfico (CSPRNG) entre los boletos vendidos.</p>
     <label>Número ganador</label>
     <div class="row">
       <input id="wnum" inputmode="numeric" autocomplete="off" placeholder="${ticketDigits(r.total)} dígitos" style="flex:1;margin:0">
-      <button type="button" class="ac" id="csprng-btn">🎲 Sortear al azar</button>
+      <button type="button" class="ac" id="csprng-btn" style="padding:12px 16px;border-radius:12px">🎲 Sortear</button>
     </div>
-    <p id="wnum-err" class="mu" style="color:#fda4af;margin:6px 0"></p>
-    <div id="csprng-info" class="mu" style="margin-bottom:8px"></div>
+    <p id="wnum-err" class="mu" style="color:#fda4af;margin:6px 0;font-weight:600"></p>
+    <div id="csprng-info" class="mu" style="margin-bottom:12px"></div>
     <label class="chk-row"><input type="checkbox" id="sw" ${r.show_winner !== false ? 'checked' : ''}><span>Mostrar boleto ganador al público</span></label>
     <label class="chk-row"><input type="checkbox" id="sh" ${r.show_public_history !== false ? 'checked' : ''}><span>Mostrar esta rifa en el historial público</span></label>
-    <div class="row" style="margin-top:14px">
-      <button id="cx" style="flex:1">Cancelar</button>
-      <button class="no" id="ok" style="flex:1">Finalizar ahora</button>
+    <div class="row" style="margin-top:20px">
+      <button id="cx" style="flex:1;padding:14px;border-radius:14px">Cancelar</button>
+      <button class="no" id="ok" style="flex:1;padding:14px;border-radius:14px">Finalizar ahora</button>
     </div>
   </div>`;
   document.body.appendChild(modal);
@@ -575,6 +682,7 @@ function closeRaffle(r) {
     generatedHash = data.proof_hash;
     $('#wnum-err').textContent = '';
     $('#csprng-info').innerHTML = `✅ Seleccionado: <b>#${fmtNum(data.winner_num, r.total)}</b> (${esc(data.owner)})<br><span style="font-size:.74rem">Hash SHA-256: ${esc(data.proof_hash.slice(0, 24))}…</span>`;
+    const rect = btn.getBoundingClientRect(); burstConfetti(rect.left + rect.width/2, rect.top + rect.height/2);
   };
 
   $('#ok').onclick = async () => {
@@ -594,6 +702,7 @@ function closeRaffle(r) {
     }).eq('id', r.id);
     if (error) { $('#ok').disabled = false; $('#wnum-err').textContent = error.message; return; }
     modal.remove();
+    for(let i=0; i<3; i++) setTimeout(() => burstConfetti(window.innerWidth/2, window.innerHeight/2), i*200);
     home();
   };
 }
@@ -602,14 +711,14 @@ function confirmDelete(r) {
   const modal = document.createElement('div');
   modal.className = 'modal-bg';
   modal.innerHTML = `<div class="modal" style="border-color:#fb7185">
-    <div style="text-align:center;font-size:2.8rem;margin-bottom:8px">⚠️</div>
-    <h2 style="text-align:center;color:#fda4af">¿Borrar definitivamente?</h2>
-    <p class="mu" style="text-align:center">Vas a eliminar <b>${esc(r.title)}</b> y TODO lo relacionado:<br>• Pedidos<br>• Boletos y contador<br>• Historial de boletos<br><br>Esta acción <b>no se puede deshacer</b>.</p>
-    <label>Escribe <b>BORRAR</b> para confirmar</label>
-    <input id="conf" placeholder="BORRAR" autocomplete="off">
-    <div class="row" style="margin-top:12px">
-      <button id="cx" style="flex:1">Cancelar</button>
-      <button class="no" id="ok" style="flex:1" disabled>Eliminar para siempre</button>
+    <div style="text-align:center;font-size:3rem;margin-bottom:12px">⚠️</div>
+    <h2 style="text-align:center;color:#fda4af;justify-content:center">¿Borrar definitivamente?</h2>
+    <p class="mu" style="text-align:center;margin:16px 0">Vas a eliminar <b>${esc(r.title)}</b> y TODO lo relacionado:<br>• Pedidos<br>• Boletos y contador<br>• Historial de boletos<br><br>Esta acción <b>no se puede deshacer</b>.</p>
+    <label style="text-align:center">Escribe <b>BORRAR</b> para confirmar</label>
+    <input id="conf" placeholder="BORRAR" autocomplete="off" style="text-align:center;font-size:1.2rem;font-weight:900;letter-spacing:.1em">
+    <div class="row" style="margin-top:20px">
+      <button id="cx" style="flex:1;padding:14px;border-radius:14px">Cancelar</button>
+      <button class="no" id="ok" style="flex:1;padding:14px;border-radius:14px" disabled>Eliminar para siempre</button>
     </div>
   </div>`;
   document.body.appendChild(modal);
@@ -649,35 +758,35 @@ async function showTicketHistory(r) {
 
   let html = `<div class="card" style="margin:0">`;
   if (data.free && (!data.history || data.history.length === 0)) {
-    html += `<p style="color:#6ee7b7;font-weight:800">✅ Boleto #${fmtNum(n, r.total)} libre</p>
-             <p class="mu" style="margin:0">${esc(data.message || 'Nadie lo ha comprado ni reservado.')}</p>`;
+    html += `<p style="color:#6ee7b7;font-weight:800;font-size:1.05rem">✅ Boleto #${fmtNum(n, r.total)} libre</p>
+             <p class="mu" style="margin:6px 0 0">${esc(data.message || 'Nadie lo ha comprado ni reservado.')}</p>`;
   } else {
     const st = data.status || 'libre';
     html += `<div class="row" style="justify-content:space-between">
-      <b>Boleto #${fmtNum(n, r.total)}</b>
+      <b style="font-size:1.05rem">Boleto #${fmtNum(n, r.total)}</b>
       <span class="st ${data.free ? 'cancelado' : st}">${data.free ? 'LIBRE' : st}</span>
     </div>`;
     if (data.name) {
-      html += `<p style="margin:8px 0 2px"><b>${esc(data.name)}</b> · ${esc(data.cedula || '')}</p>
+      html += `<p style="margin:12px 0 4px"><b style="font-size:1rem">${esc(data.name)}</b> · ${esc(data.cedula || '')}</p>
                <p class="mu" style="margin:0">${esc(data.phone || '')}</p>`;
-      if (data.cancel_reason) html += `<p style="color:#fda4af;font-size:.88rem;margin:6px 0 0">Motivo: ${esc(data.cancel_reason)}</p>`;
+      if (data.cancel_reason) html += `<p style="color:#fda4af;font-size:.9rem;margin:8px 0 0;font-weight:600">Motivo: ${esc(data.cancel_reason)}</p>`;
     }
     if (data.free && data.order_id) {
-      html += `<div class="row" style="margin-top:10px">
-        <button class="ok" id="reassign-one" style="flex:1">♻️ Regenerar #${fmtNum(n, r.total)}</button>
-        <button class="ac" id="reassign-batch" style="flex:1">📦 Regenerar lote del pedido</button>
+      html += `<div class="row" style="margin-top:14px">
+        <button class="ok" id="reassign-one" style="flex:1;padding:12px;border-radius:12px">♻️ Regenerar #${fmtNum(n, r.total)}</button>
+        <button class="ac" id="reassign-batch" style="flex:1;padding:12px;border-radius:12px">📦 Regenerar lote</button>
       </div>`;
     }
   }
 
   if (data.history && data.history.length) {
-    html += `<h2 style="margin-top:14px;font-size:1rem">📜 Bitácora inmutable del boleto</h2>`;
+    html += `<h2 style="margin-top:20px;font-size:1.05rem">📜 Bitácora inmutable</h2>`;
     data.history.forEach(h => {
       html += `<div class="hist-item ${esc(h.status)}">
         <div class="row" style="justify-content:space-between"><b>${esc(h.name)}</b><span class="st ${esc(h.status)}">${esc(h.status)}</span></div>
-        <div class="mu">${esc(h.cedula || '')} · ${esc(h.phone || '')} · ${new Date(h.created_at).toLocaleString('es-VE')}</div>
-        ${h.cancel_reason ? `<div style="color:#fda4af;font-size:.85rem">Motivo: ${esc(h.cancel_reason)}</div>` : ''}
-        ${h.ref ? `<div class="mu">Ref: ${esc(h.ref)}</div>` : ''}
+        <div class="mu" style="margin-top:4px">${esc(h.cedula || '')} · ${esc(h.phone || '')} · ${new Date(h.created_at).toLocaleString('es-VE')}</div>
+        ${h.cancel_reason ? `<div style="color:#fda4af;font-size:.85rem;font-weight:600;margin-top:4px">Motivo: ${esc(h.cancel_reason)}</div>` : ''}
+        ${h.ref ? `<div class="mu" style="margin-top:2px">Ref: ${esc(h.ref)}</div>` : ''}
       </div>`;
     });
   }
@@ -690,6 +799,7 @@ async function showTicketHistory(r) {
     rOne.disabled = true;
     const {data: res} = await sb.rpc('reassign_cancelled_order', {p_order_id: data.order_id, p_preferred_num: n});
     toast(res?.ok ? res.message : (res?.error || 'No se pudo regenerar'));
+    if(res?.ok) { const rect = rOne.getBoundingClientRect(); burstConfetti(rect.left + rect.width/2, rect.top + rect.height/2); }
     showTicketHistory(r);
     orders(r);
   };
@@ -742,20 +852,20 @@ function form(r) {
   <input id="dt" type="datetime-local" value="${v.draw_at ? new Date(new Date(v.draw_at) - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : ''}">
   <label>Botones de cantidad rápida (separados por coma)</label>
   <input id="qp" inputmode="numeric" autocomplete="off" value="${esc((v.qty_presets || []).join(', '))}" placeholder="Ej: 5, 10, 20, 50, 100">
-  <div class="mu" id="qp-prev" style="margin-bottom:6px"></div>
-  <button type="button" class="mini-btn" id="qp-sug" style="margin-bottom:10px">✨ Sugerir según el tamaño de la rifa</button>
+  <div class="mu" id="qp-prev" style="margin-bottom:8px"></div>
+  <button type="button" class="mini-btn" id="qp-sug" style="margin-bottom:14px">✨ Sugerir según el tamaño de la rifa</button>
   <label>¿Cuáles llevan la etiqueta POPULAR? (coma)</label>
   <input id="pq" value="${esc((v.popular_qtys || [5, 10, 20]).join(', '))}" placeholder="5, 10, 20">
   <label class="chk-row"><input type="checkbox" id="sp" ${v.show_pct !== false ? 'checked' : ''}><span>Mostrar % de vendido en página pública</span></label>
   <label class="chk-row"><input type="checkbox" id="sw" ${v.show_winner !== false ? 'checked' : ''}><span>Mostrar ganador cuando se finalice</span></label>
   <label class="chk-row"><input type="checkbox" id="sh" ${v.show_public_history !== false ? 'checked' : ''}><span>Incluir en historial público al finalizar</span></label>
   <label>Foto o GIF del premio (máx 8 MB)</label>
-  <input id="im" type="file" accept="image/*">
-  <div class="row">
-    <button class="ac" id="sv" style="flex:1">💾 Guardar rifa</button>
-    ${r ? '<button id="cn">Cancelar</button>' : ''}
+  <input id="im" type="file" accept="image/*" style="padding:10px">
+  <div class="row" style="margin-top:16px">
+    <button class="ac" id="sv" style="flex:1;padding:16px;border-radius:14px">💾 Guardar rifa</button>
+    ${r ? '<button id="cn" style="padding:16px;border-radius:14px">Cancelar</button>' : ''}
   </div>
-  <p class="mu" id="er" style="color:#fda4af"></p>`;
+  <p class="mu" id="er" style="color:#fda4af;font-weight:700"></p>`;
 
   $('#back').onclick = () => home();
   $('#cn') && ($('#cn').onclick = () => home());
@@ -767,8 +877,8 @@ function form(r) {
   const updPrev = () => {
     const {mn, mx, good, bad} = splitPresets();
     $('#qp-prev').innerHTML = (good.length ? `En la página verán: <span class="nums">${[mn, ...good.slice(0, 5)].map(x => `<span>${x.toLocaleString('es-VE')}</span>`).join('')}</span> <span class="mu">(el mínimo siempre aparece primero)</span>` : 'Vacío: se mostrarán cantidades sugeridas automáticamente.')
-      + (good.length > 5 ? `<br><span style="color:#fde68a">Solo se muestran 5 además del mínimo.</span>` : '')
-      + (bad.length ? `<br><span style="color:#fda4af">Fuera de rango (${mn.toLocaleString('es-VE')} a ${mx.toLocaleString('es-VE')}): ${esc(bad.join(', '))}</span>` : '');
+      + (good.length > 5 ? `<br><span style="color:#fde68a;font-weight:600">Solo se muestran 5 además del mínimo.</span>` : '')
+      + (bad.length ? `<br><span style="color:#fda4af;font-weight:600">Fuera de rango (${mn.toLocaleString('es-VE')} a ${mx.toLocaleString('es-VE')}): ${esc(bad.join(', '))}</span>` : '');
   };
   ['#mq', '#mxq', '#tt', '#qp'].forEach(id => $(id) && ($(id).oninput = updPrev));
   $('#qp-sug').onclick = () => {
@@ -778,7 +888,7 @@ function form(r) {
   };
   updPrev();
 
-  $('#sv').onclick = async () => {
+  $('#sv').onclick = async (e) => {
     const er = $('#er'); er.textContent = '';
     const fail = t => { er.textContent = '⚠️ ' + t; er.scrollIntoView({behavior: 'smooth', block: 'center'}); };
     const total = totalNow(), minQ = Math.floor(+$('#mq').value), maxQ = Math.floor(+$('#mxq').value);
@@ -830,7 +940,8 @@ function form(r) {
     const {data, error} = await q;
     if (error) { $('#sv').disabled = false; return $('#er').textContent = error.message; }
     if (!r && data) RID = data[0].id;
-    toast('Rifa guardada');
+    toast('Rifa guardada exitosamente');
+    const rect = e.target.getBoundingClientRect(); burstConfetti(rect.left + rect.width/2, rect.top + rect.height/2);
     home();
   };
 }
@@ -852,12 +963,12 @@ async function orders(r) {
   const filtered = METHOD_FLT === 'ALL' ? allRows : allRows.filter(o => o.method === METHOD_FLT);
 
   $('#od').innerHTML = `
-  <div class="row" style="margin:12px 0">
-    ${['pendiente', 'aprobado', 'cancelado'].map(s => `<button class="${s == FLT ? 'ac' : ''}" style="flex:1;text-transform:capitalize" data-s="${s}">${s}</button>`).join('')}
+  <div class="row" style="margin:14px 0">
+    ${['pendiente', 'aprobado', 'cancelado'].map(s => `<button class="${s == FLT ? 'ac' : ''}" style="flex:1;text-transform:capitalize;padding:12px;border-radius:12px;font-size:.95rem" data-s="${s}">${s}</button>`).join('')}
   </div>
-  ${uniqueMethods.length > 1 ? `<div class="row" style="margin-bottom:10px">
-    <span class="mu">Método:</span>
-    <select id="mflt" style="width:auto;flex:1;margin:0;padding:8px 10px">
+  ${uniqueMethods.length > 1 ? `<div class="row" style="margin-bottom:14px">
+    <span class="mu" style="font-weight:700">Filtrar método:</span>
+    <select id="mflt" style="width:auto;flex:1;margin:0;padding:10px 14px;border-radius:12px">
       <option value="ALL">Todos (${allRows.length})</option>
       ${uniqueMethods.map(m => `<option value="${esc(m)}" ${METHOD_FLT === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}
     </select>
@@ -871,30 +982,31 @@ async function orders(r) {
     const waMsg = o.status === 'aprobado'
       ? `¡Hola ${o.name}! Tu pago para *${r.title}* fue APROBADO ✅.\nTus números son: ${nums.join(', ')}\n¡Mucha suerte!`
       : `Hola ${o.name}, te escribimos sobre tu pedido en *${r.title}* (Ref: ${o.ref || 'sin referencia'}).`;
-    return `<div class="card">
-      <div class="row" style="justify-content:space-between"><b>${esc(o.name)} · ${esc(o.cedula)}</b><span class="st ${esc(o.status)}">${esc(o.status)}</span></div>
-      <div class="mu">${esc(o.phone)} · ${esc(o.method || '')} · ${new Date(o.created_at).toLocaleString('es-VE')}</div>
-      <div style="margin:6px 0"><b>${o.qty} boleto(s)</b> · ${amtLabel} · Ref: <b>${esc(o.ref || '—')}</b></div>
+    return `<div class="card order-card">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px"><b style="font-size:1.05rem">${esc(o.name)} · ${esc(o.cedula)}</b><span class="st ${esc(o.status)}">${esc(o.status)}</span></div>
+      <div class="mu" style="font-weight:600">${esc(o.phone)} · ${esc(o.method || '')} · ${new Date(o.created_at).toLocaleString('es-VE')}</div>
+      <div style="margin:10px 0;font-size:.95rem"><b>${o.qty} boleto(s)</b> · ${amtLabel} · Ref: <b style="color:var(--ac)">${esc(o.ref || '—')}</b></div>
       ${nums.length ? `<div class="nums">${nums.map(n => `<span>${n}</span>`).join('')}</div>` : ''}
-      ${o.cancel_reason ? `<p class="mu" style="color:#fda4af">Motivo: ${esc(o.cancel_reason)}</p>` : ''}
-      <div class="row" style="margin-top:10px">
-        ${o.proof_url ? `<button data-p="${esc(o.proof_url)}" data-ref="${esc(o.ref || '')}" data-amt="${esc(amtLabel)}">🧾 Comprobante</button>` : ''}
-        <a href="https://wa.me/${wa}?text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener" style="text-decoration:none"><button type="button">💬 WhatsApp</button></a>
-        ${o.status != 'aprobado' ? `<button class="ok" data-a="${o.id}">✓ Aprobar</button>` : ''}
-        ${o.status != 'cancelado' ? `<button class="no" data-c="${o.id}">✕ Cancelar</button>` : ''}
-        ${o.status == 'cancelado' ? `<button class="ac" data-regen="${o.id}">♻️ Regenerar libres</button>` : ''}
+      ${o.cancel_reason ? `<p class="mu" style="color:#fda4af;font-weight:600;margin:8px 0 0">Motivo: ${esc(o.cancel_reason)}</p>` : ''}
+      <div class="row" style="margin-top:14px">
+        ${o.proof_url ? `<button data-p="${esc(o.proof_url)}" data-ref="${esc(o.ref || '')}" data-amt="${esc(amtLabel)}" style="border-radius:10px">🧾 Comprobante</button>` : ''}
+        <a href="https://wa.me/${wa}?text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener" style="text-decoration:none"><button type="button" style="border-radius:10px">💬 WhatsApp</button></a>
+        ${o.status != 'aprobado' ? `<button class="ok" data-a="${o.id}" style="border-radius:10px">✓ Aprobar</button>` : ''}
+        ${o.status != 'cancelado' ? `<button class="no" data-c="${o.id}" style="border-radius:10px">✕ Cancelar</button>` : ''}
+        ${o.status == 'cancelado' ? `<button class="ac" data-regen="${o.id}" style="border-radius:10px">♻️ Regenerar libres</button>` : ''}
       </div>
     </div>`;
-  }).join('') || '<div class="card"><p class="mu" style="margin:0">No hay pedidos en esta categoría.</p></div>'}`;
+  }).join('') || '<div class="card"><p class="mu" style="margin:0;text-align:center;padding:20px">No hay pedidos en esta categoría.</p></div>'}`;
 
   document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { FLT = b.dataset.s; orders(r); });
   $('#mflt') && ($('#mflt').onchange = e => { METHOD_FLT = e.target.value; orders(r); });
   document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => openProof(b.dataset.p, b.dataset.ref, b.dataset.amt));
-  document.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
+  document.querySelectorAll('[data-a]').forEach(b => b.onclick = async (e) => {
     b.disabled = true;
     const {error} = await sb.rpc('set_order_status', {oid: b.dataset.a, st: 'aprobado'});
     if (error) { b.disabled = false; return alert(error.message); }
     toast('✅ Pedido aprobado');
+    const rect = b.getBoundingClientRect(); burstConfetti(rect.left + rect.width/2, rect.top + rect.height/2);
     home();
   });
   document.querySelectorAll('[data-c]').forEach(b => b.onclick = async () => {
@@ -912,6 +1024,7 @@ async function orders(r) {
     b.disabled = true;
     const {data: res} = await sb.rpc('reassign_cancelled_order', {p_order_id: b.dataset.regen, p_preferred_num: null});
     toast(res?.ok ? res.message : (res?.error || 'No se pudo regenerar'));
+    if(res?.ok) { const rect = b.getBoundingClientRect(); burstConfetti(rect.left + rect.width/2, rect.top + rect.height/2); }
     home();
   });
 }
@@ -923,17 +1036,17 @@ async function openProof(path, ref = '', amt = '') {
   const modal = document.createElement('div');
   modal.className = 'modal-bg';
   modal.innerHTML = `<div class="modal" style="text-align:center">
-    <div class="row" style="justify-content:space-between;margin-bottom:8px">
-      <div style="text-align:left"><b>Comprobante</b><div class="mu">Ref: <b>${esc(ref || '—')}</b> · ${esc(amt)}</div></div>
+    <div class="row" style="justify-content:space-between;margin-bottom:14px">
+      <div style="text-align:left"><b style="font-size:1.1rem">Comprobante</b><div class="mu" style="font-weight:600">Ref: <b>${esc(ref || '—')}</b> · ${esc(amt)}</div></div>
       <div class="row">
-        <button type="button" class="mini-btn" id="rot">↻ Rotar</button>
-        <button id="cx">Cerrar</button>
+        <button type="button" class="mini-btn" id="rot" style="border-radius:10px">↻ Rotar</button>
+        <button id="cx" style="border-radius:10px">Cerrar</button>
       </div>
     </div>
     <div class="viewer-wrap">
       <img src="${data.signedUrl}" class="viewer-img" id="vimg" alt="Comprobante">
     </div>
-    <p class="mu" style="margin-top:8px">Toca la imagen para acercar / alejar</p>
+    <p class="mu" style="margin-top:12px;font-weight:600">Toca la imagen para acercar / alejar</p>
   </div>`;
   document.body.appendChild(modal);
   $('#cx').onclick = () => modal.remove();
@@ -964,8 +1077,8 @@ async function settingsView() {
     <label>Términos legales / condiciones del sorteo (pie de página)</label>
     <textarea id="trm" rows="2">${esc(s.terms_text || '')}</textarea>
     <label>Logo</label>
-    <input id="logo" type="file" accept="image/*">
-    ${s.logo_url ? `<img src="${esc(s.logo_url)}" style="max-height:48px;margin:8px 0;border-radius:8px">` : ''}
+    <input id="logo" type="file" accept="image/*" style="padding:10px">
+    ${s.logo_url ? `<img src="${esc(s.logo_url)}" style="max-height:48px;margin:8px 0;border-radius:10px">` : ''}
   </div>
 
   <div class="card">
@@ -986,9 +1099,9 @@ async function settingsView() {
 
   <div class="card">
     <h2>💳 Métodos de pago estructurados</h2>
-    <p class="mu">Crea, reordena, edita o elimina métodos. El comprador podrá copiar cada campo o todos juntos.</p>
+    <p class="mu" style="margin-bottom:14px">Crea, reordena, edita o elimina métodos. El comprador podrá copiar cada campo o todos juntos.</p>
     <div id="pays"></div>
-    <button type="button" id="addpay" style="width:100%;margin-top:8px">+ Agregar método de pago</button>
+    <button type="button" id="addpay" style="width:100%;margin-top:10px;padding:14px;border-radius:14px">+ Agregar método de pago</button>
   </div>
 
   <div class="card">
@@ -1019,17 +1132,17 @@ async function settingsView() {
     </div>
 
     <div class="preview-banner" id="prev-box">
-      <b style="color:var(--ac)">Vista previa en vivo</b>
-      <div class="mu">Tema, colores y acentos aplicados al instante.</div>
+      <b style="color:var(--ac);font-size:1.05rem">Vista previa en vivo</b>
+      <div class="mu" style="font-weight:600;margin-top:4px">Tema, colores y acentos aplicados al instante.</div>
     </div>
 
-    <label style="margin-top:12px">Fondo personalizado (imagen o GIF)</label>
-    <input id="bgf" type="file" accept="image/*">
-    ${s.custom_bg_url ? `<p class="mu">Actual: ${esc(s.custom_bg_url.slice(0, 64))}…</p>` : ''}
+    <label style="margin-top:16px">Fondo personalizado (imagen o GIF)</label>
+    <input id="bgf" type="file" accept="image/*" style="padding:10px">
+    ${s.custom_bg_url ? `<p class="mu" style="font-weight:600">Actual: ${esc(s.custom_bg_url.slice(0, 64))}…</p>` : ''}
   </div>
 
-  <button class="ac" id="save" style="width:100%;padding:14px">💾 Guardar toda la configuración</button>
-  <p class="mu" id="msg" style="text-align:center;margin-top:10px"></p>`;
+  <button class="ac" id="save" style="width:100%;padding:18px;border-radius:16px;font-size:1.1rem">💾 Guardar toda la configuración</button>
+  <p class="mu" id="msg" style="text-align:center;margin-top:12px;font-weight:700;color:var(--ok)"></p>`;
 
   $('#back').onclick = () => home();
 
@@ -1062,7 +1175,7 @@ async function settingsView() {
     renderPayMethods(methods);
   };
 
-  $('#save').onclick = async () => {
+  $('#save').onclick = async (e) => {
     let logo = s.logo_url, bg = s.custom_bg_url;
     const lf = $('#logo').files[0];
     if (lf) {
@@ -1115,8 +1228,12 @@ async function settingsView() {
       updated_at: new Date().toISOString()
     };
     const {error} = await sb.from('app_settings').upsert({id: 1, ...row});
-    $('#msg').textContent = error ? error.message : '✅ Configuración guardada';
-    if (!error) { SETTINGS = {...SETTINGS, ...row}; setTimeout(() => home(), 750); }
+    $('#msg').textContent = error ? error.message : '✅ Configuración guardada exitosamente';
+    if (!error) { 
+      SETTINGS = {...SETTINGS, ...row}; 
+      const rect = e.target.getBoundingClientRect(); burstConfetti(rect.left + rect.width/2, rect.top + rect.height/2);
+      setTimeout(() => home(), 1000); 
+    }
   };
 }
 
@@ -1189,10 +1306,10 @@ function renderPayMethods(methods) {
   };
 
   box.innerHTML = methods.map((m, i) => `
-    <div class="pay-card" data-id="${esc(m.id)}" data-idx="${i}">
-      <div class="row" style="justify-content:space-between;margin-bottom:6px">
-        <b>Método #${i + 1}</b>
-        <div class="row" style="gap:4px">
+    <div class="pay-card" data-id="${esc(m.id)}" data-idx="${i}" style="background:rgba(0,0,0,.2)">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <b style="color:var(--ac);font-size:1.05rem">Método #${i + 1}</b>
+        <div class="row" style="gap:6px">
           <button type="button" class="mini-btn" data-up="${i}" ${i === 0 ? 'disabled' : ''}>▲</button>
           <button type="button" class="mini-btn" data-dn="${i}" ${i === methods.length - 1 ? 'disabled' : ''}>▼</button>
           <button type="button" class="no mini-btn" data-rm="${i}">Eliminar</button>
@@ -1222,7 +1339,7 @@ function renderPayMethods(methods) {
         <div><label>Titular / Nombre</label><input data-a value="${esc(m.account_name || '')}" placeholder="Nombre de quien recibe"></div>
       </div>
       <div class="dyn-fields">${renderMethodFieldsHtml(m)}</div>
-    </div>`).join('') || '<p class="mu">Aún no hay métodos. Agrega Pago Móvil, Zelle, Binance, etc.</p>';
+    </div>`).join('') || '<p class="mu" style="text-align:center;padding:20px">Aún no hay métodos. Agrega Pago Móvil, Zelle, Binance, etc.</p>';
 
   box.querySelectorAll('[data-type]').forEach(sel => sel.onchange = () => {
     snapshot();
@@ -1275,7 +1392,7 @@ function copyText(value){
 }
 function setBusy(button,busy,label){
   if(!button)return;
-  if(busy){button.dataset.oldText=button.textContent;button.textContent=label||'Procesando…';button.disabled=true;button.classList.add('action-busy')}
+  if(busy){button.dataset.oldText=button.textContent;button.innerHTML=label||'Procesando…';button.disabled=true;button.classList.add('action-busy')}
   else{button.textContent=button.dataset.oldText||button.textContent;button.disabled=false;button.classList.remove('action-busy')}
 }
 
@@ -1297,12 +1414,12 @@ start = async function(){
 };
 login = function(errMsg=''){
   $('#app').innerHTML=`<section class="card" style="max-width:440px;margin:clamp(28px,9vh,90px) auto" aria-labelledby="login-title">
-    <h2 id="login-title">🔐 Panel del organizador</h2><p class="mu">Acceso exclusivo para cuentas autorizadas.</p>
+    <h2 id="login-title" style="justify-content:center">🔐 Panel del organizador</h2><p class="mu" style="text-align:center;margin-bottom:20px">Acceso exclusivo para cuentas autorizadas.</p>
     <form id="login-form" autocomplete="on">
       <label for="em">Correo electrónico</label><input id="em" name="email" type="email" autocomplete="username" required>
       <label for="pw">Contraseña</label><input id="pw" name="password" type="password" autocomplete="current-password" required>
-      <button class="ac" id="lg" type="submit" style="width:100%">Entrar al panel</button>
-    </form><p class="mu" id="er" role="alert" style="color:#fda4af">${esc(errMsg)}</p>
+      <button class="ac" id="lg" type="submit" style="width:100%;margin-top:16px;padding:16px;border-radius:14px;font-size:1.05rem">Entrar al panel</button>
+    </form><p class="mu" id="er" role="alert" style="color:#fda4af;text-align:center;margin-top:12px;font-weight:700">${esc(errMsg)}</p>
   </section>`;
   $('#login-form').onsubmit=async e=>{
     e.preventDefault();const b=$('#lg'),err=$('#er');setBusy(b,true,'Verificando…');err.textContent='';
@@ -1316,7 +1433,7 @@ login = function(errMsg=''){
 orders = async function(r){
   const host = $('#od'); if (!host) return;
   const allMode = !r;
-  host.innerHTML = '<div class="card"><p class="mu">Cargando pedidos…</p></div>';
+  host.innerHTML = '<div class="card"><p class="mu" style="text-align:center;padding:20px">Cargando pedidos…</p></div>';
 
   let q = sb.from('orders').select('*,tickets(num),raffles(title,total,status)').eq('status', FLT).order('created_at', {ascending: false}).limit(250);
   if (!allMode) q = q.eq('raffle_id', r.id);
@@ -1338,9 +1455,9 @@ orders = async function(r){
   const totalOf = function(o){ return (o.raffles && o.raffles.total) || (RAFFLES_CACHE.find(x => x.id === o.raffle_id) || {}).total || 1000; };
 
   host.innerHTML = '<section aria-label="Gestion de pedidos">' +
-    '<div class="row" style="margin:12px 0">' +
+    '<div class="row" style="margin:14px 0">' +
     ['pendiente','aprobado','cancelado'].map(function(st){
-      return '<button class="' + (st === FLT ? 'ac' : '') + '" style="flex:1;text-transform:capitalize" data-s="' + st + '">' + st + '</button>';
+      return '<button class="' + (st === FLT ? 'ac' : '') + '" style="flex:1;text-transform:capitalize;padding:12px;border-radius:12px;font-size:.95rem" data-s="' + st + '">' + st + '</button>';
     }).join('') +
     '</div>' +
     '<div class="order-tools">' +
@@ -1348,7 +1465,7 @@ orders = async function(r){
       '<select id="order-method"><option value="ALL">Todos los metodos</option>' + methods.map(function(x){ return '<option value="' + esc(x) + '">' + esc(x) + '</option>'; }).join('') + '</select>' +
       '<select id="order-currency"><option value="ALL">Todas las monedas</option>' + currencies.map(function(x){ return '<option value="' + esc(x) + '">' + esc(x) + '</option>'; }).join('') + '</select>' +
     '</div>' +
-    '<p class="mu" id="order-count">' + rows.length + ' pedidos · ' + (allMode ? 'todas las rifas' : esc(r.title)) + ' · max. 250</p>' +
+    '<p class="mu" id="order-count" style="font-weight:700;margin:14px 0">' + rows.length + ' pedidos · ' + (allMode ? 'todas las rifas' : esc(r.title)) + ' · max. 250</p>' +
     '<div id="order-list"></div></section>';
 
   const list = $('#order-list'), qEl = $('#order-q'), mf = $('#order-method'), cf = $('#order-currency');
@@ -1371,31 +1488,32 @@ orders = async function(r){
         ? 'Hola ' + o.name + '! Tu pago para *' + rTitle + '* fue APROBADO. Tus numeros: ' + nums.join(', ') + '. Mucha suerte!'
         : 'Hola ' + o.name + ', te contactamos por tu pedido de *' + rTitle + '* (ref. ' + (o.ref || 'sin referencia') + ').';
       return '<article class="card order-card" data-order="' + o.id + '">' +
-        '<div class="row" style="justify-content:space-between"><b>' + esc(o.name) + ' · ' + esc(o.cedula) + '</b><span class="st ' + esc(o.status) + '">' + esc(o.status) + '</span></div>' +
-        (allMode ? '<div class="mu" style="margin-top:2px"><b>' + esc(rTitle) + '</b></div>' : '') +
-        '<div class="mu">' + esc(o.phone) + ' · ' + esc(o.method || '') + ' · ' + new Date(o.created_at).toLocaleString('es-VE') + '</div>' +
-        '<div style="margin:7px 0"><b>' + Number(o.qty || 0).toLocaleString('es-VE') + ' boleto(s)</b> · ' + amount + ' · Ref: ' +
+        '<div class="row" style="justify-content:space-between;margin-bottom:6px"><b style="font-size:1.05rem">' + esc(o.name) + ' · ' + esc(o.cedula) + '</b><span class="st ' + esc(o.status) + '">' + esc(o.status) + '</span></div>' +
+        (allMode ? '<div class="mu" style="margin-top:2px;font-weight:600"><b>' + esc(rTitle) + '</b></div>' : '') +
+        '<div class="mu" style="font-weight:600">' + esc(o.phone) + ' · ' + esc(o.method || '') + ' · ' + new Date(o.created_at).toLocaleString('es-VE') + '</div>' +
+        '<div style="margin:10px 0;font-size:.95rem"><b>' + Number(o.qty || 0).toLocaleString('es-VE') + ' boleto(s)</b> · ' + amount + ' · Ref: ' +
           '<button type="button" class="ref-copy" data-copy="' + esc(o.ref || '') + '">' + esc(o.ref || '—') + '</button></div>' +
         (nums.length ? '<div class="nums">' + nums.map(function(n){ return '<span>' + n + '</span>'; }).join('') + '</div>' : '') +
-        (o.cancel_reason ? '<p class="mu" style="color:#fda4af">Motivo: ' + esc(o.cancel_reason) + '</p>' : '') +
-        '<div class="row" style="margin-top:10px">' +
-          (o.proof_url ? '<button type="button" data-proof="' + esc(o.proof_url) + '" data-ref="' + esc(o.ref || '') + '" data-amt="' + esc(amount) + '">Comprobante</button>' : '') +
-          (wa ? '<a href="https://wa.me/' + wa + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener noreferrer"><button type="button">WhatsApp</button></a>' : '') +
-          (o.status === 'pendiente' ? '<button type="button" class="ok" data-approve="' + o.id + '">Aprobar</button><button type="button" class="no" data-cancel="' + o.id + '">Cancelar</button>' : '') +
-          (o.status === 'cancelado' ? '<button type="button" class="ac" data-regen="' + o.id + '">Regenerar</button>' : '') +
+        (o.cancel_reason ? '<p class="mu" style="color:#fda4af;font-weight:600;margin:8px 0 0">Motivo: ' + esc(o.cancel_reason) + '</p>' : '') +
+        '<div class="row" style="margin-top:14px">' +
+          (o.proof_url ? '<button type="button" data-proof="' + esc(o.proof_url) + '" data-ref="' + esc(o.ref || '') + '" data-amt="' + esc(amount) + '" style="border-radius:10px">Comprobante</button>' : '') +
+          (wa ? '<a href="https://wa.me/' + wa + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener noreferrer"><button type="button" style="border-radius:10px">WhatsApp</button></a>' : '') +
+          (o.status === 'pendiente' ? '<button type="button" class="ok" data-approve="' + o.id + '" style="border-radius:10px">Aprobar</button><button type="button" class="no" data-cancel="' + o.id + '" style="border-radius:10px">Cancelar</button>' : '') +
+          (o.status === 'cancelado' ? '<button type="button" class="ac" data-regen="' + o.id + '" style="border-radius:10px">Regenerar</button>' : '') +
         '</div></article>';
-    }).join('') || '<div class="card"><p class="mu">No hay pedidos que coincidan.</p></div>';
+    }).join('') || '<div class="card"><p class="mu" style="text-align:center;padding:20px">No hay pedidos que coincidan.</p></div>';
 
     list.querySelectorAll('[data-copy]').forEach(function(b){ b.onclick = function(){ copyText(b.dataset.copy); }; });
     list.querySelectorAll('[data-proof]').forEach(function(b){ b.onclick = function(){ openProof(b.dataset.proof, b.dataset.ref, b.dataset.amt); }; });
     list.querySelectorAll('[data-approve]').forEach(function(b){
-      b.onclick = async function(){
+      b.onclick = async function(e){
         if (!confirm('¿Confirmas aprobar este pedido?')) return;
         setBusy(b, true, 'Aprobando…');
         try {
           const res = await sb.rpc('set_order_status', {oid: b.dataset.approve, st: 'aprobado'});
           if (res.error) throw res.error;
           toast('Pedido aprobado');
+          const rect = b.getBoundingClientRect(); burstConfetti(rect.left + rect.width/2, rect.top + rect.height/2);
           await orders(r);
         } catch (e) {
           setBusy(b, false);
@@ -1435,12 +1553,12 @@ orders = async function(r){
 async function cancelOrder(orderId,r,trigger){
   const modal=document.createElement('div');modal.className='modal-bg';
   modal.innerHTML=`<section class="modal" role="dialog" aria-modal="true" aria-labelledby="cancel-title">
-    <h2 id="cancel-title">Cancelar pedido</h2>
-    <p class="mu">Los boletos se liberarán. El motivo quedará registrado y podrá ser visible para el comprador.</p>
+    <h2 id="cancel-title" style="justify-content:center">Cancelar pedido</h2>
+    <p class="mu" style="text-align:center;margin:12px 0">Los boletos se liberarán. El motivo quedará registrado y podrá ser visible para el comprador.</p>
     <label for="cancel-reason">Motivo claro de cancelación</label>
     <textarea id="cancel-reason" rows="3" maxlength="500" placeholder="Ej.: comprobante ilegible, monto incompleto o referencia no localizada." required></textarea>
-    <div class="row" style="justify-content:flex-end"><button type="button" id="cancel-back">Volver</button><button type="button" class="no" id="cancel-confirm" disabled>Confirmar cancelación</button></div>
-    <p class="mu" id="cancel-error" role="alert"></p></section>`;
+    <div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" id="cancel-back" style="padding:14px;border-radius:14px">Volver</button><button type="button" class="no" id="cancel-confirm" style="padding:14px;border-radius:14px" disabled>Confirmar cancelación</button></div>
+    <p class="mu" id="cancel-error" role="alert" style="color:#fda4af;font-weight:600;text-align:center"></p></section>`;
   document.body.appendChild(modal);const reason=modal.querySelector('#cancel-reason'),ok=modal.querySelector('#cancel-confirm');
   const close=()=>modal.remove();modal.querySelector('#cancel-back').onclick=close;modal.onclick=e=>{if(e.target===modal)close();};
   reason.oninput=()=>ok.disabled=reason.value.trim().length<4;reason.focus();
