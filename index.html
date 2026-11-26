@@ -1311,7 +1311,6 @@ function bindBody() {
     s.bumped = false; s.qty = n; const i = $('#q-input'); if (i) i.value = n; sync();
     if(e && e.type === 'click') {
       const rect = e.target.getBoundingClientRect();
-      burstConfetti(rect.left + rect.width/2, rect.top + rect.height/2);
       haptic(15);
     }
   };
