@@ -730,6 +730,7 @@ async function copyText(value) {
 let SMODE = 'num', CAR_TIMER = null, CD_TIMER = null, FX_TIMER = null, CHAR_TIMER = null, SETTINGS = null;
  
 const ST = {}, TOP = {}, TAKEN_CACHE = {};
+let ALL_RAFFLES = [], ACTIVES = [], IDX = 0, R = null, PAST = [], OFF = 0, MORE = false;
 let CUR_ID = null, AUTO = true, PENDING = false, LAST_ACT = 0, SEARCH_RID = null, RT = null;
 let UI_THEME = 'dark';
 try { UI_THEME = localStorage.getItem('rifas_theme_mode') === 'light' ? 'light' : 'dark'; } catch (_) {}
