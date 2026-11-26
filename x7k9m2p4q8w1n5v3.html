@@ -1204,7 +1204,9 @@ async function settingsView() {
     </div>
     <label>Facebook (URL o usuario)</label>
     <input id="fb" value="${esc(s.facebook || '')}">
-    <label>Texto del pie de página</label>
+    <label>Telegram (usuario sin @)</label>
+<input id="tg" value="${esc(s.telegram || '')}" placeholder="Ej: tu_canal_rifas">
+   <label>Texto del pie de página</label>
     <textarea id="ft" rows="2">${esc(s.footer_text || '')}</textarea>
   </div>
 
