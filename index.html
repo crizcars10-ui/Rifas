@@ -790,7 +790,10 @@ async function load(more) {
     R = ACTIVES[IDX] || null; CUR_ID = R?.id || null; ACTIVES.forEach(fixState);
     if (R) TOP[R.id] = top;
     PAST = h0.data || []; OFF = 12; MORE = PAST.length == 12;
-    return render();
+    if (SETTINGS && SETTINGS.maintenance_mode === true) {
+  return renderMaintenance();
+}
+return render();
   }
   const h = await sb.rpc('raffle_history', {p_off: OFF});
   PAST = PAST.concat(h.data || []); OFF += 12; MORE = (h.data || []).length == 12; render();
