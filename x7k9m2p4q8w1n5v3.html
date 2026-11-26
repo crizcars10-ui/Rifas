@@ -39,20 +39,68 @@ body{
   overflow-x:hidden;
 }
 
-/* Temas Dinámicos (Se activan desde el panel) */
+/* Temas Dinámicos Sincronizados con la Vista Pública */
+body{ --font-display:'Inter',system-ui,-apple-system,sans-serif; }
+h2{ font-family:var(--font-display); }
+
 body.theme-navidad{--ac:#ff4d4d;--ac2:#34d399;--bg:#071912;--bg2:#0d281c;background:radial-gradient(circle at 18% 0%,rgba(255,77,77,.25),transparent 45%),radial-gradient(circle at 85% 15%,rgba(52,211,153,.20),transparent 48%),linear-gradient(180deg,#071912 0%,#0b2218 100%)}
 body.theme-halloween{--ac:#f97316;--ac2:#a855f7;--bg:#16081d;--bg2:#240c2b;background:radial-gradient(circle at 20% 0%,rgba(249,115,22,.3),transparent 45%),radial-gradient(circle at 85% 20%,rgba(168,85,247,.25),transparent 48%),linear-gradient(180deg,#16081d 0%,#1f0b29 100%)}
 body.theme-cumpleanos{--ac:#ec4899;--ac2:#f43f5e;--bg:#1a0a1e;--bg2:#2d0f2b;background:radial-gradient(circle at 15% 0%,rgba(236,72,153,.3),transparent 45%),radial-gradient(circle at 85% 20%,rgba(244,63,94,.25),transparent 48%),linear-gradient(180deg,#1a0a1e 0%,#2d0f2b 100%)}
 body.theme-san-valentin{--ac:#ef4444;--ac2:#fda4af;--bg:#1a0508;--bg2:#2b0a10;background:radial-gradient(circle at 18% 0%,rgba(239,68,68,.3),transparent 45%),radial-gradient(circle at 85% 15%,rgba(253,164,175,.25),transparent 48%),linear-gradient(180deg,#1a0508 0%,#2b0a10 100%)}
 body.theme-azul{--ac:#3b82f6;--ac2:#60a5fa;--bg:#051024;--bg2:#0b1d3d;background:radial-gradient(circle at 15% 0%,rgba(59,130,246,.3),transparent 45%),linear-gradient(180deg,#051024 0%,#0a1933 100%)}
-body.theme-negro{--ac:#94a3b8;--ac2:#64748b;--bg:#050507;--bg2:#0c0d12;background:linear-gradient(180deg,#050507 0%,#0c0d12 100%)}
+body.theme-negro{--ac:#e2e8f0;--ac2:#94a3b8;--bg:#050507;--bg2:#0c0d12;background:linear-gradient(180deg,#050507 0%,#0c0d12 100%)}
 body.theme-blanco{
-  --bg:#f1f5f9;--bg2:#e2e8f0;--card:rgba(255,255,255,.85);--card-solid:#ffffff;
-  --line:rgba(15,23,42,.15);--tx:#0f172a;--mu:#475569;--rim-light:rgba(255,255,255,0.8);
+  --bg:#f1f5f9;--bg2:#e2e8f0;--card:rgba(255,255,255,.88);--card-solid:#ffffff;
+  --line:rgba(15,23,42,.15);--tx:#0f172a;--mu:#475569;--rim-light:rgba(15,23,42,.12);
   --ac:#b45309;--ac2:#92400e;
   background:linear-gradient(180deg,#f8fafc 0%,#eef2f6 100%);
 }
 
+/* NUEVOS TEMAS PREMIUM */
+body.theme-oro{
+  --font-display:'Playfair Display',Georgia,serif;
+  --ac:#f5c451;--ac2:#d97706;--bg:#090806;--bg2:#16120b;
+  --card:rgba(26,21,14,.78);--card-solid:#18130c;--rim-light:rgba(245,196,81,.28);
+  background:radial-gradient(circle at 15% -5%,rgba(245,196,81,.28),transparent 48%),radial-gradient(circle at 85% 15%,rgba(217,119,6,.22),transparent 50%),linear-gradient(180deg,#090806 0%,#16120b 100%);
+}
+body.theme-esmeralda{
+  --font-display:'Plus Jakarta Sans','Inter',sans-serif;
+  --ac:#10b981;--ac2:#34d399;--bg:#03120d;--bg2:#072219;
+  --card:rgba(10,36,27,.76);--card-solid:#0a241b;--rim-light:rgba(52,211,153,.26);
+  background:radial-gradient(circle at 15% 0%,rgba(16,185,129,.32),transparent 48%),radial-gradient(circle at 85% 20%,rgba(5,150,105,.22),transparent 50%),linear-gradient(180deg,#03120d 0%,#072219 100%);
+}
+body.theme-neon{
+  --font-display:'Space Grotesk','Inter',sans-serif;
+  --ac:#00f5d4;--ac2:#ff007f;--bg:#05030d;--bg2:#0d0722;
+  --card:rgba(16,10,38,.78);--card-solid:#100a26;--rim-light:rgba(0,245,212,.32);
+  background:radial-gradient(circle at 12% 0%,rgba(0,245,212,.28),transparent 45%),radial-gradient(circle at 88% 12%,rgba(255,0,127,.26),transparent 48%),linear-gradient(180deg,#05030d 0%,#0d0722 100%);
+}
+body.theme-atardecer{
+  --font-display:'Plus Jakarta Sans','Inter',sans-serif;
+  --ac:#ff7b54;--ac2:#ffb26b;--bg:#18090c;--bg2:#2b1116;
+  --card:rgba(43,17,22,.76);--card-solid:#2b1116;--rim-light:rgba(255,178,107,.28);
+  background:radial-gradient(circle at 18% 0%,rgba(255,123,84,.36),transparent 48%),radial-gradient(circle at 85% 18%,rgba(244,63,94,.26),transparent 50%),linear-gradient(180deg,#18090c 0%,#2b1116 100%);
+}
+body.theme-arena{
+  --font-display:'Playfair Display',Georgia,serif;
+  --ac:#b45309;--ac2:#d97706;--bg:#f6f4ef;--bg2:#ebe6dc;
+  --card:rgba(255,253,249,.9);--card-solid:#fffdf9;--line:rgba(28,25,23,.12);
+  --tx:#1c1917;--mu:#57534e;--rim-light:rgba(28,25,23,.12);--rim-light-strong:#ffffff;
+  background:linear-gradient(180deg,#f6f4ef 0%,#ebe6dc 100%);
+}
+body.theme-patrio{
+  --ac:#facc15;--ac2:#ef4444;--bg:#040b1c;--bg2:#0a1838;
+  --card:rgba(12,26,58,.78);--card-solid:#0c1a3a;--rim-light:rgba(250,204,21,.28);
+  background:radial-gradient(circle at 15% 0%,rgba(250,204,21,.26),transparent 42%),radial-gradient(circle at 50% 10%,rgba(37,99,235,.32),transparent 50%),radial-gradient(circle at 88% 15%,rgba(239,68,68,.24),transparent 45%),linear-gradient(180deg,#040b1c 0%,#0a1838 100%);
+}
+body.theme-arena h2{-webkit-text-fill-color:var(--tx); background:none;}
+body.theme-arena input, body.theme-arena select, body.theme-arena textarea{background:#fffdf9;color:#1c1917;}
+body.theme-custom{
+  background-image: linear-gradient(180deg, rgba(6,11,22,.76) 0%, rgba(6,11,22,.90) 100%), var(--custom-bg);
+  background-size: cover; background-position: center; background-attachment: fixed;
+}
+body.no-anim .ac::after{ animation: none !important; }
+   
 /* ==========================================================================
    PERSONAJES Y PARTÍCULAS DE FONDO (SINTAXIS COMPARTIDA CON INDEX)
    ========================================================================== */
