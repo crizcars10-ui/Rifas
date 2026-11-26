@@ -1227,11 +1227,14 @@ function renderBody() {
 function footerHtml() {
   const s = SETTINGS || {};
   let socials = '';
-  if (s.instagram) socials += `<a href="https://instagram.com/${esc(s.instagram.replace('@', ''))}" target="_blank" rel="noopener">Instagram</a>`;
-  if (s.facebook) socials += `<a href="${esc(s.facebook.startsWith('http') ? s.facebook : 'https://facebook.com/' + s.facebook)}" target="_blank" rel="noopener">Facebook</a>`;
-  if (s.tiktok) socials += `<a href="https://tiktok.com/@${esc(s.tiktok.replace('@', ''))}" target="_blank" rel="noopener">TikTok</a>`;
-  if (s.email) socials += `<a href="mailto:${esc(s.email)}">Email</a>`;
-  return `<div class="footer" style="margin:40px 0 20px;text-align:center;padding:20px 12px;border-top:1px solid var(--line)">
+ const netList = [
+  s.instagram && `<a href="https://instagram.com/${esc(s.instagram.replace(/^@/, ''))}" target="_blank" rel="noopener">${socialIcon('instagram')} Instagram</a>`,
+  s.tiktok    && `<a href="https://tiktok.com/@${esc(s.tiktok.replace(/^@/, ''))}" target="_blank" rel="noopener">${socialIcon('tiktok')} TikTok</a>`,
+  s.facebook  && `<a href="${esc(s.facebook.startsWith('http') ? s.facebook : 'https://facebook.com/' + s.facebook.replace(/^@/, ''))}" target="_blank" rel="noopener">${socialIcon('facebook')} Facebook</a>`,
+  s.telegram  && `<a href="https://t.me/${esc(s.telegram.replace(/^@/, ''))}" target="_blank" rel="noopener">${socialIcon('telegram')} Telegram</a>`,
+  s.email     && `<a href="mailto:${esc(s.email)}">${socialIcon('email')} Correo</a>`
+].filter(Boolean).join('');
+ return `<div class="footer" style="margin:40px 0 20px;text-align:center;padding:20px 12px;border-top:1px solid var(--line)">
     <div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-bottom:12px">${s.logo_url ? `<img src="${esc(s.logo_url)}" alt="" style="height:44px;border-radius:10px">` : ''}<b style="font-size:1.2rem;font-weight:900">${esc(s.brand_name || BRAND || 'Rifas')}</b></div>
     <p class="mu" style="font-weight:500">${esc(s.footer_text || 'Plataforma de rifas segura y transparente.')}</p>
     ${s.terms_text ? `<p class="mu" style="font-size:.75rem;max-width:440px;margin:10px auto;opacity:.7">${esc(s.terms_text)}</p>` : ''}
