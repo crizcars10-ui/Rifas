@@ -1022,10 +1022,6 @@ async function orders(r) {
     home();
   });
   document.querySelectorAll('[data-regen]').forEach(b => b.onclick = async () => {
-     <label class="chk-row" style="margin-top:16px;border-color:var(--warn); background:rgba(245,158,11,.1)">
-  <input type="checkbox" id="maint" ${s.maintenance_mode ? 'checked' : ''}>
-  <span style="color:#fde68a">🚧 Modo Mantenimiento (Cierra la página pública)</span>
-</label>
     if (!confirm('¿Regenerar los boletos libres de este pedido cancelado?')) return;
     b.disabled = true;
     const {data: res} = await sb.rpc('reassign_cancelled_order', {p_order_id: b.dataset.regen, p_preferred_num: null});
