@@ -899,6 +899,8 @@ function form(r) {
     if (!(minQ >= 1)) return fail('El mínimo por compra debe ser al menos 1.');
     if (!(maxQ >= minQ)) return fail(`El máximo por compra (${maxQ || 0}) no puede ser menor que el mínimo (${minQ}).`);
     if (maxQ > total) return fail(`El máximo por compra (${maxQ.toLocaleString('es-VE')}) no puede superar el total de boletos (${total.toLocaleString('es-VE')}).`);
+// ESCUDO ANTI-COLAPSO EN EL PANEL
+if (maxQ > 10000) return fail(`Por seguridad del servidor, el máximo de compra permitido por transacción es de 10.000 boletos.`);
     const sp = splitPresets();
     if (sp.bad.length) return fail(`Estos botones están fuera del rango permitido (${minQ.toLocaleString('es-VE')} a ${maxQ.toLocaleString('es-VE')}): ${sp.bad.join(', ')}.`);
     if (sp.good.length > 5) return fail('Pon máximo 5 botones además del mínimo.');
