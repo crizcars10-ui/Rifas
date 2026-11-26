@@ -298,6 +298,28 @@ function bindDigits(inp, digits, msg) {
   };
 }
 function esc(s) {
+   const SOCIAL_ICONS = {
+  whatsapp:  { cls: 'bi-whatsapp',  fb: '💬' },
+  instagram: { cls: 'bi-instagram', fb: '📸' },
+  tiktok:    { cls: 'bi-tiktok',    fb: '🎵' },
+  facebook:  { cls: 'bi-facebook',  fb: '📘' },
+  telegram:  { cls: 'bi-telegram',  fb: '✈️' },
+  email:     { cls: 'bi-envelope-fill', fb: '✉️' }
+};
+function socialIcon(key, size = '1.15em') {
+  const it = SOCIAL_ICONS[key] || { cls: 'bi-link-45deg', fb: '🔗' };
+  return `<i class="bi ${it.cls}" aria-hidden="true" style="font-size:${size};line-height:1;display:inline-flex;align-items:center"></i><span class="ico-fb" style="display:none">${it.fb}</span>`;
+}
+window.addEventListener('load', () => {
+  const test = document.createElement('i');
+  test.className = 'bi bi-whatsapp';
+  test.style.cssText = 'position:absolute;visibility:hidden';
+  document.body.appendChild(test);
+  const loaded = parseFloat(getComputedStyle(test, '::before').content.replace(/['"]/g, '').charCodeAt(0)) > 0;
+  test.remove();
+  if (!loaded) document.querySelectorAll('.ico-fb').forEach(el => { el.style.display = 'inline'; if (el.previousElementSibling) el.previousElementSibling.style.display = 'none'; });
+}, { once: true });
+   
   return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 }
 
