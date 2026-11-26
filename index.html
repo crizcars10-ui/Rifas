@@ -253,21 +253,28 @@ main{max-width:540px;margin:auto;padding:14px;position:relative;z-index:2}
 }
 
 /* FLOATING BOTTOM BAR */
+/* FLOATING BOTTOM BAR */
 .bot{
   position:fixed;left:0;right:0;bottom:0;z-index:25;
   background:color-mix(in srgb,var(--bg) 80%,transparent);
   backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);
-  border-top:1px solid var(--rim-light);padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--rim-light);
+  padding:12px 16px calc(12px + env(safe-area-inset-bottom));
   box-shadow:0 -10px 40px rgba(0,0,0,.3);
   transition:transform .3s var(--ease-spring);
-  /* NUEVO: Fija la altura para que no baile al cambiar los textos */
-  min-height: 82px; 
-  display: flex; 
-  align-items: center;
-  transform: translateZ(0); /* Fuerza capa GPU */
+  transform: translateZ(0); /* Fuerza capa GPU para que no tiemble */
 }
-.bot .in{max-width:540px;margin:auto;display:flex;gap:14px;align-items:center}
 
+.bot .in{
+  max-width:540px;
+  margin:auto;
+  display:flex;
+  gap:14px;
+  align-items:center;
+  justify-content:space-between; /* Separa el texto a la izquierda y el botón a la derecha */
+  width:100%;
+  min-height:56px; /* Mantiene la altura fija y elegante */
+}
 /* Otros estilos base... */
 h1{font-size:1.6rem;line-height:1.15;margin:14px 0 8px;font-weight:900;letter-spacing:-.03em;background:linear-gradient(to right, #fff, #cbd5e1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;word-break: break-word;}
 h2{font-size:1.1rem;margin:0 0 12px;font-weight:800;display:flex;align-items:center;gap:8px;color:var(--ac);word-break: break-word;}
