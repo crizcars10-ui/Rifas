@@ -575,7 +575,7 @@ const $ = s => document.querySelector(s);
 const bs = n => 'Bs ' + Number(n || 0).toLocaleString('es-VE', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const nf = n => Number(n).toLocaleString('es-VE');
 const haptic = (ms = 12) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (_) {} };
-
+const burstConfetti = () => {};
 // --- MICROINTERACCIONES (RIPPLE & CONFETTI) ---
 function createRipple(e) {
   const btn = e.currentTarget || e.target.closest('button');
@@ -1269,7 +1269,7 @@ function upd() {
            <div style="font-weight:900;font-size:1.25rem;color:var(--ac);text-shadow:0 0 15px var(--glow)">${bs(n * R.price_usd * R.rate)}</div>
          </div>`
       : `<div style="font-weight:800">Elige tus boletos</div>`;
-
+}
 function showErr(t) {
   haptic(30);
   const e = $('#qty-err') || $('#pick-err'); if (!e) return;
