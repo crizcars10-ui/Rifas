@@ -887,6 +887,45 @@ function showErr(t) {
 function goAction() {
   const rf = R; if (!rf) return;
   const L = limits(rf), s = S(rf);
+  if (L.avail <= 0) return showErr('Esta rifa no tiene boletos disponibles.');
+
+  if (rf.pick_mode !== 'choose') {
+    const raw = parseInt($('#q-input')?.value, 10);
+    const typed = Number.isFinite(raw) ? raw : Number(s.qty) || 0;
+    const clamped = Math.min(L.maxNow, Math.max(L.lo, typed || L.lo || 0));
+    s.qty = clamped;
+    const qi = $('#q-input'); if (qi) qi.value = String(clamped);
+    upd();
+
+    if (!Number.isFinite(raw) || typed < L.lo) {
+      s.bumped = true;
+      return showErr(`Mínimo ${nf(L.lo)} boleto(s) por compra. Ajustamos a ${nf(clamped)}. Toca Participar de nuevo.`);
+    }
+    if (typed > L.maxNow) {
+      s.bumped = true;
+      return showErr(`Máximo ${nf(L.maxNow)} boleto(s) por compra. Ajustamos a ${nf(clamped)}. Toca Participar de nuevo.`);
+    }
+    if (s.bumped) {
+      s.bumped = false;
+      return showErr(`Cantidad ajustada a ${nf(clamped)}. Toca Participar de nuevo para continuar.`);
+    }
+  }
+
+  const n = cnt();
+  if (n < L.lo) {
+    return showErr(rf.pick_mode == 'choose'
+      ? `Mínimo ${nf(L.lo)} número(s). Te faltan ${nf(L.lo - n)}.`
+      : `Mínimo ${nf(L.lo)} boleto(s) por compra.`);
+  }
+  if (n > L.maxNow || n < 1) {
+    return showErr(`Máximo ${nf(L.maxNow)} boleto(s) por compra en esta rifa.`);
+  }
+
+  haptic(15);
+  openCheckout(rf);
+}
+  const rf = R; if (!rf) return;
+  const L = limits(rf), s = S(rf);
   if (L.avail <= 0) return;
   if (rf.pick_mode !== 'choose') {
     const v = parseInt($('#q-input')?.value, 10); s.qty = Number.isFinite(v) ? v : s.qty;
