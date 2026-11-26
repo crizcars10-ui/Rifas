@@ -187,7 +187,7 @@ function login(errMsg = '') {
 
 async function home() {
   VIEW = 'home';
-  sb.rpc('clean_expired_orders').then(({error})=>{if(error)console.warn('Limpieza de reservas:',error.message)}).catch(e=>console.warn('Limpieza de reservas no disponible'));
+  Promise.resolve(sb.rpc('clean_expired_orders')).then(res => { if (res?.error) console.warn('Limpieza de reservas:', res.error.message); }, e => console.warn('Limpieza de reservas no disponible', e));
   const {data: rs} = await sb.from('raffles').select('*').order('created_at', {ascending: false});
   RAFFLES_CACHE = rs || [];
   RID = (RAFFLES_CACHE.some(x => x.id == RID) ? RID : (RAFFLES_CACHE[0] && RAFFLES_CACHE[0].id)) || null;
