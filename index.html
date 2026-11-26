@@ -471,6 +471,53 @@ body.user-light .tcell{background:rgba(15,23,42,.04);color:#0f172a}
   .cta::after { display: none; }
   .santa-walker, .ghost-floater, .balloon-floater { display: none; }
 }
+/* ==========================================================================
+   MANTENIMIENTO Y MINI-JUEGO
+   ========================================================================== */
+#maint-screen {
+  position: fixed; inset: 0; z-index: 9999;
+  background: linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  padding: 20px; text-align: center; font-family: 'Inter', sans-serif;
+}
+.maint-content { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; max-width: 500px; }
+.maint-title { font-size: 2rem; font-weight: 900; color: var(--ac); margin-bottom: 10px; text-shadow: 0 0 20px var(--ambient-glow); }
+.maint-text { color: var(--mu); font-size: 1rem; margin-bottom: 30px; }
+.game-area {
+  position: relative; width: 100%; height: 200px; 
+  background: rgba(0,0,0,0.3); border: 2px solid var(--rim-light);
+  border-radius: 20px; overflow: hidden; cursor: pointer; user-select: none;
+  box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+}
+.game-ground {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 30px;
+  background: var(--card-solid); border-top: 2px solid var(--line);
+}
+.game-player {
+  position: absolute; bottom: 25px; left: 50px; font-size: 2.5rem;
+  transition: transform 0.1s; z-index: 2;
+}
+.game-obstacle {
+  position: absolute; bottom: 25px; font-size: 2rem; z-index: 1;
+}
+.game-score {
+  position: absolute; top: 10px; right: 15px; font-weight: 900; font-size: 1.2rem;
+  color: var(--ac); font-variant-numeric: tabular-nums; z-index: 3;
+}
+.game-overlay {
+  position: absolute; inset: 0; background: rgba(0,0,0,0.7);
+  display: none; flex-direction: column; align-items: center; justify-content: center;
+  z-index: 4; backdrop-filter: blur(4px);
+}
+.maint-socials {
+  display: flex; gap: 15px; justify-content: center; margin-top: 20px; flex-wrap: wrap;
+}
+.maint-socials a {
+  color: var(--tx); text-decoration: none; font-weight: 700;
+  background: rgba(255,255,255,0.05); padding: 8px 16px; border-radius: 12px;
+  border: 1px solid var(--rim-light); transition: all 0.2s;
+}
+.maint-socials a:active { transform: scale(0.95); background: var(--ac); color: #000; }
 </style>
 </head>
 <body>
