@@ -6,68 +6,125 @@
 <meta name="robots" content="noindex">
 <title>Panel Organizador</title>
 <style>
+
 :root{
-  --bg:#060b16;--card:rgba(19,31,56,.92);--line:rgba(255,255,255,.11);
-  --ac:#ffb703;--ac2:#fb8500;--tx:#f8fafc;--mu:#94a3b8;
-  --ok:#34d399;--no:#fb7185;--warn:#ffd166
+ --bg:#080d18;--bg2:#0d1628;--surface:rgba(17,27,47,.82);--surface-2:#111e34;
+ --surface-3:#0b1425;--line:rgba(173,190,220,.14);--line-strong:rgba(173,190,220,.25);
+ --accent:#f7b928;--accent-2:#f08b22;--ac:var(--accent);--warn:#fbbf24;--text:#f4f7fc;--muted:#a3b1c7;
+ --success:#34d399;--danger:#fb7185;--warning:#fbbf24;--info:#7dd3fc;
+ --radius:18px;--shadow:0 18px 48px rgba(0,0,0,.28);--shadow-soft:0 8px 24px rgba(0,0,0,.18);
+ --ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.18,1.25,.35,1);
+ color-scheme:dark;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
 body{
-  margin:0;color:var(--tx);font:15px/1.48 'Inter',system-ui,-apple-system,sans-serif;
-  background:radial-gradient(circle at 20% 0%,color-mix(in srgb,var(--ac) 16%,transparent),transparent 45%),var(--bg);
-  min-height:100vh;padding-bottom:48px
+ margin:0;min-height:100vh;padding:0 0 max(42px,env(safe-area-inset-bottom));
+ color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ font-size:14px;line-height:1.55;letter-spacing:-.01em;
+ background:radial-gradient(ellipse at 12% -8%,color-mix(in srgb,var(--accent) 13%,transparent),transparent 42%),
+ radial-gradient(ellipse at 92% 8%,rgba(56,130,246,.09),transparent 38%),linear-gradient(160deg,var(--bg),var(--bg2));
 }
-main{max-width:760px;margin:auto;padding:14px}
-.card{background:var(--card);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 12px 30px rgba(0,0,0,.35)}
-h2{font-size:1.15rem;margin:0 0 8px;font-weight:900}
-.mu{color:var(--mu);font-size:.86rem}
-input,select,textarea,button{font:inherit;color:var(--tx)}
-input,select,textarea{width:100%;padding:11px 12px;margin:4px 0 10px;background:#081020;border:1px solid var(--line);border-radius:11px;outline:none}
-input[type="color"]{padding:4px;height:42px;cursor:pointer}
-input:focus,select:focus,textarea:focus{border-color:var(--ac)}
-button{padding:10px 14px;border:1px solid var(--line);background:#0d172c;border-radius:11px;font-weight:800;cursor:pointer;transition:transform .12s,opacity .15s}
-button:active{transform:scale(.96)}
-button:disabled{opacity:.5;cursor:not-allowed}
-.ac{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#0b0f19;border:0}
-.ok{background:var(--ok);color:#062318;border:0}
-.no{background:var(--no);color:#2b090e;border:0}
-.warn{background:var(--warn);color:#1a1200;border:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.48;cursor:not-allowed;transform:none!important}
+a{color:inherit}
+#app{max-width:1440px;margin:auto;padding:26px clamp(14px,3vw,42px) 52px}
+#app> .row:first-child{position:relative;padding:8px 0 18px;border-bottom:1px solid var(--line);margin-bottom:20px!important}
+#app h2{font-size:clamp(1.08rem,2vw,1.35rem);font-weight:850;letter-spacing:-.035em;margin:0 0 8px}
+h1,h2,h3{letter-spacing:-.035em}
+.card{background:linear-gradient(145deg,rgba(22,35,59,.91),rgba(12,22,40,.91));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(14px,2vw,20px);margin:14px 0;box-shadow:var(--shadow-soft);transition:border-color .2s var(--ease),box-shadow .2s var(--ease)}
+.card:hover{border-color:var(--line-strong)}
+.mu{color:var(--muted);font-size:.86rem}
+label{display:block;color:#bdc9da;font-size:.8rem;font-weight:700;letter-spacing:.01em;margin:9px 0 5px}
+input,select,textarea{width:100%;min-width:0;padding:11px 13px;margin:4px 0 10px;background:rgba(5,12,24,.72);border:1px solid var(--line-strong);border-radius:11px;outline:none;transition:border-color .18s,box-shadow .18s,background .18s}
+input:hover,select:hover,textarea:hover{border-color:rgba(247,185,40,.38)}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent);background:#0a1425}
+input[type=color]{height:44px;padding:4px;cursor:pointer}
+input[type=checkbox]{width:19px;height:19px;accent-color:var(--accent);margin:0}
+input[type=file]{padding:9px}
+textarea{resize:vertical;min-height:74px}
+button{padding:10px 14px;border:1px solid var(--line-strong);background:rgba(18,31,53,.9);border-radius:11px;font-weight:750;transition:transform .16s var(--spring),background .18s,border-color .18s,box-shadow .18s}
+button:hover:not(:disabled){border-color:rgba(247,185,40,.48);background:#1a2b48}
+button:active:not(:disabled){transform:scale(.975)}
+button:focus-visible,a:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 75%,white);outline-offset:2px}
+.ac{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#17130a;border:0;box-shadow:0 5px 18px color-mix(in srgb,var(--accent) 20%,transparent)}
+.ac:hover:not(:disabled){background:linear-gradient(135deg,#ffd166,#f49b36);color:#17130a}
+.ok{background:rgba(16,185,129,.17);color:#6ee7b7;border-color:rgba(52,211,153,.38)}
+.no{background:rgba(251,113,133,.14);color:#fda4af;border-color:rgba(251,113,133,.36)}
+.warn{background:rgba(251,191,36,.14);color:#fde68a;border-color:rgba(251,191,36,.35)}
 .mini-btn{padding:6px 10px;font-size:.78rem;border-radius:9px}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
-.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
-@media(max-width:540px){.g2,.g4{grid-template-columns:1fr 1fr}}
-.stat{background:#081020;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
-.stat b{display:block;font-size:1.05rem;color:var(--ac)}.stat span{font-size:.73rem;color:var(--mu)}
-.st{padding:3px 10px;border-radius:99px;font-size:.75rem;font-weight:900;color:#0b0f19;text-transform:uppercase}
-.pendiente,.reservado{background:var(--warn)}.aprobado,.regenerado{background:var(--ok)}.cancelado,.liberado{background:var(--no)}
-.active-pill{background:rgba(52,211,153,.18);color:#6ee7b7;border:1px solid rgba(52,211,153,.4);padding:3px 10px;border-radius:99px;font-size:.75rem;font-weight:800}
-.paused-pill{background:rgba(255,209,102,.18);color:#fde68a;border:1px solid rgba(255,209,102,.4);padding:3px 10px;border-radius:99px;font-size:.75rem;font-weight:800}
-.closed-pill{background:rgba(251,113,133,.18);color:#fda4af;border:1px solid rgba(251,113,133,.4);padding:3px 10px;border-radius:99px;font-size:.75rem;font-weight:800}
-label{font-size:.82rem;color:var(--mu);font-weight:600;display:block;margin-top:6px}
-.chk-row{display:flex;align-items:center;gap:10px;background:#081020;border:1px solid var(--line);padding:11px 13px;border-radius:12px;margin:8px 0 12px;cursor:pointer}
-.chk-row input{width:20px;height:20px;margin:0;accent-color:var(--ac)}
-.nums span{display:inline-block;background:#081020;border:1px solid rgba(255,183,3,.35);color:#fde68a;border-radius:7px;padding:3px 8px;margin:2px;font-size:.82rem;font-weight:800}
-.tabs{display:flex;background:#081020;padding:4px;border-radius:12px;border:1px solid var(--line);margin-bottom:12px;gap:4px}
-.tabs button{flex:1;padding:9px 8px;border:0;background:none;border-radius:9px;font-weight:700;color:var(--mu);cursor:pointer;font-size:.86rem}
-.tabs button.on{background:var(--ac);color:#0b0f19}
-.danger-zone{border:1px solid rgba(251,113,133,.4);background:rgba(251,113,133,.08)}
-.modal-bg{position:fixed;inset:0;background:rgba(2,6,15,.85);backdrop-filter:blur(6px);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
-.modal{background:#0d172a;border:1px solid rgba(255,255,255,.15);border-radius:20px;width:min(94vw,520px);max-height:88vh;overflow:auto;padding:20px;animation:pop .24s cubic-bezier(.16,1,.3,1)}
-@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
-.viewer-wrap{overflow:auto;max-height:66vh;display:grid;place-items:center;background:#050912;border-radius:12px;padding:8px}
-.viewer-img{max-width:100%;max-height:64vh;border-radius:10px;cursor:zoom-in;transition:transform .25s}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
+.stat{background:linear-gradient(145deg,rgba(7,16,31,.86),rgba(13,25,44,.9));border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+.stat b{display:block;font-size:clamp(.96rem,1.7vw,1.2rem);color:var(--accent);font-weight:850;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.stat span{display:block;font-size:.73rem;color:var(--muted);margin-top:4px}
+.st{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:99px;font-size:.7rem;font-weight:900;letter-spacing:.045em;text-transform:uppercase;border:1px solid transparent}
+.pendiente,.reservado{background:rgba(251,191,36,.15);color:#fde68a;border-color:rgba(251,191,36,.25)}
+.aprobado,.regenerado{background:rgba(52,211,153,.14);color:#6ee7b7;border-color:rgba(52,211,153,.25)}
+.cancelado,.liberado{background:rgba(251,113,133,.14);color:#fda4af;border-color:rgba(251,113,133,.25)}
+.active-pill,.paused-pill,.closed-pill{display:inline-flex;padding:5px 10px;border-radius:99px;font-size:.73rem;font-weight:850}
+.active-pill{background:rgba(52,211,153,.13);color:#6ee7b7;border:1px solid rgba(52,211,153,.28)}
+.paused-pill{background:rgba(251,191,36,.13);color:#fde68a;border:1px solid rgba(251,191,36,.28)}
+.closed-pill{background:rgba(251,113,133,.13);color:#fda4af;border:1px solid rgba(251,113,133,.28)}
+.chk-row{display:flex;align-items:center;gap:11px;background:rgba(5,12,24,.56);border:1px solid var(--line);padding:12px 14px;border-radius:12px;margin:9px 0 12px;cursor:pointer}
+.chk-row input{flex:0 0 auto}
+.nums span{display:inline-flex;background:rgba(247,185,40,.09);border:1px solid rgba(247,185,40,.26);color:#ffdf8a;border-radius:7px;padding:4px 8px;margin:3px;font-size:.8rem;font-weight:850;font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:5px;background:rgba(5,12,24,.68);padding:5px;border:1px solid var(--line);border-radius:14px;margin:18px 0 16px;max-width:640px}
+.tabs button{flex:1;padding:10px 12px;border:0;background:transparent;color:var(--muted);font-size:.86rem}
+.tabs button.on{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#17130a;box-shadow:0 4px 14px rgba(247,185,40,.18)}
+.danger-zone{border:1px solid rgba(251,113,133,.35);background:rgba(251,113,133,.055)}
+.modal-bg{position:fixed;inset:0;background:rgba(1,5,13,.82);backdrop-filter:blur(9px);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;animation:fade .18s ease}
+.modal{background:linear-gradient(145deg,#14223a,#0b1527);border:1px solid var(--line-strong);border-radius:22px;width:min(94vw,620px);max-height:min(90vh,900px);overflow:auto;padding:clamp(16px,3vw,24px);box-shadow:0 28px 90px rgba(0,0,0,.55);animation:pop .28s var(--spring)}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.975)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.viewer-wrap{overflow:auto;max-height:66vh;display:grid;place-items:center;background:#050912;border-radius:14px;padding:10px}
+.viewer-img{max-width:100%;max-height:64vh;border-radius:10px;cursor:zoom-in;transform-origin:center;transition:transform .25s var(--ease)}
 .viewer-img.zoomed{transform:scale(1.85);cursor:zoom-out}
-.pay-card{background:#081020;border:1px solid var(--line);border-radius:14px;padding:13px;margin:10px 0}
-.hist-item{border-left:3px solid var(--line);padding:8px 12px;margin:6px 0;background:#081020;border-radius:0 10px 10px 0}
-.hist-item.aprobado,.hist-item.regenerado{border-color:var(--ok)}.hist-item.pendiente,.hist-item.reservado{border-color:var(--warn)}.hist-item.cancelado,.hist-item.liberado{border-color:var(--no)}
-.back{display:inline-flex;align-items:center;gap:6px;color:var(--ac);font-weight:800;background:none;border:0;padding:6px 0;cursor:pointer;margin-bottom:8px}
-.swatches{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
-.swatch{width:30px;height:30px;border-radius:99px;border:2px solid rgba(255,255,255,.25);cursor:pointer;padding:0}
-.swatch.active{outline:2px solid #fff;outline-offset:2px}
-.preview-banner{border-radius:14px;padding:12px;border:1px solid var(--line);margin-top:10px;background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 22%,#081020),color-mix(in srgb,var(--ac2) 22%,#081020))}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0f172a;border:1px solid var(--ac);color:#fff;padding:10px 18px;border-radius:99px;font-weight:700;font-size:.86rem;z-index:200;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.pay-card,.hist-item{background:rgba(5,12,24,.58);border:1px solid var(--line);border-radius:13px;padding:13px;margin:10px 0}
+.hist-item{border-left:3px solid var(--line-strong);border-radius:0 11px 11px 0}
+.hist-item.aprobado,.hist-item.regenerado{border-left-color:var(--success)}.hist-item.pendiente,.hist-item.reservado{border-left-color:var(--warning)}.hist-item.cancelado,.hist-item.liberado{border-left-color:var(--danger)}
+.back{display:inline-flex;align-items:center;gap:7px;color:var(--accent);font-weight:800;background:none;border:0;padding:7px 0;margin-bottom:8px}
+.swatches{display:flex;gap:9px;flex-wrap:wrap;margin:8px 0 12px}
+.swatch{width:31px;height:31px;border-radius:50%;border:2px solid rgba(255,255,255,.25);padding:0}
+.swatch.active{outline:2px solid #fff;outline-offset:3px}
+.preview-banner{border-radius:14px;padding:14px;border:1px solid var(--line);margin-top:10px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 18%,#081020),color-mix(in srgb,var(--accent-2) 18%,#081020))}
+.toast{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#14223a;border:1px solid var(--line-strong);color:#fff;padding:11px 17px;border-radius:13px;font-weight:750;font-size:.86rem;z-index:220;box-shadow:var(--shadow);max-width:min(92vw,520px);text-align:center;animation:pop .22s var(--spring)}
+.toast.error{border-color:rgba(251,113,133,.65);color:#fecdd3}.toast.success{border-color:rgba(52,211,153,.5);color:#a7f3d0}
+.skeleton{height:72px;border-radius:13px;background:linear-gradient(90deg,rgba(255,255,255,.035) 25%,rgba(255,255,255,.09) 50%,rgba(255,255,255,.035) 75%);background-size:200% 100%;animation:shimmer 1.35s ease-in-out infinite}
+@keyframes shimmer{to{background-position:-200% 0}}
+.nums,.stat b,.st{font-variant-numeric:tabular-nums}
+#main,#ed,#od{min-width:0}
+#od>.card{box-shadow:none;background:rgba(14,25,43,.72)}
+#od>.card .row:last-child{align-items:center}
+select{cursor:pointer}
+.backdrop-blur{backdrop-filter:blur(16px)}
+@media(min-width:900px){
+ #app{padding-top:34px}
+ #main{display:block}
+ #main>.card:first-child{padding:20px}
+ #od{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+ #od>.row,#od>div:first-child:not(.card){grid-column:1/-1}
+ #od>.card{margin:0}
+}
+@media(max-width:680px){
+ #app{padding:14px 12px 40px}
+ #app> .row:first-child{align-items:flex-start}
+ #app> .row:first-child>div{min-width:0}
+ #app> .row:first-child button{padding:8px 10px;font-size:.8rem}
+ .g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .g3{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tabs{max-width:none}
+ .tabs button{font-size:.78rem;padding:9px 5px}
+ .card{border-radius:16px}
+}
+@media(max-width:390px){.g2{grid-template-columns:1fr}.row{gap:6px}}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
 </style>
 </head>
 <body>
@@ -97,13 +154,30 @@ function bindDigits(inp, digits, msg) {
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 }
-function toast(msg) {
+function toast(msg, type = '') {
   const el = document.createElement('div');
-  el.className = 'toast';
-  el.textContent = msg;
+  el.className = `toast ${type}`;
+  el.setAttribute('role', 'status');
+  el.setAttribute('aria-live', 'polite');
+  el.textContent = String(msg || '');
   document.body.appendChild(el);
-  setTimeout(() => el.remove(), 2600);
+  setTimeout(() => el.remove(), 3200);
 }
+function friendlyError(error, fallback = 'No se pudo completar la operación.') {
+  const raw = String(error?.message || error || '');
+  if (/permission|denied|not allowed|row-level security/i.test(raw)) return 'No tienes permisos para esta acción. Verifica tu rol de administrador.';
+  if (/network|fetch|timeout|offline/i.test(raw)) return 'Problema de conexión. Comprueba tu internet e inténtalo de nuevo.';
+  if (/duplicate|unique/i.test(raw)) return 'La operación entra en conflicto con un registro existente. Actualiza e inténtalo de nuevo.';
+  if (/JWT|token|auth/i.test(raw)) return 'Tu sesión pudo haber expirado. Vuelve a iniciar sesión.';
+  return raw && raw.length < 180 ? raw : fallback;
+}
+function setBusy(button, busy, label = 'Procesando…') {
+  if (!button) return;
+  if (busy) { button.dataset.originalText = button.textContent; button.textContent = label; button.disabled = true; }
+  else { button.textContent = button.dataset.originalText || button.textContent; button.disabled = false; }
+}
+
+
 
 const PALETTE = ['#ffb703', '#fb8500', '#10b981', '#3b82f6', '#a855f7', '#ef4444', '#ec4899', '#14b8a6'];
 const PAYMENT_TYPES = [
@@ -114,34 +188,42 @@ const PAYMENT_TYPES = [
   {code: 'internacional', label: 'Otro país / Moneda (COP, PEN, MXN, EUR...)', currency: 'OTHER'}
 ];
 
-let RID = null, FLT = 'pendiente', METHOD_FLT = 'ALL', VIEW = 'home', SETTINGS = null, RAFFLES_CACHE = [];
+let RID = null, FLT = 'pendiente', METHOD_FLT = 'ALL', CURRENCY_FLT = 'ALL', VIEW = 'home', ACTIVE_TAB = 'rifas', SETTINGS = null, RAFFLES_CACHE = [];
 
 async function start() {
-  const {data: {session}} = await sb.auth.getSession();
-  if (!session) return login();
-  const {data: isAdm} = await sb.rpc('is_admin');
-  if (!isAdm) {
-    await sb.auth.signOut();
-    return login('Esta cuenta no tiene permisos de administrador.');
+  try {
+    const {data: {session}, error: sessionError} = await sb.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!session) return login();
+    const {data: isAdm, error: roleError} = await sb.rpc('is_admin');
+    if (roleError) throw roleError;
+    if (isAdm !== true) {
+      await sb.auth.signOut();
+      return login('Esta cuenta no tiene permisos de administrador.');
+    }
+    await loadSettings();
+    await home();
+  } catch (error) {
+    console.error('Admin bootstrap:', error);
+    login(friendlyError(error, 'No fue posible validar la sesión. Intenta de nuevo.'));
   }
-  await loadSettings();
-  home();
 }
 
+
+
 async function loadSettings() {
-  const {data} = await sb.from('app_settings').select('*').eq('id', 1).maybeSingle();
+  const {data, error} = await sb.from('app_settings').select('*').eq('id', 1).maybeSingle();
+  if (error) throw error;
   SETTINGS = data || {
-    brand_name: BRAND || 'Rifas',
-    theme: 'default',
-    animated_bg: true,
-    primary_color: '#ffb703',
-    secondary_color: '#fb8500',
-    payment_methods: []
+    brand_name: BRAND || 'Rifas', theme: 'default', animated_bg: true,
+    primary_color: '#ffb703', secondary_color: '#fb8500', payment_methods: []
   };
-  if (SETTINGS.primary_color) document.documentElement.style.setProperty('--ac', SETTINGS.primary_color);
-  if (SETTINGS.secondary_color) document.documentElement.style.setProperty('--ac2', SETTINGS.secondary_color);
+  if (SETTINGS.primary_color) document.documentElement.style.setProperty('--accent', SETTINGS.primary_color);
+  if (SETTINGS.secondary_color) document.documentElement.style.setProperty('--accent-2', SETTINGS.secondary_color);
   document.title = 'Panel · ' + (SETTINGS.brand_name || 'Rifas');
 }
+
+
 
 function login(errMsg = '') {
   $('#app').innerHTML = `<div class="card" style="max-width:420px;margin:40px auto">
@@ -153,15 +235,31 @@ function login(errMsg = '') {
     <p class="mu" id="er" style="color:#fda4af">${esc(errMsg)}</p>
   </div>`;
   $('#lg').onclick = async () => {
-    const {error} = await sb.auth.signInWithPassword({email: $('#em').value.trim(), password: $('#pw').value});
-    error ? ($('#er').textContent = 'Correo o contraseña incorrectos') : start();
+    const btn = $('#lg'), errorBox = $('#er');
+    if (!$('#em').value.trim() || !$('#pw').value) { errorBox.textContent = 'Escribe tu correo y contraseña.'; return; }
+    setBusy(btn, true, 'Verificando…');
+    errorBox.textContent = '';
+    try {
+      const {error} = await sb.auth.signInWithPassword({email: $('#em').value.trim(), password: $('#pw').value});
+      if (error) throw error;
+      await start();
+    } catch (error) {
+      setBusy(btn, false);
+      errorBox.textContent = /invalid login credentials/i.test(error?.message || '')
+        ? 'Correo o contraseña incorrectos.' : friendlyError(error, 'No se pudo iniciar sesión.');
+    }
   };
 }
 
 async function home() {
   VIEW = 'home';
   sb.rpc('clean_expired_orders').catch(() => {});
-  const {data: rs} = await sb.from('raffles').select('*').order('created_at', {ascending: false});
+  const {data: rs, error} = await sb.from('raffles').select('*').order('created_at', {ascending: false});
+  if (error) {
+    $('#app').innerHTML = `<div class="card"><h2>No se pudieron cargar las rifas</h2><p class="mu">${esc(friendlyError(error))}</p><button class="ac" id="retry-home">Reintentar</button></div>`;
+    $('#retry-home').onclick = home;
+    return;
+  }
   RAFFLES_CACHE = rs || [];
   RID = (RAFFLES_CACHE.some(x => x.id == RID) ? RID : (RAFFLES_CACHE[0] && RAFFLES_CACHE[0].id)) || null;
   const activeCount = RAFFLES_CACHE.filter(x => x.status == 'activa' && !x.paused).length;
@@ -188,6 +286,7 @@ async function home() {
   $('#cfg').onclick = () => settingsView();
   document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
     document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
+    ACTIVE_TAB = b.dataset.tab;
     if (b.dataset.tab === 'rifas') renderRaffles(RAFFLES_CACHE);
     else if (b.dataset.tab === 'pedidos') {
       const cur = RAFFLES_CACHE.find(x => x.id == RID);
@@ -220,7 +319,7 @@ function renderBuyerSearch() {
     if (!q) { box.innerHTML = '<p class="mu">Escribe un criterio para buscar.</p>'; return; }
     box.innerHTML = '<p class="mu">Buscando en rifas vigentes…</p>';
     const {data, error} = await sb.rpc('admin_search_buyers', {p_query: q});
-    if (error) { box.innerHTML = `<p class="mu" style="color:#fda4af">${esc(error.message)}</p>`; return; }
+    if (error) { box.innerHTML = `<p class="mu" style="color:#fda4af">${esc(friendlyError(error))}</p>`; return; }
     const rows = Array.isArray(data) ? data : [];
     if (!rows.length) { box.innerHTML = '<p class="mu">No se encontraron registros.</p>'; return; }
 
@@ -373,7 +472,7 @@ async function exportCsv(r) {
       o.amount_bs,
       o.ref || '',
       nums
-    ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`);
+    ].map(v => { const x = String(v ?? ''); const safe = /^[=+\-@\t\r]/.test(x) ? "'" + x : x; return `"${safe.replace(/"/g, '""')}"`; });
     lines.push(cols.join(','));
   });
   const blob = new Blob(['\uFEFF' + lines.join('\n')], {type: 'text/csv;charset=utf-8;'});
@@ -489,7 +588,7 @@ async function showTicketHistory(r) {
   $('#wr').innerHTML = '<p class="mu">Consultando auditoría…</p>';
   const {data, error} = await sb.rpc('ticket_status', {r: r.id, n});
   if (error || !data) {
-    $('#wr').innerHTML = `<p class="mu" style="color:#fda4af">${esc(error?.message || 'Error al consultar.')}</p>`;
+    $('#wr').innerHTML = `<p class="mu" style="color:#fda4af">${esc(friendlyError(error, 'Error al consultar la auditoría.'))}</p>`;
     return;
   }
 
@@ -691,76 +790,124 @@ async function shrink(f) {
 }
 
 async function orders(r) {
-  const {data} = await sb.from('orders').select('*,tickets(num)').eq('raffle_id', r.id).eq('status', FLT).order('created_at', {ascending: false}).limit(100);
+  const host = $('#od');
+  if (!host) return;
+  const requestKey = `${r.id}:${FLT}:${METHOD_FLT}:${CURRENCY_FLT}`;
+  host.innerHTML = '<div class="card"><div class="skeleton"></div><p class="mu">Cargando pedidos…</p></div>';
+  const {data, error} = await sb.from('orders').select('*,tickets(num)')
+    .eq('raffle_id', r.id).eq('status', FLT).order('created_at', {ascending: false}).limit(250);
+  if (VIEW !== 'home' || !$('#od')) return;
+  if (error) {
+    host.innerHTML = `<div class="card"><h2>Error al cargar pedidos</h2><p class="mu">${esc(friendlyError(error))}</p><button class="ac" id="retry-orders">Reintentar</button></div>`;
+    $('#retry-orders').onclick = () => orders(r);
+    return;
+  }
   const allRows = data || [];
-  const uniqueMethods = [...new Set(allRows.map(o => o.method).filter(Boolean))];
-  if (METHOD_FLT !== 'ALL' && !uniqueMethods.includes(METHOD_FLT)) METHOD_FLT = 'ALL';
-  const filtered = METHOD_FLT === 'ALL' ? allRows : allRows.filter(o => o.method === METHOD_FLT);
+  const uniqueMethods = [...new Set(allRows.map(o => o.method).filter(Boolean))].sort();
+  const uniqueCurrencies = [...new Set(allRows.map(o => (o.currency || 'VES').toUpperCase()))].sort();
+  const filtered = allRows.filter(o =>
+    (METHOD_FLT === 'ALL' || o.method === METHOD_FLT) &&
+    (CURRENCY_FLT === 'ALL' || (o.currency || 'VES').toUpperCase() === CURRENCY_FLT)
+  );
+  host.innerHTML = `
+    <div class="row" style="margin:12px 0">
+      ${['pendiente','aprobado','cancelado'].map(s => `<button class="${s === FLT ? 'ac' : ''}" style="flex:1;text-transform:capitalize" data-s="${s}">${s}</button>`).join('')}
+    </div>
+    <div class="row" style="margin-bottom:12px">
+      <label style="margin:0;min-width:54px">Método</label>
+      <select id="mflt" aria-label="Filtrar por método" style="flex:1;margin:0">
+        <option value="ALL">Todos (${allRows.length})</option>
+        ${uniqueMethods.map(m => `<option value="${esc(m)}" ${METHOD_FLT === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}
+      </select>
+      <label style="margin:0;min-width:54px">Moneda</label>
+      <select id="cflt" aria-label="Filtrar por moneda" style="flex:1;margin:0">
+        <option value="ALL">Todas</option>
+        ${uniqueCurrencies.map(c => `<option value="${esc(c)}" ${CURRENCY_FLT === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+      </select>
+    </div>
+    <p class="mu" aria-live="polite">Mostrando ${filtered.length} de ${allRows.length} pedidos recientes · máximo 250 por consulta</p>
+    ${filtered.map(o => {
+      const wa = (o.phone || '').replace(/\D/g, '').replace(/^0/, '58');
+      const nums = (o.tickets || []).map(t => fmtNum(t.num, r.total)).sort();
+      const amtLabel = (o.currency && o.currency !== 'VES' && Number(o.amount_currency) > 0)
+        ? `${Number(o.amount_currency).toLocaleString('es-VE',{minimumFractionDigits:2,maximumFractionDigits:2})} ${esc(o.currency)} (${bs(o.amount_bs)})`
+        : bs(o.amount_bs);
+      const waMsg = o.status === 'aprobado'
+        ? `¡Hola ${o.name}! Tu pago para *${r.title}* fue APROBADO.\\nTus números son: ${nums.join(', ')}\\n¡Mucha suerte!`
+        : o.status === 'cancelado'
+          ? `Hola ${o.name}, tu pedido de *${r.title}* fue cancelado. Motivo: ${o.cancel_reason || 'consulta con el organizador'}. Ref: ${o.ref || '—'}.`
+          : `Hola ${o.name}, estamos revisando tu pago para *${r.title}*. Ref: ${o.ref || 'sin referencia'}.`;
+      const validWa = wa.length >= 7;
+      return `<article class="card" data-order-card="${o.id}">
+        <div class="row" style="justify-content:space-between">
+          <b>${esc(o.name)} · ${esc(o.cedula)}</b><span class="st ${esc(o.status)}">${esc(o.status)}</span>
+        </div>
+        <div class="mu">${esc(o.phone)} · ${esc(o.method || '')} · ${new Date(o.created_at).toLocaleString('es-VE')}</div>
+        <div style="margin:8px 0"><b>${Number(o.qty).toLocaleString('es-VE')} boleto(s)</b> · ${amtLabel} · Ref: <b>${esc(o.ref || '—')}</b></div>
+        ${o.email ? `<div class="mu">${esc(o.email)}</div>` : ''}
+        ${nums.length ? `<div class="nums">${nums.map(n => `<span>${n}</span>`).join('')}</div>` : ''}
+        ${o.proof_url ? `<div class="mu" style="margin-top:7px">Comprobante adjunto <span class="active-pill">Disponible</span></div>` : `<div class="mu" style="color:#fbbf24;margin-top:7px">Sin comprobante adjunto</div>`}
+        ${o.cancel_reason ? `<p class="mu" style="color:#fda4af">Motivo: ${esc(o.cancel_reason)}</p>` : ''}
+        <div class="row" style="margin-top:12px">
+          ${o.proof_url ? `<button data-p="${esc(o.proof_url)}" data-ref="${esc(o.ref || '')}" data-amt="${esc(amtLabel)}">🧾 Ver comprobante</button>` : ''}
+          ${validWa ? `<a href="https://wa.me/${wa}?text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener noreferrer" aria-label="Contactar a ${esc(o.name)} por WhatsApp"><button type="button">💬 WhatsApp</button></a>` : ''}
+          ${o.status === 'pendiente' ? `<button class="ok" data-a="${o.id}" ${(!o.proof_url || !o.ref) ? 'disabled title="Se requiere comprobante y referencia"' : ''}>✓ Aprobar</button>` : ''}
+          ${o.status !== 'cancelado' ? `<button class="no" data-c="${o.id}">✕ Cancelar</button>` : ''}
+          ${o.status === 'cancelado' ? `<button class="ac" data-regen="${o.id}">♻️ Regenerar boletos</button>` : ''}
+        </div>
+      </article>`;
+    }).join('') || '<div class="card"><p class="mu" style="margin:0">No hay pedidos que coincidan con estos filtros.</p></div>'}`;
 
-  $('#od').innerHTML = `
-  <div class="row" style="margin:12px 0">
-    ${['pendiente', 'aprobado', 'cancelado'].map(s => `<button class="${s == FLT ? 'ac' : ''}" style="flex:1;text-transform:capitalize" data-s="${s}">${s}</button>`).join('')}
-  </div>
-  ${uniqueMethods.length > 1 ? `<div class="row" style="margin-bottom:10px">
-    <span class="mu">Método:</span>
-    <select id="mflt" style="width:auto;flex:1;margin:0;padding:8px 10px">
-      <option value="ALL">Todos (${allRows.length})</option>
-      ${uniqueMethods.map(m => `<option value="${esc(m)}" ${METHOD_FLT === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}
-    </select>
-  </div>` : ''}
-  ${filtered.map(o => {
-    const wa = (o.phone || '').replace(/\D/g, '').replace(/^0/, '58');
-    const nums = (o.tickets || []).map(t => fmtNum(t.num, r.total)).sort();
-    const amtLabel = (o.currency && o.currency !== 'VES' && Number(o.amount_currency) > 0)
-      ? `${Number(o.amount_currency).toFixed(2)} ${esc(o.currency)} (${bs(o.amount_bs)})`
-      : bs(o.amount_bs);
-    const waMsg = o.status === 'aprobado'
-      ? `¡Hola ${o.name}! Tu pago para *${r.title}* fue APROBADO ✅.\nTus números son: ${nums.join(', ')}\n¡Mucha suerte!`
-      : `Hola ${o.name}, te escribimos sobre tu pedido en *${r.title}* (Ref: ${o.ref || 'sin referencia'}).`;
-    return `<div class="card">
-      <div class="row" style="justify-content:space-between"><b>${esc(o.name)} · ${esc(o.cedula)}</b><span class="st ${esc(o.status)}">${esc(o.status)}</span></div>
-      <div class="mu">${esc(o.phone)} · ${esc(o.method || '')} · ${new Date(o.created_at).toLocaleString('es-VE')}</div>
-      <div style="margin:6px 0"><b>${o.qty} boleto(s)</b> · ${amtLabel} · Ref: <b>${esc(o.ref || '—')}</b></div>
-      ${nums.length ? `<div class="nums">${nums.map(n => `<span>${n}</span>`).join('')}</div>` : ''}
-      ${o.cancel_reason ? `<p class="mu" style="color:#fda4af">Motivo: ${esc(o.cancel_reason)}</p>` : ''}
-      <div class="row" style="margin-top:10px">
-        ${o.proof_url ? `<button data-p="${esc(o.proof_url)}" data-ref="${esc(o.ref || '')}" data-amt="${esc(amtLabel)}">🧾 Comprobante</button>` : ''}
-        <a href="https://wa.me/${wa}?text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener" style="text-decoration:none"><button type="button">💬 WhatsApp</button></a>
-        ${o.status != 'aprobado' ? `<button class="ok" data-a="${o.id}">✓ Aprobar</button>` : ''}
-        ${o.status != 'cancelado' ? `<button class="no" data-c="${o.id}">✕ Cancelar</button>` : ''}
-        ${o.status == 'cancelado' ? `<button class="ac" data-regen="${o.id}">♻️ Regenerar libres</button>` : ''}
-      </div>
-    </div>`;
-  }).join('') || '<div class="card"><p class="mu" style="margin:0">No hay pedidos en esta categoría.</p></div>'}`;
-
-  document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { FLT = b.dataset.s; orders(r); });
-  $('#mflt') && ($('#mflt').onchange = e => { METHOD_FLT = e.target.value; orders(r); });
-  document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => openProof(b.dataset.p, b.dataset.ref, b.dataset.amt));
-  document.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
-    b.disabled = true;
-    const {error} = await sb.rpc('set_order_status', {oid: b.dataset.a, st: 'aprobado'});
-    if (error) { b.disabled = false; return alert(error.message); }
-    toast('✅ Pedido aprobado');
-    home();
+  host.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { FLT = b.dataset.s; METHOD_FLT = 'ALL'; CURRENCY_FLT = 'ALL'; orders(r); });
+  $('#mflt')?.addEventListener('change', e => { METHOD_FLT = e.target.value; orders(r); });
+  $('#cflt')?.addEventListener('change', e => { CURRENCY_FLT = e.target.value; orders(r); });
+  host.querySelectorAll('[data-p]').forEach(b => b.onclick = () => openProof(b.dataset.p, b.dataset.ref, b.dataset.amt));
+  host.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
+    if (b.disabled) return;
+    setBusy(b, true, 'Aprobando…');
+    try {
+      const {error} = await sb.rpc('set_order_status', {oid: b.dataset.a, st: 'aprobado'});
+      if (error) throw error;
+      toast('Pedido aprobado correctamente', 'success');
+      await home();
+    } catch (error) {
+      setBusy(b, false);
+      toast(friendlyError(error, 'No se pudo aprobar el pedido.'), 'error');
+    }
   });
-  document.querySelectorAll('[data-c]').forEach(b => b.onclick = async () => {
-    if (!confirm('¿Cancelar este pedido? Sus boletos quedan libres y el comprador verá el motivo.')) return;
-    const m = prompt('Motivo de la cancelación (el comprador lo verá):');
-    if (m === null) return;
-    b.disabled = true;
-    const {error} = await sb.rpc('set_order_status', {oid: b.dataset.c, st: 'cancelado', reason: m});
-    if (error) { b.disabled = false; return alert(error.message); }
-    toast('Pedido cancelado y boletos liberados');
-    home();
+  host.querySelectorAll('[data-c]').forEach(b => b.onclick = async () => {
+    const reason = prompt('Indica el motivo de cancelación. El comprador podrá verlo:');
+    if (reason === null) return;
+    if (!reason.trim()) return toast('El motivo de cancelación es obligatorio.', 'error');
+    if (!confirm('¿Confirmas cancelar el pedido y liberar sus boletos?')) return;
+    setBusy(b, true, 'Cancelando…');
+    try {
+      const {error} = await sb.rpc('set_order_status', {oid: b.dataset.c, st: 'cancelado', reason: reason.trim()});
+      if (error) throw error;
+      toast('Pedido cancelado y boletos liberados', 'success');
+      await home();
+    } catch (error) {
+      setBusy(b, false);
+      toast(friendlyError(error, 'No se pudo cancelar el pedido.'), 'error');
+    }
   });
-  document.querySelectorAll('[data-regen]').forEach(b => b.onclick = async () => {
-    if (!confirm('¿Regenerar los boletos libres de este pedido cancelado?')) return;
-    b.disabled = true;
-    const {data: res} = await sb.rpc('reassign_cancelled_order', {p_order_id: b.dataset.regen, p_preferred_num: null});
-    toast(res?.ok ? res.message : (res?.error || 'No se pudo regenerar'));
-    home();
+  host.querySelectorAll('[data-regen]').forEach(b => b.onclick = async () => {
+    if (!confirm('¿Regenerar y aprobar el pedido? Se asignará nuevamente la cantidad completa de boletos.')) return;
+    setBusy(b, true, 'Regenerando…');
+    try {
+      const {data: res, error} = await sb.rpc('reassign_cancelled_order', {p_order_id: b.dataset.regen, p_preferred_num: null});
+      if (error) throw error;
+      if (!res?.ok) throw new Error(res?.error || 'No se pudo regenerar el pedido.');
+      toast(res.message || 'Pedido regenerado', 'success');
+      await home();
+    } catch (error) {
+      setBusy(b, false);
+      toast(friendlyError(error, 'No se pudo regenerar el pedido.'), 'error');
+    }
   });
 }
+
+
 
 async function openProof(path, ref = '', amt = '') {
   const {data} = await sb.storage.from('comprobantes').createSignedUrl(path, 300);
@@ -880,8 +1027,8 @@ async function settingsView() {
   const syncColors = () => {
     const p = $('#pc').value;
     const sec = $('#sc').value;
-    document.documentElement.style.setProperty('--ac', p);
-    document.documentElement.style.setProperty('--ac2', sec);
+    document.documentElement.style.setProperty('--accent', p);
+    document.documentElement.style.setProperty('--accent-2', sec);
     document.querySelectorAll('#sw-primary .swatch').forEach(sw => sw.classList.toggle('active', sw.dataset.hex.toLowerCase() === p.toLowerCase()));
   };
   $('#pc').oninput = syncColors;
@@ -1099,13 +1246,16 @@ function renderPayMethods(methods) {
 }
 
 let RT_ORD = null;
-sb.channel('o').on('postgres_changes', {event: '*', schema: 'public', table: 'orders'}, () => {
-  clearTimeout(RT_ORD);
-  RT_ORD = setTimeout(() => {
-    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
-    if (RID && VIEW === 'home' && !typing && !document.querySelector('.modal-bg')) home();
-  }, 1500);
-}).subscribe();
+sb.channel('admin-orders-live')
+  .on('postgres_changes', {event: '*', schema: 'public', table: 'orders'}, () => {
+    clearTimeout(RT_ORD);
+    RT_ORD = setTimeout(() => {
+      const editing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
+      if (VIEW === 'home' && ACTIVE_TAB === 'rifas' && !editing && !document.querySelector('.modal-bg')) home();
+    }, 1200);
+  }).subscribe();
+
+
 start();
 </script>
 </body>
