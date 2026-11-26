@@ -543,7 +543,7 @@ addEventListener('scroll', () => { AUTO = false; }, {passive: true});
 async function load(more) {
   if (!more) {
     if (R && busy()) { PENDING = true; return; }
-    sb.rpc('clean_expired_orders').catch(() => {});
+    Promise.resolve(sb.rpc('clean_expired_orders')).catch(() => {});
     const [, {data: all}, h0] = await Promise.all([
       loadSettings(),
       sb.from('raffles').select('*').order('created_at', {ascending: false}),
