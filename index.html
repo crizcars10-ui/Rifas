@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#060b16">
+<meta name="description" content="Participa en rifas, selecciona tus boletos y consulta tus compras de forma sencilla y transparente.">
+<meta name="color-scheme" content="dark light">
 <title>Rifas</title>
 <link rel="preconnect" href="https://dyzlprijwoxyxvynlkai.supabase.co">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
@@ -243,6 +245,71 @@ dialog::backdrop{background:rgba(2,6,15,.8);backdrop-filter:blur(5px)}
 .spin{display:inline-block;width:15px;height:15px;border:2.5px solid rgba(11,15,25,.3);border-top-color:#0b0f19;border-radius:50%;animation:rot .7s linear infinite;vertical-align:-3px;margin-right:8px}
 @keyframes rot{to{transform:rotate(360deg)}}
 .ok-pop{font-size:2.8rem;animation:popIn .5s cubic-bezier(.16,1,.3,1)}
+
+/* Capa de experiencia 2026: accesibilidad, tipografía fluida y modo claro manual */
+:root{
+  color-scheme:dark;
+  --radius:clamp(16px,2.4vw,22px);
+  --space:clamp(12px,2.6vw,18px);
+  --ease-out:cubic-bezier(.16,1,.3,1);
+  font-synthesis:none;
+  text-rendering:optimizeLegibility;
+}
+html{scroll-behavior:smooth;scroll-padding-top:82px}
+body{font-size:clamp(14px,.9rem + .12vw,16px);-webkit-font-smoothing:antialiased}
+h1{font-size:clamp(1.4rem,4.6vw,2rem)}
+h2{font-size:clamp(1rem,3.1vw,1.16rem)}
+button,input,select,textarea{font:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
+.tcell:focus-visible{outline:3px solid color-mix(in srgb,var(--ac) 78%,white);outline-offset:3px}
+button[disabled]{cursor:not-allowed}
+::selection{background:color-mix(in srgb,var(--ac) 35%,transparent)}
+.skip-link{position:fixed;top:8px;left:8px;z-index:1000;padding:10px 14px;border-radius:10px;background:var(--ac);color:#111;font-weight:900;transform:translateY(-150%);transition:transform .2s}
+.skip-link:focus{transform:translateY(0)}
+.theme-toggle{width:40px;height:40px;flex:0 0 40px;padding:0;display:grid;place-items:center;border-radius:12px;background:var(--card-solid);border:1px solid var(--line);color:var(--tx)}
+body.user-dark{color-scheme:dark;--bg:#060b16;--bg2:#0b1324;--card:rgba(17,28,50,.92);--card-solid:#111c32;--line:rgba(255,255,255,.10);--tx:#f8fafc;--mu:#94a3b8;background:linear-gradient(180deg,#060b16,#0b1324)}
+body.user-dark input,body.user-dark select,body.user-dark .qty-box,body.user-dark .pk button,body.user-dark .tabs,body.user-dark .tgrid,body.user-dark .tcell,body.user-dark .pay-card,body.user-dark .total-box,body.user-dark .cd div{background:#081020;color:#f8fafc}
+body.user-light{
+  color-scheme:light;
+  --bg:#f1f5f9;--bg2:#e8eef5;--card:rgba(255,255,255,.94);--card-solid:#fff;
+  --line:rgba(15,23,42,.13);--tx:#111827;--mu:#526174;--glow:rgba(180,112,0,.18);
+  background:linear-gradient(180deg,#f8fafc,#edf2f7);
+}
+body.user-light .top,body.user-light .bot{background:rgba(248,250,252,.9)}
+body.user-light input,body.user-light select,body.user-light .qty-box,
+body.user-light .pk button,body.user-light .tabs,body.user-light .tgrid,
+body.user-light .tcell,body.user-light .pay-card,body.user-light .total-box,
+body.user-light .cd div,body.user-light .stat{background:#fff;color:#111827}
+body.user-light .tcell.taken{background:#e2e8f0;color:#64748b}
+body.user-light dialog{background:#fff;color:#111827}
+body.user-light .modal{background:#fff;color:#111827}
+body.user-light .nums span{background:#fff8e6;color:#7c4a00}
+body.user-light .theme-toggle{background:#fff;color:#111827}
+body.user-light .bar{background:#dbe3ec}
+body.user-light .car-dots{background:rgba(15,23,42,.72)}
+.brand{touch-action:pan-y}
+.tcell{min-height:36px;display:grid;place-items:center}
+.tgrid{overscroll-behavior:contain;scrollbar-gutter:stable}
+#dlg{overscroll-behavior:contain}
+.proof{cursor:pointer}
+@media(min-width:760px){
+  main{max-width:760px;padding:20px}
+  .top{margin:-20px -20px 18px;padding:14px 20px}
+  .car-slide img{height:clamp(245px,38vw,360px)}
+  .tgrid{grid-template-columns:repeat(8,minmax(0,1fr));max-height:300px}
+}
+@media(max-width:380px){
+  main{padding:10px}
+  .top{margin:-10px -10px 12px;padding:10px}
+  .btn-ghost{padding:7px 9px;font-size:.8rem}
+  .pk{gap:7px}
+  .pk button{font-size:.94rem;padding:12px 2px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
 </style>
 </head>
 <body>
@@ -261,13 +328,13 @@ dialog::backdrop{background:rgba(2,6,15,.8);backdrop-filter:blur(5px)}
   </div>
 </div>
 <a class="wa-float hid" id="wafloat" href="#" target="_blank" rel="noopener" title="Soporte por WhatsApp">💬</a>
-<dialog id="dlg"></dialog>
+<dialog id="dlg" aria-label="Ventana de compra y consultas"></dialog>
 
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const {SB_URL, SB_KEY, BRAND, ADMIN_PATH, ADMIN_FALLBACK} = window.CFG || {};
-if (typeof supabase == 'undefined' || !SB_URL || /PEGA/.test(SB_URL)) {
+if (typeof supabase == 'undefined' || !SB_URL || !SB_KEY || /PEGA/i.test(SB_URL) || /PEGA/i.test(SB_KEY)) {
   document.querySelector('main').innerHTML = '<div class="card"><h2>Falta configurar</h2><p class="mu">Verifica config.js y tu conexión.</p></div>';
   throw 'CFG';
 }
@@ -322,11 +389,30 @@ function formatMoneyForMethod(ticketQty, raffle, methodObj) {
   };
 }
 const round2 = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+async function copyText(value) {
+  const text = String(value ?? '');
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (_) {}
+  try {
+    const area = document.createElement('textarea');
+    area.value = text; area.setAttribute('readonly', '');
+    area.style.position = 'fixed'; area.style.opacity = '0';
+    document.body.appendChild(area); area.select();
+    const ok = document.execCommand('copy'); area.remove();
+    return !!ok;
+  } catch (_) { return false; }
+}
 
 let ACTIVES = [], ALL_RAFFLES = [], IDX = 0, R = null, PAST = [], OFF = 0, MORE = false;
 let SMODE = 'num', CAR_TIMER = null, CD_TIMER = null, FX_TIMER = null, SETTINGS = null;
 const ST = {}, TOP = {}, TAKEN_CACHE = {};
 let CUR_ID = null, AUTO = true, PENDING = false, LAST_ACT = 0, SEARCH_RID = null, RT = null;
+let UI_THEME = 'dark';
+try { UI_THEME = localStorage.getItem('rifas_theme_mode') === 'light' ? 'light' : 'dark'; } catch (_) {}
 
 // Restaurar datos del comprador desde localStorage para compras recurrentes sin fricción
 let DRAFT = {ty: 'V'};
@@ -348,6 +434,8 @@ function saveBuyerProfile() {
 }
 
 function applyThemeAndFx() {
+  document.body.classList.toggle('user-light', UI_THEME === 'light');
+  document.body.classList.toggle('user-dark', UI_THEME === 'dark' && SETTINGS?.theme === 'blanco');
   const theme = SETTINGS?.theme || 'default';
   const animBg = SETTINGS?.animated_bg !== false;
   document.body.classList.remove('theme-navidad', 'theme-halloween', 'theme-azul', 'theme-negro', 'theme-blanco', 'theme-custom', 'anim-bg');
@@ -535,7 +623,7 @@ function render() {
   const app = $('#app');
   const brandName = SETTINGS?.brand_name || BRAND || 'Rifas';
   const logoHtml = SETTINGS?.logo_url ? `<img src="${esc(SETTINGS.logo_url)}" alt="">` : `<span class="brand-dot"></span>`;
-  const topBar = `<div class="top"><div class="brand" title="Mantén presionado 2s para acceder al panel">${logoHtml}<span>${esc(brandName)}</span></div><button id="mis" class="btn-ghost">🎟️ Mis tickets</button></div>`;
+  const topBar = `<div class="top"><div class="brand" title="Mantén presionado 2s para acceder al panel">${logoHtml}<span>${esc(brandName)}</span></div><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Cambiar tema" title="Cambiar tema">${UI_THEME === 'light' ? '☀️' : '🌙'}</button><button id="mis" class="btn-ghost">🎟️ Mis tickets</button></div>`;
 
   if (!R) {
     app.innerHTML = `${topBar}<div class="card"><h2>Sin sorteos activos</h2><p class="mu">Vuelve pronto o consulta tus boletos y sorteos anteriores.</p></div><div id="searchbox"></div>${histHtml(PAST)}${footerHtml()}`;
@@ -650,7 +738,7 @@ function searchCard() {
     ` : `
       <div class="row"><select id="sct" style="width:74px;margin:0"><option>V</option><option>E</option><option>J</option></select><input id="scv" inputmode="numeric" autocomplete="off" placeholder="Ej: 24551789" style="flex:1;margin:0"><button id="sb2" class="cta" style="width:auto;padding:12px 18px">Buscar</button></div>
     `}
-    <div id="sres" style="margin-top:10px"></div>
+    <div id="sres" style="margin-top:10px" aria-live="polite"></div>
   </div>`;
 }
 function renderSearch() { const b = $('#searchbox'); if (b) { b.innerHTML = searchCard(); bindSearch(); } }
@@ -684,8 +772,9 @@ function bindSearch() {
       sn.value = fmtNum(numVal, tot); msg('');
       const code = fmtNum(numVal, tot), rid = sr.value;
       out.innerHTML = '<span class="mu">Consultando…</span>';
-      const {data} = await sb.rpc('ticket_owner', {r: rid, n: numVal});
+      const {data, error} = await sb.rpc('ticket_owner', {r: rid, n: numVal});
       if (sr.value !== rid) return;
+      if (error) { out.innerHTML = '<div class="err-txt">No se pudo consultar ahora. Revisa tu conexión e inténtalo de nuevo.</div>'; return; }
       const w = (data || [])[0];
       if (!w) {
         out.innerHTML = rStatus !== 'activa'
@@ -700,8 +789,8 @@ function bindSearch() {
       const num = $('#scv').value.trim();
       if (num.length < 5) { out.innerHTML = '<div class="err-txt">Escribe tu cédula completa (mínimo 5 dígitos).</div>'; return; }
       out.innerHTML = '<span class="mu">Buscando tus compras…</span>';
-      const {data} = await sb.rpc('my_orders', {ced: $('#sct').value + num});
-      out.innerHTML = renderOrdersList(data || []);
+      const {data, error} = await sb.rpc('my_orders', {ced: $('#sct').value + num});
+      out.innerHTML = error ? '<div class="err-txt">No se pudo consultar ahora. Inténtalo nuevamente.</div>' : renderOrdersList(data || []);
     }
   };
 }
@@ -755,6 +844,16 @@ function bindHero() {
 }
 
 function bindStatic() {
+  const themeBtn = $('#theme-toggle');
+  if (themeBtn) themeBtn.onclick = () => {
+    UI_THEME = UI_THEME === 'light' ? 'dark' : 'light';
+    try { localStorage.setItem('rifas_theme_mode', UI_THEME); } catch (_) {}
+    document.body.classList.toggle('user-light', UI_THEME === 'light');
+    document.body.classList.toggle('user-dark', UI_THEME === 'dark' && SETTINGS?.theme === 'blanco');
+    themeBtn.textContent = UI_THEME === 'light' ? '☀️' : '🌙';
+    themeBtn.setAttribute('aria-label', UI_THEME === 'light' ? 'Activar tema oscuro' : 'Activar tema claro');
+    haptic(8);
+  };
   $('#vm') && ($('#vm').onclick = () => load(true));
   $('#mis') && ($('#mis').onclick = () => misTickets());
   $('#go').onclick = goAction;
@@ -1014,7 +1113,7 @@ function openCheckout(rf) {
   else if (rf.payment_info) methods = [...methods, {name: 'Otro método', currency: 'VES', fields: {}, details: rf.payment_info}];
   if (!methods.some(m => m.name === D.method)) D.method = methods[0].name;
   const sig = `${rf.id}|${n}|${(nums || []).join(',')}`;
-  if (D.sig !== sig) { D.sig = sig; D.oid = null; D.proofPath = null; }
+  if (D.sig !== sig) { D.sig = sig; D.oid = null; D.proofPath = null; D.reservedMethod = null; }
 
   const mObj = () => methods.find(m => m.name === D.method) || methods[0];
   const sum = `<div class="sum"><div style="min-width:0"><b>${esc(rf.title)}</b>
@@ -1079,13 +1178,21 @@ function openCheckout(rf) {
           </div>
           <div class="mu" style="font-size:.78rem;margin-top:4px">Equivale a ${bs(n * rf.price_usd * rf.rate)} · $${(n * rf.price_usd).toFixed(2)}</div>
         </div>`;
-      d.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => {
+      d.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
         haptic(10);
-        navigator.clipboard?.writeText(b.dataset.copy).catch(() => {});
-        const prev = b.textContent; b.textContent = '✓ Copiado'; setTimeout(() => { b.textContent = prev; }, 1400);
+        const ok = await copyText(b.dataset.copy);
+        const prev = b.textContent;
+        b.textContent = ok ? '✓ Copiado' : 'No se pudo copiar';
+        if (ok) setTimeout(() => { if (b.isConnected) b.textContent = prev; }, 1500);
       });
     };
-    d.querySelectorAll('#mch button').forEach(b => b.onclick = () => { haptic(8); D.method = b.dataset.m; paint(); });
+    d.querySelectorAll('#mch button').forEach(b => b.onclick = () => {
+      if (D.oid && D.reservedMethod && D.reservedMethod !== b.dataset.m) {
+        $('#er').textContent = 'Este pedido ya tiene una reserva con otro método de pago. Usa el método original o cierra y solicita ayuda al organizador.';
+        return;
+      }
+      haptic(8); D.method = b.dataset.m; paint();
+    });
     paint();
 
     let file = D.file || null;
@@ -1098,8 +1205,8 @@ function openCheckout(rf) {
     };
     $('#fl').onchange = e => {
       const f = e.target.files[0]; if (!f) return;
-      if (!/^image\//.test(f.type)) { $('#er').textContent = 'El comprobante debe ser una imagen.'; return; }
-      if (f.size > 20e6) { $('#er').textContent = 'La imagen pesa demasiado (máx 20 MB).'; return; }
+      if (!['image/jpeg','image/png','image/webp'].includes(f.type)) { $('#er').textContent = 'Formato no compatible. Usa una imagen JPG, PNG o WebP.'; return; }
+      if (f.size > 20e6) { $('#er').textContent = 'La imagen pesa demasiado (máx. 20 MB).'; return; }
       file = D.file = f; D.proofPath = null; $('#er').textContent = ''; showFile();
     };
     showFile();
@@ -1116,30 +1223,37 @@ function openCheckout(rf) {
       btn.disabled = true;
       try {
         const m = mObj(), money = formatMoneyForMethod(n, rf, m), ced = D.ty + D.ce;
-        if (!D.proofPath) {
-          working('Subiendo comprobante…');
-          const small = await compressImg(file);
-          const ext = (small.type.split('/')[1] || 'jpg').replace(/[^a-z0-9]/gi, '') || 'jpg';
-          const uid = crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2);
-          const path = `${rf.id}/${uid}.${ext}`;
-          const up = await sb.storage.from('comprobantes').upload(path, small, {contentType: small.type});
-          if (up.error) throw new Error('No pudimos subir la captura. Revisa tu señal e intenta de nuevo.');
-          D.proofPath = path;
-        }
+        // Primero se crea la reserva atómica. Así nunca se sube un comprobante
+        // sin un pedido asociado (evita archivos huérfanos en Storage).
         if (!D.oid) {
           working('Reservando boletos…');
           const {data: oid, error} = await sb.rpc('create_order', {r: rf.id, ced, nm: D.nm, ph: D.ph, st: '—', q: n, mth: m.name, pick: choose ? nums : null});
           if (error || !oid) throw new Error(friendly(error?.message));
           D.oid = oid;
+          D.reservedMethod = m.name;
+        } else if (D.reservedMethod && D.reservedMethod !== m.name) {
+          throw new Error('Este pedido ya reservó los boletos con otro método de pago. Continúa con el método seleccionado originalmente para evitar inconsistencias.');
+        }
+        working('Guardando los datos del pago…');
+        const extra = await sb.rpc('attach_order_extra', {oid: D.oid, p_email: D.em || '', p_currency: money.code, p_amount: money.amount, p_nums: choose ? nums : null});
+        if (extra.error) throw new Error(extra.error.message || 'No se pudieron guardar los datos de la moneda y el monto.');
+        if (!D.proofPath) {
+          working('Comprimiendo y subiendo comprobante…');
+          const small = await compressImg(file);
+          const ext = (small.type.split('/')[1] || 'jpeg').replace(/[^a-z0-9]/gi, '') || 'jpeg';
+          const uid = crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2);
+          const path = `${rf.id}/${uid}.${ext}`;
+          const up = await sb.storage.from('comprobantes').upload(path, small, {contentType: small.type || 'image/jpeg'});
+          if (up.error) throw new Error('La reserva quedó creada, pero no pudimos subir la captura. Tus boletos siguen reservados temporalmente; reintenta la carga.');
+          D.proofPath = path;
         }
         working('Validando referencia…');
         const ap = await sb.rpc('attach_proof', {oid: D.oid, rf: ref, url: D.proofPath});
-        if (ap.error) throw new Error(ap.error.message || 'No se pudo enlazar el comprobante.');
-        await sb.rpc('attach_order_extra', {oid: D.oid, p_email: D.em || '', p_currency: money.code, p_amount: money.amount, p_nums: choose ? nums : null});
+        if (ap.error) throw new Error(ap.error.message || 'No se pudo enlazar el comprobante. Revisa la referencia e inténtalo de nuevo.');
 
         const code = String(D.oid).slice(0, 8).toUpperCase();
         s.picked = []; s.qty = limits(rf).lo || 1;
-        Object.assign(D, {oid: null, proofPath: null, file: null, rf: '', sig: null});
+        Object.assign(D, {oid: null, proofPath: null, file: null, rf: '', sig: null, reservedMethod: null});
         haptic([20, 40, 20]);
         const wa = SETTINGS?.whatsapp ? `https://wa.me/${SETTINGS.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Hola, acabo de enviar mi pago.\nRifa: ${rf.title}\nCódigo: ${code}\nCédula: ${ced}\nReferencia: ${ref}`)}` : '';
         d.innerHTML = `<div style="text-align:center;padding:6px 0">
@@ -1173,7 +1287,7 @@ function renderOrdersList(list) {
       : bs(o.amount_bs);
     return `<div class="card" style="margin:10px 0;padding:13px">
       <div class="row" style="justify-content:space-between"><b>${esc(o.raffle)}</b><span class="st ${esc(o.status)}">${esc(o.status)}</span></div>
-      <div class="mu" style="margin-top:4px">${nf(o.qty)} boleto(s) · ${amtText} · Ref: <b>${esc(o.ref || '—')}</b></div>
+      <div class="mu" style="margin-top:4px">${nf(o.qty)} boleto(s) · ${amtText}</div>
       <div class="mu" style="font-size:.78rem">${new Date(o.created_at).toLocaleString('es-VE')}</div>
       ${o.status == 'cancelado' ? `<p style="color:#fda4af;font-size:.88rem;margin:8px 0 0">Motivo: ${esc(o.cancel_reason || 'Pago no verificado')}</p>` : ''}
       ${o.status == 'aprobado' ? `<div class="nums">${(o.nums || []).map(n => `<span>${fmtNum(n, o.total)}</span>`).join('')}</div>` : ''}
@@ -1193,7 +1307,7 @@ function misTickets(prefillCed) {
   <div class="row"><select id="mt" style="width:74px;margin:0"><option ${letter == 'V' ? 'selected' : ''}>V</option><option ${letter == 'E' ? 'selected' : ''}>E</option><option ${letter == 'J' ? 'selected' : ''}>J</option></select>
   <input id="mc" inputmode="numeric" value="${esc(digits)}" placeholder="Ej: 24551789" style="flex:1;margin:0">
   <button class="cta" id="bq" style="width:auto;padding:12px 16px">Ver</button></div>
-  <div id="rs" style="margin-top:10px"></div>`;
+  <div id="rs" style="margin-top:10px" aria-live="polite"></div>`;
   if (!d.open) d.showModal();
   $('#x').onclick = () => d.close();
   const runSearch = async () => {
@@ -1201,8 +1315,8 @@ function misTickets(prefillCed) {
     if (!c) return;
     if (/^\d+$/.test(c)) c = $('#mt').value + c;
     $('#rs').innerHTML = '<p class="mu">Consultando…</p>';
-    const {data} = await sb.rpc('my_orders', {ced: c});
-    $('#rs').innerHTML = renderOrdersList(data || []);
+    const {data, error} = await sb.rpc('my_orders', {ced: c});
+    $('#rs').innerHTML = error ? '<div class="err-txt">No se pudo consultar ahora. Revisa tu conexión e inténtalo de nuevo.</div>' : renderOrdersList(data || []);
   };
   $('#bq').onclick = runSearch;
   $('#mc').onkeydown = e => { if (e.key === 'Enter') runSearch(); };
@@ -1267,7 +1381,10 @@ sb.channel('r').on('postgres_changes', {event: '*', schema: 'public', table: 'ra
 }).subscribe();
 setInterval(() => load().catch(() => {}), 30000);
 setInterval(() => { if (PENDING && !busy()) load().catch(() => {}); }, 2000);
-$('#dlg').addEventListener('close', () => { if (R) { fixState(R); renderBody(); } });
+$('#dlg').addEventListener('close', () => {
+  if (DRAFT.url) { URL.revokeObjectURL(DRAFT.url); DRAFT.url = null; }
+  if (R) { fixState(R); renderBody(); }
+});
 </script>
 </body>
 </html>
