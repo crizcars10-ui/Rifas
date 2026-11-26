@@ -223,8 +223,8 @@ async function home() {
         <div class="card" style="padding:12px">
           <label>Ver pedidos de</label>
           <select id="ord-raffle" style="margin:0">
-            <option value="ALL" ${RID === 'ALL' ? 'selected' : ''}>🌐 Todas las rifas (historial unificado)</option>
-            \( {RAFFLES_CACHE.map(x => `<option value=" \){x.id}" \( {x.id == RID ? 'selected' : ''}> \){x.status == 'activa' ? (x.paused ? '⏸️' : '🟢') : '🔴'} ${esc(x.title)}</option>`).join('')}
+            <option value="ALL">Todas las rifas (historial unificado)</option>
+            ${RAFFLES_CACHE.map(x => '<option value="' + x.id + '">' + (x.status == 'activa' ? (x.paused ? 'P ' : 'OK ') : 'X ') + esc(x.title) + '</option>').join('')}
           </select>
         </div>
         <div id="od"></div>`;
@@ -240,6 +240,7 @@ async function home() {
       };
       $('#ord-raffle').onchange = go;
       go();
+    }
 }
     } else if (b.dataset.tab === 'buscar') {
       renderBuyerSearch();
