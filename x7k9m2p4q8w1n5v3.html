@@ -190,7 +190,7 @@ async function home() {
   Promise.resolve(sb.rpc('clean_expired_orders')).then(res => { if (res?.error) console.warn('Limpieza de reservas:', res.error.message); }, e => console.warn('Limpieza de reservas no disponible', e));
   const {data: rs} = await sb.from('raffles').select('*').order('created_at', {ascending: false});
   RAFFLES_CACHE = rs || [];
-  RID = (RID = (RID === 'ALL' || RAFFLES_CACHE.some(x => x.id == RID) ? RID : (RAFFLES_CACHE[0] && RAFFLES_CACHE[0].id)) || null;
+  RID = (RID === 'ALL' || RAFFLES_CACHE.some(x => x.id == RID) ? RID : (RAFFLES_CACHE[0] && RAFFLES_CACHE[0].id)) || null;;
   const activeCount = RAFFLES_CACHE.filter(x => x.status == 'activa' && !x.paused).length;
 
   $('#app').innerHTML = `
@@ -216,8 +216,7 @@ async function home() {
   document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
     document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
     if (b.dataset.tab === 'rifas') renderRaffles(RAFFLES_CACHE);
-    else if (b.dataset.tab === 'pedidos') {
-      } else if (b.dataset.tab === 'pedidos') {
+else if (b.dataset.tab === 'pedidos') {
       VIEW = 'home';
       $('#main').innerHTML = `
         <div class="card" style="padding:12px">
@@ -240,7 +239,6 @@ async function home() {
       };
       $('#ord-raffle').onchange = go;
       go();
-    }
 }
     } else if (b.dataset.tab === 'buscar') {
       renderBuyerSearch();
