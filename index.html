@@ -1225,8 +1225,7 @@ function renderBody() {
 
 function footerHtml() {
   const s = SETTINGS || {};
-  let socials = '';
- const netList = [
+ const socials = [
   s.instagram && `<a href="https://instagram.com/${esc(s.instagram.replace(/^@/, ''))}" target="_blank" rel="noopener">${socialIcon('instagram')} Instagram</a>`,
   s.tiktok    && `<a href="https://tiktok.com/@${esc(s.tiktok.replace(/^@/, ''))}" target="_blank" rel="noopener">${socialIcon('tiktok')} TikTok</a>`,
   s.facebook  && `<a href="${esc(s.facebook.startsWith('http') ? s.facebook : 'https://facebook.com/' + s.facebook.replace(/^@/, ''))}" target="_blank" rel="noopener">${socialIcon('facebook')} Facebook</a>`,
