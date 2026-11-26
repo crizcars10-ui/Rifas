@@ -1214,6 +1214,117 @@ login = function(errMsg=''){
 /* Pedidos: búsqueda local instantánea, filtros por método y moneda, acciones idempotentes visualmente.
    La transición real y los bloqueos de concurrencia siguen siendo responsabilidad de las RPC. */
 orders = async function(r){
+  const host = $('#od'); if (!host) return;
+  const allMode = !r;
+  host.innerHTML = '<div class="card"><p class="mu">Cargando pedidos…</p></div>';
+
+  let q = sb.from('orders').select('*,tickets(num),raffles(title,total,status)').eq('status', FLT).order('created_at', {ascending: false}).limit(250);
+  if (!allMode) q = q.eq('raffle_id', r.id);
+
+  const {data, error} = await q;
+  if (error) {
+    host.innerHTML = `<div class="card"><p class="mu" role="alert">${esc(humanError(error,'No se pudieron cargar los pedidos.'))}</p><button id="retry-orders">Reintentar</button></div>`;
+    $('#retry-orders').onclick = () => orders(r);
+    return;
+  }
+  if (!$('#od') || VIEW !== 'home') return;
+  if (!allMode && RID !== r.id) return;
+  if (allMode && RID !== 'ALL') return;
+
+  const rows = data || [];
+  const methods = [...new Set(rows.map(x => x.method).filter(Boolean))].sort();
+  const currencies = [...new Set(rows.map(x => x.currency || 'VES').filter(Boolean))].sort();
+  const titleOf = o => o.raffles?.title || RAFFLES_CACHE.find(x => x.id === o.raffle_id)?.title || 'Rifa';
+  const totalOf = o => o.raffles?.total || RAFFLES_CACHE.find(x => x.id === o.raffle_id)?.total || 1000;
+
+  host.innerHTML = `<section aria-label="Gestión de pedidos">
+    <div class="row" style="margin:12px 0">${['pendiente','aprobado','cancelado'].map(st =>
+      `<button class="\( {st === FLT ? 'ac' : ''}" style="flex:1;text-transform:capitalize" data-s=" \){st}" aria-pressed="\( {st === FLT}"> \){st}</button>`
+    ).join('')}</div>
+    <div class="order-tools">
+      <input id="order-q" type="search" placeholder="Buscar nombre, cédula, teléfono o referencia…" aria-label="Buscar pedidos">
+      <select id="order-method" aria-label="Filtrar método"><option value="ALL">Todos los métodos</option>\( {methods.map(x => `<option value=" \){esc(x)}">${esc(x)}</option>`).join('')}</select>
+      <select id="order-currency" aria-label="Filtrar moneda"><option value="ALL">Todas las monedas</option>\( {currencies.map(x => `<option value=" \){esc(x)}">${esc(x)}</option>`).join('')}</select>
+    </div>
+    <p class="mu" id="order-count" aria-live="polite">${rows.length} pedidos · ${allMode ? 'todas las rifas' : esc(r.title)} · máx. 250</p>
+    <div id="order-list"></div>
+  </section>`;
+
+  const list = $('#order-list'), qEl = $('#order-q'), mf = $('#order-method'), cf = $('#order-currency');
+  const render = () => {
+    const term = qEl.value.trim().toLocaleLowerCase('es'), method = mf.value, currency = cf.value;
+    const filtered = rows.filter(o => {
+      const hay = [o.name, o.cedula, o.phone, o.email, o.ref, o.method, o.currency, titleOf(o)].join(' ').toLocaleLowerCase('es');
+      return (!term || hay.includes(term)) && (method === 'ALL' || o.method === method) && (currency === 'ALL' || (o.currency || 'VES') === currency);
+    });
+    \( ('#order-count').textContent = ` \){filtered.length} de ${rows.length} · ${allMode ? 'todas las rifas' : 'esta rifa'} · orden por fecha`;
+    list.innerHTML = filtered.map(o => {
+      const total = totalOf(o);
+      const nums = (o.tickets || []).map(t => fmtNum(t.num, total)).sort();
+      const amount = (o.currency && o.currency !== 'VES' && Number(o.amount_currency) > 0)
+        ? `${Number(o.amount_currency).toLocaleString('es-VE', {minimumFractionDigits: 2, maximumFractionDigits: 2})} \( {esc(o.currency)} ( \){bs(o.amount_bs)})`
+        : bs(o.amount_bs);
+      const wa = (o.phone || '').replace(/\D/g, '').replace(/^0/, '58');
+      const rTitle = titleOf(o);
+      const msg = o.status === 'aprobado'
+        ? `¡Hola \( {o.name}! Tu pago para * \){rTitle}* fue APROBADO. Tus números: ${nums.join(', ')}. ¡Mucha suerte!`
+        : `Hola \( {o.name}, te contactamos por tu pedido de * \){rTitle}* (ref. ${o.ref || 'sin referencia'}).`;
+      return `<article class="card order-card" data-order="${o.id}">
+        <div class="row" style="justify-content:space-between"><b>${esc(o.name)} · ${esc(o.cedula)}</b><span class="st \( {esc(o.status)}"> \){esc(o.status)}</span></div>
+        \( {allMode ? `<div class="mu" style="margin-top:2px">🎯 <b> \){esc(rTitle)}</b></div>` : ''}
+        <div class="mu">${esc(o.phone)} · ${esc(o.method || '')} · ${new Date(o.created_at).toLocaleString('es-VE')}</div>
+        <div style="margin:7px 0"><b>${Number(o.qty || 0).toLocaleString('es-VE')} boleto(s)</b> · ${amount} · Ref:
+          <button type="button" class="ref-copy" data-copy="\( {esc(o.ref || '')}" title="Copiar referencia"> \){esc(o.ref || '—')} ⧉</button></div>
+        \( {nums.length ? `<div class="nums"> \){nums.map(n => `<span>${n}</span>`).join('')}</div>` : ''}
+        ${o.cancel_reason ? `<p class="mu" style="color:#fda4af">Motivo: ${esc(o.cancel_reason)}</p>` : ''}
+        <div class="row" style="margin-top:10px">
+          \( {o.proof_url ? `<button type="button" data-proof=" \){esc(o.proof_url)}" data-ref="\( {esc(o.ref || '')}" data-amt=" \){esc(amount)}">🧾 Comprobante</button>` : ''}
+          \( {wa ? `<a href="https://wa.me/ \){wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener noreferrer"><button type="button">💬 WhatsApp</button></a>` : ''}
+          \( {o.status === 'pendiente' ? `<button type="button" class="ok" data-approve=" \){o.id}">✓ Aprobar</button><button type="button" class="no" data-cancel="${o.id}">✕ Cancelar</button>` : ''}
+          \( {o.status === 'cancelado' ? `<button type="button" class="ac" data-regen=" \){o.id}">♻️ Regenerar libres</button>` : ''}
+        </div>
+      </article>`;
+    }).join('') || '<div class="card"><p class="mu">No hay pedidos que coincidan con estos filtros.</p></div>';
+
+    list.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyText(b.dataset.copy));
+    list.querySelectorAll('[data-proof]').forEach(b => b.onclick = () => openProof(b.dataset.proof, b.dataset.ref, b.dataset.amt));
+    list.querySelectorAll('[data-approve]').forEach(b => b.onclick = async () => {
+      if (!confirm('¿Confirmas que el comprobante y el monto corresponden a este pedido?')) return;
+      setBusy(b, true, 'Aprobando…');
+      try {
+        const {error} = await sb.rpc('set_order_status', {oid: b.dataset.approve, st: 'aprobado'});
+        if (error) throw error;
+        toast('Pedido aprobado');
+        await orders(r);
+      } catch (e) {
+        setBusy(b, false);
+        toast(humanError(e, 'No se pudo aprobar.'), 'error');
+      }
+    });
+    list.querySelectorAll('[data-cancel]').forEach(b => b.onclick = () => {
+      const fakeR = r || {id: rows.find(x => x.id === b.dataset.cancel)?.raffle_id, title: titleOf(rows.find(x => x.id === b.dataset.cancel) || {})};
+      cancelOrder(b.dataset.cancel, fakeR, b);
+    });
+    list.querySelectorAll('[data-regen]').forEach(b => b.onclick = async () => {
+      if (!confirm('Se intentarán recuperar los números históricos disponibles. ¿Continuar?')) return;
+      setBusy(b, true, 'Regenerando…');
+      try {
+        const {data, error} = await sb.rpc('reassign_cancelled_order', {p_order_id: b.dataset.regen, p_preferred_num: null});
+        if (error) throw error;
+        if (!data?.ok) throw new Error(data?.error || 'No se pudo regenerar');
+        toast(data.message || 'Pedido regenerado');
+        await orders(r);
+      } catch (e) {
+        setBusy(b, false);
+        toast(humanError(e, 'No fue posible regenerar.'), 'error');
+      }
+    });
+  };
+
+  qEl.oninput = render; mf.onchange = render; cf.onchange = render;
+  host.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { FLT = b.dataset.s; orders(r); });
+  render();
+};
   const host=$('#od');if(!host)return;
   const requestKey=`${r.id}:${FLT}`;
   host.innerHTML='<div class="card"><div class="skeleton"></div><p class="mu">Cargando pedidos…</p></div>';
