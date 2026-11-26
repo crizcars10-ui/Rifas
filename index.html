@@ -1,4 +1,4 @@
-<!doctype html>
+ <!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -322,6 +322,143 @@ dialog::backdrop{background:rgba(2,6,15,.85);backdrop-filter:blur(8px)}
   .pk button:nth-child(4) { animation-delay: 0.2s; } .pk button:nth-child(5) { animation-delay: 0.25s; } .pk button:nth-child(6) { animation-delay: 0.3s; }
 }
 @keyframes staggerIn { from { opacity: 0; transform: translateY(20px) scale(0.95); } to { opacity: 1; transform: none; } }
+
+/* ==========================================================================
+   CLASES FALTANTES, UTILIDADES, BOTONES, FOOTER Y ESTADOS
+   ========================================================================== */
+.hid{display:none!important}
+
+/* Aviso de red: oculto por defecto y visible solo con body.offline */
+.net-banner{
+  display:none;position:sticky;top:0;z-index:40;
+  padding:10px 14px;text-align:center;font-size:.82rem;font-weight:700;
+  background:linear-gradient(90deg,rgba(245,158,11,.95),rgba(239,68,68,.95));
+  color:#080d18;backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,.25)
+}
+body.offline .net-banner{display:block}
+body.offline .top{top:38px}
+
+/* Skeletons de carga inicial */
+.skel{
+  border-radius:var(--radius);
+  background:linear-gradient(90deg,rgba(255,255,255,.04) 25%,rgba(255,255,255,.11) 50%,rgba(255,255,255,.04) 75%);
+  background-size:200% 100%;animation:skelPulse 1.4s ease-in-out infinite;
+  border:1px solid var(--line)
+}
+@keyframes skelPulse{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* Botones secundarios / fantasma con contraste y margen coherentes */
+.btn-ghost{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  border:1px solid var(--rim-light);background:rgba(255,255,255,.06);
+  color:var(--tx);font-weight:800;font-size:.9rem;cursor:pointer;
+  transition:transform .2s var(--ease-spring),background .2s,border-color .2s;
+  position:relative;overflow:hidden;white-space:nowrap
+}
+.btn-ghost:hover{background:rgba(255,255,255,.12);border-color:var(--rim-light-strong)}
+.btn-ghost:active{transform:scale(.95)}
+
+.back-btn{
+  display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:12px;
+  border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ac);
+  font-weight:800;font-size:.9rem;cursor:pointer;position:relative;overflow:hidden;
+  transition:transform .2s var(--ease-spring),background .2s
+}
+.back-btn:active{transform:scale(.95)}
+
+/* Contador del carrusel */
+.car-count{
+  position:absolute;top:12px;right:12px;z-index:5;
+  padding:4px 10px;border-radius:99px;font-size:.75rem;font-weight:800;
+  color:#fff;background:rgba(6,11,22,.65);border:1px solid rgba(255,255,255,.2);
+  backdrop-filter:blur(10px)
+}
+
+/* Chips de números elegidos o aprobados */
+.nums{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.nums span{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:6px 11px;border-radius:10px;font-size:.86rem;font-weight:800;
+  font-variant-numeric:tabular-nums;
+  background:rgba(255,255,255,.07);border:1px solid var(--rim-light);color:var(--tx)
+}
+
+/* Estados de pedidos en "Mis tickets" */
+.st{
+  padding:4px 10px;border-radius:99px;font-size:.72rem;font-weight:900;
+  text-transform:uppercase;letter-spacing:.04em
+}
+.st.aprobado{background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(16,185,129,.45)}
+.st.pendiente{background:rgba(245,158,11,.18);color:#fde68a;border:1px solid rgba(245,158,11,.45)}
+.st.cancelado{background:rgba(239,68,68,.18);color:#fca5a5;border:1px solid rgba(239,68,68,.45)}
+
+/* Etiquetas y controles del checkout */
+.lb{display:block;font-size:.84rem;margin-bottom:4px}
+.mchips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+.mchips button{
+  border:1px solid var(--rim-light);background:rgba(255,255,255,.05);
+  color:var(--tx);font-weight:800;font-size:.88rem;cursor:pointer;
+  position:relative;overflow:hidden;transition:all .2s var(--ease-spring)
+}
+.mchips button.on{
+  background:linear-gradient(135deg,var(--ac),var(--ac2));color:#0b0f19;
+  border-color:transparent;box-shadow:0 6px 18px var(--ambient-glow)
+}
+.mchips button.on .mu{color:#0b0f19;opacity:.8}
+
+.proof{
+  display:flex;align-items:center;gap:12px;border:1.5px dashed var(--rim-light);
+  background:rgba(8,16,32,.45);cursor:pointer;transition:border-color .2s,background .2s
+}
+.proof:hover{border-color:var(--ac);background:rgba(8,16,32,.7)}
+.proof img{object-fit:cover;flex-shrink:0}
+
+.total-box{border:1px solid var(--rim-light)}
+
+/* Pie de página: enlaces legibles y con buen contraste */
+.footer a{
+  color:var(--ac);text-decoration:none;font-weight:700;font-size:.9rem;
+  padding:4px 8px;border-radius:8px;transition:background .2s,color .2s
+}
+.footer a:hover{background:rgba(255,255,255,.07);color:var(--tx)}
+
+/* Modo claro manual del usuario */
+body.user-light{
+  --bg:#f1f5f9;--bg2:#e2e8f0;--card:rgba(255,255,255,.88);--card-solid:#ffffff;
+  --line:rgba(15,23,42,.14);--tx:#0f172a;--mu:#475569;
+  --rim-light:rgba(15,23,42,.14);--rim-light-strong:rgba(255,255,255,.9);
+  --scrim-top:rgba(15,23,42,0);--scrim-bottom:rgba(15,23,42,.88);
+  background:linear-gradient(180deg,#f8fafc 0%,#e2e8f0 100%)
+}
+body.user-light h1{background:linear-gradient(to right,#0f172a,#334155);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+body.user-light input,body.user-light select,body.user-light textarea{background:rgba(255,255,255,.85);color:#0f172a}
+body.user-light .tabs{background:rgba(15,23,42,.06)}
+body.user-light .cd div,body.user-light .qty-box,body.user-light .tgrid,body.user-light .proof{background:rgba(255,255,255,.75)}
+body.user-light .tcell{background:rgba(15,23,42,.04);color:#0f172a}
+
+/* Micro-animaciones usadas en JS */
+.swap{animation:fadeUp .32s var(--ease-out) both}
+@keyframes shake{
+  0%,100%{transform:translateX(0)}
+  20%{transform:translateX(-6px)}
+  40%{transform:translateX(6px)}
+  60%{transform:translateX(-4px)}
+  80%{transform:translateX(4px)}
+}
+.spin{
+  display:inline-block;width:16px;height:16px;margin-right:8px;vertical-align:-3px;
+  border:2px solid rgba(11,15,25,.25);border-top-color:#0b0f19;border-radius:50%;
+  animation:spinAnim .7s linear infinite
+}
+@keyframes spinAnim{to{transform:rotate(360deg)}}
+.ok-pop{font-size:3rem;line-height:1;margin-bottom:10px;animation:popIn .45s var(--ease-spring)}
+
+/* Ajuste de separación en móvil para barra inferior y botón de WhatsApp */
+@media (max-width:480px){
+  .bot .in{gap:10px}
+  #go{padding:12px 18px!important;font-size:1rem!important}
+  .wa-float{width:48px;height:48px;font-size:1.45rem;right:12px;bottom:calc(96px + env(safe-area-inset-bottom, 0px))}
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
