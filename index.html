@@ -727,7 +727,8 @@ async function copyText(value) {
   try { const area = document.createElement('textarea'); area.value = text; area.setAttribute('readonly', ''); area.style.position = 'fixed'; area.style.opacity = '0'; document.body.appendChild(area); area.select(); const ok = document.execCommand('copy'); area.remove(); return !!ok; } catch (_) { return false; }
 }
 
-let ACTIVES = [], ALL_RAFFLES = [], IDX = 0, R = null, PAST = [], OFF = 0, MORE = false;
+let SMODE = 'num', CAR_TIMER = null, CD_TIMER = null, FX_TIMER = null, CHAR_TIMER = null, SETTINGS = null;
+ 
 let SMODE = 'num', CAR_TIMER = null, CD_TIMER = null, FX_TIMER = null, SETTINGS = null;
 const ST = {}, TOP = {}, TAKEN_CACHE = {};
 let CUR_ID = null, AUTO = true, PENDING = false, LAST_ACT = 0, SEARCH_RID = null, RT = null;
@@ -750,7 +751,7 @@ function applyThemeAndFx() {
   const theme = SETTINGS?.theme || 'default';
   const animBg = SETTINGS?.animated_bg !== false;
   document.body.className = document.body.className.replace(/theme-\w+/g, '').trim();
-  if (theme && theme !== 'default') document.body.classList.add('theme-' + theme);
+  f (theme && theme !== 'default') document.body.classList.add('theme-' + theme);
   
   if (SETTINGS?.primary_color) document.documentElement.style.setProperty('--ac', SETTINGS.primary_color);
   if (SETTINGS?.secondary_color) document.documentElement.style.setProperty('--ac2', SETTINGS.secondary_color);
