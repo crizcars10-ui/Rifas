@@ -11,10 +11,10 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <style>
 /* ==========================================================================
-   DOPAMINE UI 2027 - CORE VARIABLES & THEMES
+   DOPAMINE UI 2027 - CORE VARIABLES & THEMES (CORREGIDO)
    ========================================================================== */
 :root{
-  --bg:#060b16;--bg2:#0b1324;--card:rgba(17,28,50,.7);--card-solid:#111c32;
+  --bg:#060b16;--bg2:#0b1324;--card:rgba(17,28,50,.75);--card-solid:#111c32;
   --line:rgba(255,255,255,.12);--ac:#ffb703;--ac2:#fb8500;
   --tx:#f8fafc;--mu:#94a3b8;--ok:#10b981;--warn:#f59e0b;--err:#ef4444;
   --glow:rgba(255,183,3,.3);--radius:24px;
@@ -32,7 +32,8 @@ input, textarea { user-select: text; }
 body{
   margin:0;color:var(--tx);
   font:15px/1.5 'Inter',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
-  padding-bottom:130px;
+  /* Aumentado para evitar que la barra inferior o WA flotante tapen el contenido */
+  padding-bottom:165px; 
   background:
     radial-gradient(circle at 10% -10%,color-mix(in srgb,var(--ac) 25%,transparent),transparent 50%),
     radial-gradient(circle at 90% 10%,color-mix(in srgb,var(--ac2) 20%,transparent),transparent 50%),
@@ -89,7 +90,7 @@ body.theme-blanco{
 }
 
 /* ==========================================================================
-   UI PRINCIPAL - GLASSMORPHISM 2.0
+   UI PRINCIPAL - GLASSMORPHISM 2.0 CON 3D TILT
    ========================================================================== */
 main{max-width:540px;margin:auto;padding:14px;position:relative;z-index:2}
 .top{
@@ -102,28 +103,35 @@ main{max-width:540px;margin:auto;padding:14px;position:relative;z-index:2}
 }
 .brand{
   display:flex;align-items:center;gap:9px;flex:1;font-weight:900;font-size:1.12rem;
-  letter-spacing:-.02em;position:relative;padding:4px 6px;border-radius:10px;cursor:pointer
+  letter-spacing:-.02em;position:relative;padding:4px 6px;border-radius:10px;cursor:pointer;overflow:hidden;
 }
 .brand img{height:34px;width:34px;border-radius:9px;object-fit:cover;border:1px solid var(--line)}
-.brand-dot{width:10px;height:10px;border-radius:50%;background:var(--ac);box-shadow:0 0 16px var(--ac);animation:pulse 2s infinite}
+.brand-dot{width:10px;height:10px;border-radius:50%;background:var(--ac);box-shadow:0 0 16px var(--ac);animation:pulse 2s infinite;flex-shrink:0}
 @keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.4);opacity:.6}}
 .brand-hold{position:absolute;left:0;bottom:0;height:2.5px;width:0;background:linear-gradient(90deg,var(--ac),var(--ac2));border-radius:99px}
 
-/* Tarjetas */
+/* Tarjetas con Efecto 3D y Resplandor */
 .card{
   position:relative;
   background:var(--card);
-  backdrop-filter:blur(20px) saturate(200%);
-  -webkit-backdrop-filter:blur(20px) saturate(200%);
+  backdrop-filter:blur(20px) saturate(200%);-webkit-backdrop-filter:blur(20px) saturate(200%);
   border:1px solid var(--rim-light);
   border-radius:var(--radius);padding:18px;margin:16px 0;
-  box-shadow:
-    0 12px 40px rgba(0,0,0,.3),
-    inset 0 1px 1px var(--rim-light-strong),
-    inset 0 -1px 1px rgba(0,0,0,.2),
-    0 0 35px -10px var(--ambient-glow);
+  box-shadow:0 12px 40px rgba(0,0,0,.3), inset 0 1px 1px var(--rim-light-strong), inset 0 -1px 1px rgba(0,0,0,.2), 0 0 35px -10px var(--ambient-glow);
   animation:fadeUp .4s var(--ease-spring) both;
   transform-origin: center top;
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: transform 0.15s ease-out, box-shadow 0.15s ease-out;
+  word-break: break-word;
+}
+.card::before {
+  content:''; position:absolute; inset:0; border-radius:inherit;
+  background:radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(255,255,255,0.15) 0%, transparent 60%);
+  opacity:0; transition:opacity 0.3s; pointer-events:none; z-index:0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .card:hover::before { opacity: 1; }
 }
 @keyframes fadeUp{from{opacity:0;transform:translateY(20px) scale(.96)}to{opacity:1;transform:none}}
 
@@ -132,12 +140,12 @@ main{max-width:540px;margin:auto;padding:14px;position:relative;z-index:2}
    ========================================================================== */
 .car-wrap{position:relative;margin:4px 0 16px;border-radius:var(--radius);overflow:hidden;border:1px solid var(--rim-light);background:var(--card-solid);box-shadow:0 20px 50px rgba(0,0,0,.5), 0 0 40px -10px var(--ambient-glow)}
 .car-track{display:flex;transition:transform .6s var(--ease-spring);will-change:transform}
-.car-slide{min-width:100%;position:relative;cursor:pointer}
+.car-slide{min-width:100%;position:relative;cursor:pointer;overflow:hidden;}
 .car-slide img{width:100%;height:255px;object-fit:cover;display:block;filter:brightness(.95) contrast(1.05);transform:scale(1.05);transition:transform 8s linear}
 .car-slide:hover img{transform:scale(1.1)}
 .car-noimg{height:195px;background:linear-gradient(135deg,#17284a,#0c162c);display:flex;align-items:center;justify-content:center;font-size:3rem}
 .car-grad{position:absolute;inset:0;background:linear-gradient(180deg,var(--scrim-top) 10%,transparent 40%,var(--scrim-bottom) 95%)}
-.car-info{position:absolute;left:20px;right:20px;bottom:18px;color:#fff;z-index:2;transform:translateY(0);transition:transform .3s}
+.car-info{position:absolute;left:20px;right:20px;bottom:18px;color:#fff;z-index:2;transform:translateY(0);transition:transform .3s;word-break: break-word;}
 .badge-live{display:inline-flex;align-items:center;gap:6px;background:rgba(16,185,129,.2);border:1px solid rgba(16,185,129,.5);color:#6ee7b7;padding:4px 12px;border-radius:99px;font-size:.75rem;font-weight:900;margin-bottom:8px;backdrop-filter:blur(10px);box-shadow:0 4px 12px rgba(16,185,129,.2)}
 .badge-sold{display:inline-flex;align-items:center;gap:6px;background:rgba(239,68,68,.2);border:1px solid rgba(239,68,68,.5);color:#fca5a5;padding:4px 12px;border-radius:99px;font-size:.75rem;font-weight:900;letter-spacing:.04em;backdrop-filter:blur(10px)}
 .car-title{font-size:1.5rem;font-weight:900;margin:0 0 6px;text-shadow:0 2px 15px rgba(0,0,0,.8);line-height:1.1;letter-spacing:-.02em}
@@ -163,17 +171,21 @@ main{max-width:540px;margin:auto;padding:14px;position:relative;z-index:2}
 .cd span{font-size:.65rem;color:var(--mu);text-transform:uppercase;letter-spacing:.05em;font-weight:700}
 
 /* ==========================================================================
-   DOPAMINE BUTTONS (CANTIDADES)
+   DOPAMINE BUTTONS (CANTIDADES) - ARREGLADO EL OVERFLOW
    ========================================================================== */
 .pk{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.pk-wrap { position: relative; display: flex; flex-direction: column; }
 .pk button{
   padding:16px 6px;border:1px solid var(--rim-light);background:rgba(255,255,255,.03);border-radius:18px;
   font-weight:800;font-size:1.1rem;cursor:pointer;transition:all .2s var(--ease-spring);position:relative;
-  display:flex;flex-direction:column;gap:4px;line-height:1.1;overflow:hidden;
+  display:flex;flex-direction:column;gap:4px;line-height:1.1;
+  /* overflow:hidden quitado de aqui para que el badge no se corte */
   box-shadow:inset 0 1px 0 rgba(255,255,255,.1), 0 4px 10px rgba(0,0,0,.2);
+  flex:1;
 }
 .pk button::before {
-  content:''; position:absolute; inset:0; background:radial-gradient(circle at center, rgba(255,255,255,.2), transparent 60%); opacity:0; transition:opacity .3s;
+  content:''; position:absolute; inset:0; border-radius:18px; overflow:hidden;
+  background:radial-gradient(circle at center, rgba(255,255,255,.2), transparent 60%); opacity:0; transition:opacity .3s;
 }
 .pk button:active{transform:scale(.92)}
 .pk button:hover::before{opacity:1}
@@ -182,10 +194,11 @@ main{max-width:540px;margin:auto;padding:14px;position:relative;z-index:2}
   box-shadow:0 8px 25px var(--ambient-glow), inset 0 2px 2px rgba(255,255,255,.6);
   transform:translateY(-2px) scale(1.02);
 }
+/* Efecto Shine en un pseudo-elemento para no cortar el badge */
 .pk button.on::after {
-  content:''; position:absolute; top:-50%; left:-50%; width:200%; height:200%;
+  content:''; position:absolute; top:0; left:0; right:0; bottom:0; border-radius:18px; overflow:hidden; pointer-events:none;
   background:linear-gradient(45deg, transparent 40%, rgba(255,255,255,.4) 50%, transparent 60%);
-  animation:shine 3s infinite; transform:rotate(45deg); pointer-events:none;
+  animation:shine 3s infinite; transform:rotate(45deg) scale(1.5);
 }
 @keyframes shine { 0% { transform: translateX(-100%) rotate(45deg); } 100% { transform: translateX(100%) rotate(45deg); } }
 
@@ -196,7 +209,8 @@ main{max-width:540px;margin:auto;padding:14px;position:relative;z-index:2}
   position:absolute;top:-10px;right:-6px;background:linear-gradient(135deg,#ef4444,#f97316);
   color:#fff;font-size:.65rem;padding:3px 8px;border-radius:99px;font-weight:900;
   letter-spacing:.05em;box-shadow:0 4px 15px rgba(239,68,68,.6);animation:floatBadge 2s ease-in-out infinite;
-  z-index:2; border:1px solid rgba(255,255,255,.3); text-shadow:0 1px 2px rgba(0,0,0,.3);
+  z-index:10; border:1px solid rgba(255,255,255,.3); text-shadow:0 1px 2px rgba(0,0,0,.3);
+  pointer-events: none;
 }
 @keyframes floatBadge{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(4deg)}}
 
@@ -207,7 +221,7 @@ main{max-width:540px;margin:auto;padding:14px;position:relative;z-index:2}
 .qty-input{width:100%;max-width:120px;background:transparent !important;border:0 !important;text-align:center;font-weight:900;font-size:1.4rem;margin:0;padding:0;font-variant-numeric:tabular-nums;box-shadow:none !important}
 
 /* ==========================================================================
-   BOTÓN CTA PRINCIPAL (MAGNÉTICO Y SHIMMER)
+   BOTÓN CTA PRINCIPAL (MAGNÉTICO, SHIMMER Y LATIDO)
    ========================================================================== */
 .cta{
   width:100%;padding:18px;border:0;border-radius:18px;
@@ -240,22 +254,28 @@ main{max-width:540px;margin:auto;padding:14px;position:relative;z-index:2}
 .bot .in{max-width:540px;margin:auto;display:flex;gap:14px;align-items:center}
 
 /* Otros estilos base... */
-h1{font-size:1.6rem;line-height:1.15;margin:14px 0 8px;font-weight:900;letter-spacing:-.03em;background:linear-gradient(to right, #fff, #cbd5e1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
-h2{font-size:1.1rem;margin:0 0 12px;font-weight:800;display:flex;align-items:center;gap:8px;color:var(--ac)}
+h1{font-size:1.6rem;line-height:1.15;margin:14px 0 8px;font-weight:900;letter-spacing:-.03em;background:linear-gradient(to right, #fff, #cbd5e1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;word-break: break-word;}
+h2{font-size:1.1rem;margin:0 0 12px;font-weight:800;display:flex;align-items:center;gap:8px;color:var(--ac);word-break: break-word;}
 .mu{color:var(--mu);font-size:.88rem}
 .err-txt{color:#fda4af;font-size:.85rem;font-weight:600;margin:8px 0}
 .row{display:flex;gap:10px;align-items:center}
-input,select{width:100%;padding:14px 16px;margin:6px 0 12px;background:rgba(8,16,32,.6);border:1px solid var(--line);border-radius:14px;outline:none;transition:all .2s;color:var(--tx);font-weight:600}
-input:focus,select:focus{border-color:var(--ac);box-shadow:0 0 0 4px color-mix(in srgb,var(--ac) 20%,transparent);background:rgba(8,16,32,.9)}
+
+/* Ajuste en inputs para evitar Zoom en iOS */
+input,select,textarea{
+  width:100%;padding:14px 16px;margin:6px 0 12px;
+  background:rgba(8,16,32,.6);border:1px solid var(--line);border-radius:14px;outline:none;
+  transition:all .2s;color:var(--tx);font-weight:600;font-size:16px;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--ac);box-shadow:0 0 0 4px color-mix(in srgb,var(--ac) 20%,transparent);background:rgba(8,16,32,.9)}
 input.bad{border-color:var(--err)!important;box-shadow:0 0 0 4px rgba(239,68,68,.2)!important}
 
 .tabs{display:flex;background:rgba(8,16,32,.6);padding:5px;border-radius:14px;border:1px solid var(--line);margin-bottom:14px}
 .tabs button{flex:1;padding:10px;border:0;background:none;border-radius:10px;font-weight:800;color:var(--mu);cursor:pointer;transition:all .2s var(--ease-spring)}
 .tabs button.on{background:var(--ac);color:#0b0f19;box-shadow:0 4px 10px var(--ambient-glow)}
 
-/* WA Float & Misc */
+/* WA Float - MOVIDO MÁS ARRIBA PARA NO TAPAR EL BOTÓN CTA */
 .wa-float{
-  position:fixed;right:16px;bottom:calc(100px + env(safe-area-inset-bottom, 0px));z-index:24;
+  position:fixed;right:16px;bottom:calc(160px + env(safe-area-inset-bottom, 0px));z-index:24;
   width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#25D366,#128C7E);color:#fff;
   display:grid;place-items:center;font-size:1.7rem;box-shadow:0 8px 25px rgba(37,211,102,.5);
   text-decoration:none;border:2px solid rgba(255,255,255,.2);cursor:pointer;transition:transform .2s var(--ease-spring)
@@ -263,7 +283,7 @@ input.bad{border-color:var(--err)!important;box-shadow:0 0 0 4px rgba(239,68,68,
 .wa-float:active{transform:scale(.9)}
 
 /* Cuadrícula de números */
-.tgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-height:220px;overflow-y:auto;padding:8px;background:rgba(0,0,0,.2);border-radius:14px;border:1px solid var(--line);margin-top:10px}
+.tgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-height:220px;overflow-y:auto;padding:8px;background:rgba(0,0,0,.2);border-radius:14px;border:1px solid var(--line);margin-top:10px;overscroll-behavior:contain;}
 .tcell{
   padding:10px 2px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);
   font-size:.85rem;font-weight:800;text-align:center;cursor:pointer;font-variant-numeric:tabular-nums;
@@ -294,7 +314,6 @@ dialog::backdrop{background:rgba(2,6,15,.85);backdrop-filter:blur(8px)}
 
 /* Confetti Effect (JS) */
 .confetti-piece { position: fixed; width: 8px; height: 8px; z-index: 9999; pointer-events: none; border-radius: 2px; }
-@keyframes confettiFall { 0% { transform: translateY(0) rotate(0); opacity: 1; } 100% { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
 
 /* Animaciones Stagger y reduced motion */
 @media (prefers-reduced-motion: no-preference) {
@@ -347,7 +366,8 @@ const haptic = (ms = 12) => { try { navigator.vibrate && navigator.vibrate(ms); 
 
 // --- MICROINTERACCIONES (RIPPLE & CONFETTI) ---
 function createRipple(e) {
-  const btn = e.currentTarget;
+  const btn = e.currentTarget || e.target.closest('button');
+  if(!btn) return;
   const circle = document.createElement('span');
   const diameter = Math.max(btn.clientWidth, btn.clientHeight);
   const radius = diameter / 2;
@@ -364,7 +384,7 @@ function createRipple(e) {
 function burstConfetti(x, y) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const colors = ['var(--ac)', 'var(--ac2)', '#fff', '#ffe066'];
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 15; i++) {
     const p = document.createElement('div');
     p.className = 'confetti-piece';
     p.style.left = x + 'px';
@@ -374,11 +394,31 @@ function burstConfetti(x, y) {
     document.body.appendChild(p);
     requestAnimationFrame(() => {
       p.style.transition = 'all 0.8s cubic-bezier(0.25, 1, 0.5, 1)';
-      p.style.transform = `translate(${(Math.random() - 0.5) * 200}px, 100vh) rotate(${Math.random() * 720}deg)`;
+      p.style.transform = `translate(${(Math.random() - 0.5) * 250}px, 100vh) rotate(${Math.random() * 720}deg)`;
       p.style.opacity = '0';
     });
     setTimeout(() => p.remove(), 800);
   }
+}
+
+// --- 3D TILT EFFECT (Solo Desktop) ---
+if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  document.addEventListener('mousemove', e => {
+    document.querySelectorAll('.card').forEach(card => {
+      const rect = card.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      if (x > 0 && x < rect.width && y > 0 && y < rect.height) {
+        card.style.setProperty('--mouse-x', `${x}px`);
+        card.style.setProperty('--mouse-y', `${y}px`);
+        const rotateX = ((y - rect.height / 2) / rect.height) * -6;
+        const rotateY = ((x - rect.width / 2) / rect.width) * 6;
+        card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.01, 1.01, 1.01)`;
+      } else {
+        card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) scale3d(1, 1, 1)';
+      }
+    });
+  });
 }
 
 function syncOnlineState() { document.body.classList.toggle('offline', navigator.onLine === false); }
@@ -652,16 +692,19 @@ function renderBody() {
       <div class="nums" id="pl"></div>
       ${hasGrid ? `<div class="tgrid" id="tgrid"></div>` : ''}`;
   } else {
+    // ARREGLO ESTRUCTURAL AQUÍ: WRAPPER PARA BOTONES Y BADGE
     selector = `<h2>🎟️ Selecciona cantidad</h2>
       <div class="pk">
         ${presetsFor(rf).map(n => {
           const price = n * rf.price_usd * rf.rate;
           const isPopular = popular.includes(n);
-          return `<button type="button" data-n="${n}" class="${n == s.qty ? 'on' : ''}">
-            <span style="font-size:1.25rem">${nf(n)}</span>
-            <span class="qty-price">${bs(price)}</span>
+          return `<div class="pk-wrap">
+            <button type="button" data-n="${n}" class="${n == s.qty ? 'on' : ''}">
+              <span style="font-size:1.25rem">${nf(n)}</span>
+              <span class="qty-price">${bs(price)}</span>
+            </button>
             ${isPopular ? `<span class="pop-badge">POPULAR</span>` : ''}
-          </button>`;
+          </div>`;
         }).join('')}
       </div>
       <div class="qty-box">
@@ -919,6 +962,7 @@ function bindBody() {
   const rf = R, L = limits(rf), s = S(rf);
   const msg = t => { const e = $('#qty-err') || $('#pick-err'); if (e) e.textContent = t || ''; };
   const sync = () => {
+    // Actualizar clases .on basandonos en el nuevo wrapper .pk-wrap
     document.querySelectorAll('.pk button[data-n]').forEach(x => x.classList.toggle('on', +x.dataset.n === s.qty));
     const i = $('#q-input'); if (i && document.activeElement !== i) i.value = s.qty || '';
     upd();
