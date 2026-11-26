@@ -924,13 +924,6 @@ function goAction() {
   haptic(15);
   openCheckout(rf);
 }
-  
-  const n = cnt();
-  if (n < L.lo) return showErr(rf.pick_mode == 'choose' ? `Esta rifa exige mínimo ${nf(L.lo)} número(s). Te faltan ${nf(L.lo - n)}.` : `Esta rifa exige mínimo ${nf(L.lo)} boleto(s) por compra.`);
-  if (n > L.maxNow) return showErr(`El máximo por compra en esta rifa es ${nf(L.maxNow)} boleto(s).`);
-  haptic(15);
-  openCheckout(rf);
-}
 
 function bindBody() {
   const rf = R, L = limits(rf), s = S(rf);
