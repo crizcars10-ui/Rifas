@@ -715,7 +715,6 @@ function bindDigits(inp, digits, msg) {
 
 const busy = () => !!$('#dlg')?.open || (document.activeElement && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName) && $('#app').contains(document.activeElement)) || Date.now() - LAST_ACT < 5000;
 ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(e => addEventListener(e, () => { LAST_ACT = Date.now(); AUTO = false; }, {passive: true}));
-addEventListener('scroll', () => { AUTO = false; }, {passive: true});
 
 async function load(more) {
   if (!more) {
