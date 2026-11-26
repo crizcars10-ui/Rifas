@@ -743,25 +743,36 @@ function saveBuyerProfile() {
 }
 
 // ==========================================================================
-// FX Y TEMAS DINÁMICOS (SANTA, FANTASMAS, GLOBOS)
+// FX Y TEMAS DINÁMICOS (CON CONTROL DE ANIMACIÓN, FONDO CUSTOM Y PARTÍCULAS)
 // ==========================================================================
 function applyThemeAndFx() {
-  document.body.classList.toggle('user-light', UI_THEME === 'light');
-  document.body.classList.toggle('user-dark', UI_THEME === 'dark' && SETTINGS?.theme === 'blanco');
   const theme = SETTINGS?.theme || 'default';
   const animBg = SETTINGS?.animated_bg !== false;
-  document.body.className = document.body.className.replace(/theme-\w+/g, '').trim();
-  f (theme && theme !== 'default') document.body.classList.add('theme-' + theme);
-  
+  const isLightTheme = theme === 'blanco' || theme === 'arena';
+
+  document.body.className = document.body.className.replace(/\btheme-[a-z0-9-]+\b/g, '').trim();
+  if (theme && theme !== 'default') document.body.classList.add('theme-' + theme);
+
+  document.body.classList.toggle('user-light', UI_THEME === 'light' && !isLightTheme);
+  document.body.classList.toggle('no-anim', !animBg);
+
+  if (theme === 'custom' && SETTINGS?.custom_bg_url) {
+    document.body.style.setProperty('--custom-bg', `url("${SETTINGS.custom_bg_url}")`);
+  } else {
+    document.body.style.removeProperty('--custom-bg');
+  }
+
   if (SETTINGS?.primary_color) document.documentElement.style.setProperty('--ac', SETTINGS.primary_color);
   if (SETTINGS?.secondary_color) document.documentElement.style.setProperty('--ac2', SETTINGS.secondary_color);
 
   clearInterval(FX_TIMER);
+  clearInterval(CHAR_TIMER);
   const layer = $('#fx-layer');
   layer.innerHTML = '';
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
 
-  // Spawner de personajes especiales
+  if (!animBg || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+
+  // Spawner de personajes especiales (sin fugas de intervalos)
   const spawnCharacter = () => {
     if (document.hidden) return;
     const el = document.createElement('div');
@@ -773,28 +784,40 @@ function applyThemeAndFx() {
       el.className = 'balloon-floater'; el.textContent = theme === 'cumpleanos' ? '🎈' : '💘'; el.style.left = (Math.random() * 80 + 10) + 'vw'; layer.appendChild(el); setTimeout(() => el.remove(), 15000);
     }
   };
-  setInterval(spawnCharacter, 4000);
+  if (['navidad', 'halloween', 'cumpleanos', 'san-valentin'].includes(theme)) {
+    spawnCharacter();
+    CHAR_TIMER = setInterval(spawnCharacter, 6500);
+  }
 
-  // Partículas (Nieve, hojas, corazones)
-  let glyphs = null;
-  if (theme === 'navidad') glyphs = ['❄️', '❅', '✨'];
-  else if (theme === 'halloween') glyphs = ['🍂', '🕸️', '✨'];
-  else if (theme === 'cumpleanos') glyphs = ['✨', '🎉'];
-  else if (theme === 'san-valentin') glyphs = ['❤️', '✨'];
+  // Partículas atmosféricas por tema
+  const particleMap = {
+    'navidad': ['❄️', '❅', '✨'],
+    'halloween': ['🍂', '🕸️', '✨'],
+    'cumpleanos': ['✨', '🎉', '🎊'],
+    'san-valentin': ['❤️', '✨', '💖'],
+    'oro': ['✦', '✨', '👑'],
+    'esmeralda': ['🍀', '✨', '💎'],
+    'neon': ['⚡', '💠', '✨'],
+    'atardecer': ['✨', '☀️', '🌴'],
+    'patrio': ['⭐', '✨']
+  };
+  const glyphs = particleMap[theme] || null;
 
   if (glyphs) {
+    const isMobile = window.innerWidth < 540;
     const spawnParticle = () => {
       if (document.hidden) return;
       const el = document.createElement('span');
       el.className = 'particle'; el.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
-      el.style.left = (Math.random() * 96) + 'vw'; el.style.fontSize = (12 + Math.random() * 12) + 'px';
-      el.style.setProperty('--drift', ((Math.random() - 0.5) * 100) + 'px');
+      el.style.left = (Math.random() * 96) + 'vw'; el.style.fontSize = (11 + Math.random() * 11) + 'px';
+      el.style.setProperty('--drift', ((Math.random() - 0.5) * 90) + 'px');
       el.style.setProperty('--rot', ((Math.random() - 0.5) * 360) + 'deg');
-      const dur = 6000 + Math.random() * 6000; el.style.animationDuration = dur + 'ms';
+      const dur = 6500 + Math.random() * 5500; el.style.animationDuration = dur + 'ms';
       layer.appendChild(el); setTimeout(() => el.remove(), dur + 200);
     };
-    for (let i = 0; i < 8; i++) setTimeout(spawnParticle, i * 200);
-    FX_TIMER = setInterval(spawnParticle, 800);
+    const initialBurst = isMobile ? 4 : 8;
+    for (let i = 0; i < initialBurst; i++) setTimeout(spawnParticle, i * 250);
+    FX_TIMER = setInterval(spawnParticle, isMobile ? 1200 : 850);
   }
 }
 
