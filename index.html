@@ -14,7 +14,14 @@
   --bg:#060b16;--bg2:#0b1324;--card:rgba(17,28,50,.86);--card-solid:#111c32;
   --line:rgba(255,255,255,.10);--ac:#ffb703;--ac2:#fb8500;
   --tx:#f8fafc;--mu:#94a3b8;--ok:#10b981;--warn:#f59e0b;--err:#ef4444;
-  --glow:rgba(255,183,3,.26);--radius:20px
+  --glow:rgba(255,183,3,.26);--radius:20px;
+  /* Nuevas variables para profundidad y luz */
+  --rim-light:rgba(255,255,255,0.18);
+  --rim-light-strong:rgba(255,255,255,0.28);
+  --ambient-glow:color-mix(in srgb,var(--ac) 18%,transparent);
+  --glass-edge:color-mix(in srgb,var(--ac) 35%,transparent);
+  --scrim-top:rgba(6,11,22,0.05);
+  --scrim-bottom:rgba(6,11,22,0.98);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{
@@ -82,10 +89,20 @@ main{max-width:540px;margin:auto;padding:14px;position:relative;z-index:2}
 @keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.65}}
 .brand-hold{position:absolute;left:0;bottom:0;height:2.5px;width:0;background:linear-gradient(90deg,var(--ac),var(--ac2));border-radius:99px}
 
+/* ===== TARJETAS CON LIQUID GLASS (REFINADO) ===== */
 .card{
-  background:var(--card);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-  border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:14px 0;
-  box-shadow:0 14px 34px rgba(0,0,0,.25);animation:fadeUp .35s cubic-bezier(.16,1,.3,1) both
+  position:relative;
+  background:color-mix(in srgb,var(--card-solid) 90%,transparent);
+  backdrop-filter:blur(14px) saturate(1.4);
+  -webkit-backdrop-filter:blur(14px) saturate(1.4);
+  border:1px solid var(--rim-light);
+  border-radius:var(--radius);padding:16px;margin:14px 0;
+  box-shadow:
+    0 14px 34px rgba(0,0,0,.35),
+    inset 0 1px 0 var(--rim-light-strong),
+    inset 0 -1px 0 rgba(0,0,0,.15),
+    0 0 32px -10px var(--ambient-glow);
+  animation:fadeUp .35s cubic-bezier(.16,1,.3,1) both
 }
 @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
@@ -102,12 +119,13 @@ h2{font-size:1.05rem;margin:0 0 10px;font-weight:800;display:flex;align-items:ce
 .err-txt{color:#fda4af;font-size:.85rem;font-weight:600;margin:6px 0}
 .row{display:flex;gap:8px;align-items:center}
 
-.car-wrap{position:relative;margin:4px 0 16px;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:var(--card-solid);box-shadow:0 18px 42px rgba(0,0,0,.4)}
+.car-wrap{position:relative;margin:4px 0 16px;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:var(--card-solid);box-shadow:0 18px 42px rgba(0,0,0,.4), 0 0 40px -12px var(--ambient-glow)}
 .car-track{display:flex;transition:transform .5s cubic-bezier(.22,1,.36,1);will-change:transform}
 .car-slide{min-width:100%;position:relative;cursor:pointer;user-select:none}
 .car-slide img{width:100%;height:245px;object-fit:cover;display:block;filter:brightness(.92)}
 .car-noimg{height:185px;background:linear-gradient(135deg,#17284a,#0c162c);display:flex;align-items:center;justify-content:center;font-size:2.6rem}
-.car-grad{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,11,22,.08) 25%,rgba(6,11,22,.96) 100%)}
+/* Scrim mejorado para legibilidad */
+.car-grad{position:absolute;inset:0;background:linear-gradient(180deg,var(--scrim-top) 20%,var(--scrim-bottom) 65%,var(--scrim-bottom) 100%)}
 .car-info{position:absolute;left:16px;right:16px;bottom:14px;color:#f8fafc}
 .badge-live{display:inline-flex;align-items:center;gap:6px;background:rgba(16,185,129,.22);border:1px solid rgba(16,185,129,.45);color:#6ee7b7;padding:3px 10px;border-radius:99px;font-size:.74rem;font-weight:800;margin-bottom:6px}
 .badge-sold{display:inline-flex;align-items:center;gap:6px;background:rgba(239,68,68,.24);border:1px solid rgba(239,68,68,.5);color:#fca5a5;padding:3px 10px;border-radius:99px;font-size:.74rem;font-weight:900;letter-spacing:.04em}
@@ -129,14 +147,20 @@ h2{font-size:1.05rem;margin:0 0 10px;font-weight:800;display:flex;align-items:ce
 .cd b{display:block;font-size:1.05rem;color:var(--ac);font-variant-numeric:tabular-nums}
 .cd span{font-size:.68rem;color:var(--mu);text-transform:uppercase;letter-spacing:.04em}
 
+/* ===== BOTONES DE CANTIDAD CON PRECIO (MEJORADOS) ===== */
 .pk{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 button,input,select{font:inherit;color:var(--tx)}
 .pk button{
-  padding:14px 0;border:1px solid var(--line);background:rgba(9,18,36,.82);border-radius:14px;
-  font-weight:800;font-size:1.05rem;cursor:pointer;transition:transform .14s,background .2s,box-shadow .2s;position:relative
+  padding:12px 4px;border:1px solid var(--line);background:rgba(9,18,36,.82);border-radius:14px;
+  font-weight:800;font-size:1.05rem;cursor:pointer;transition:transform .14s,background .2s,box-shadow .2s;position:relative;
+  display:flex;flex-direction:column;gap:2px;line-height:1.1;
+  /* Efecto de relieve sutil */
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 2px 6px rgba(0,0,0,.2);
 }
 .pk button:active{transform:scale(.95)}
-.pk button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#0b0f19;border-color:var(--ac);box-shadow:0 6px 20px var(--glow)}
+.pk button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#0b0f19;border-color:var(--ac);box-shadow:0 6px 20px var(--glow), inset 0 1px 0 rgba(255,255,255,.3)}
+.pk button .qty-price{font-size:0.68rem;color:var(--mu);font-weight:600}
+.pk button.on .qty-price{color:#0b0f19;opacity:.8}
 
 .pop-badge{
   position:absolute;top:-9px;right:-6px;background:linear-gradient(135deg,#ef4444,#f97316);
@@ -154,13 +178,27 @@ input,select{width:100%;padding:12px 13px;margin:5px 0 10px;background:rgba(8,16
 input:focus,select:focus{border-color:var(--ac)}
 input.bad{border-color:var(--err)!important}
 
+/* ===== CTA CON SHIMMER Y RELIEVE ===== */
 .cta{
   width:100%;padding:15px;border:0;border-radius:14px;
   background:linear-gradient(135deg,var(--ac),var(--ac2));color:#0b0f19;
-  font-weight:900;font-size:1.02rem;cursor:pointer;box-shadow:0 8px 24px var(--glow);
-  transition:transform .14s,filter .2s
+  font-weight:900;font-size:1.02rem;cursor:pointer;box-shadow:0 8px 24px var(--glow), inset 0 1px 0 rgba(255,255,255,.35);
+  transition:transform .14s,filter .2s;position:relative;overflow:hidden
 }
 .cta:active{transform:scale(.97)}.cta:disabled{opacity:.55;cursor:not-allowed}
+/* Shimmer sutil solo cuando no está deshabilitado y el usuario no prefiere movimiento reducido */
+@media (prefers-reduced-motion: no-preference) {
+  .cta:not(:disabled)::after {
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);
+    transform:translateX(-120%);
+    animation:shimmerSweep 3.2s ease-in-out infinite;
+  }
+  @keyframes shimmerSweep {
+    0%, 60% { transform: translateX(-120%); }
+    100% { transform: translateX(120%); }
+  }
+}
 .btn-ghost{border:1px solid color-mix(in srgb,var(--ac) 50%,transparent);background:color-mix(in srgb,var(--ac) 12%,transparent);border-radius:11px;padding:8px 13px;color:var(--ac);font-weight:800;cursor:pointer;font-size:.88rem}
 .tabs{display:flex;background:rgba(8,16,32,.78);padding:4px;border-radius:12px;border:1px solid var(--line);margin-bottom:10px}
 .tabs button{flex:1;padding:9px;border:0;background:none;border-radius:9px;font-weight:700;color:var(--mu);cursor:pointer;transition:all .2s}
@@ -187,15 +225,15 @@ input.bad{border-color:var(--err)!important}
 .tcell{
   padding:8px 2px;border-radius:8px;border:1px solid var(--line);background:#0c172e;
   font-size:.82rem;font-weight:800;text-align:center;cursor:pointer;font-variant-numeric:tabular-nums;
-  transition:transform .1s,background .15s
+  transition:transform .1s,background .15s;min-height:36px;display:grid;place-items:center
 }
 .tcell:active{transform:scale(.93)}
-.tcell.picked{background:var(--ac);color:#0b0f19;border-color:var(--ac)}
+.tcell.picked{background:var(--ac);color:#0b0f19;border-color:var(--ac);box-shadow:0 0 12px var(--glow)}
 .tcell.taken{opacity:.28;text-decoration:line-through;cursor:not-allowed;background:#060b16}
 
 dialog{
   background:#0d172a;color:#f8fafc;border:1px solid rgba(255,255,255,.15);border-radius:22px;
-  width:min(94vw,500px);max-height:88vh;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.78);overflow:auto
+  width:min(94vw,500px);max-height:88vh;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.78), 0 0 40px -10px var(--ambient-glow);overflow:auto
 }
 dialog[open]{animation:popIn .24s cubic-bezier(.16,1,.3,1)}
 @keyframes popIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
@@ -218,8 +256,9 @@ dialog::backdrop{background:rgba(2,6,15,.8);backdrop-filter:blur(5px)}
 .notice{background:rgba(245,158,11,.13);border:1px solid rgba(245,158,11,.4);border-radius:14px;padding:13px;margin:12px 0;color:#fde68a;font-size:.92rem}
 .trust-strip{display:flex;justify-content:space-around;gap:6px;padding:10px;border-radius:14px;background:rgba(8,16,32,.6);border:1px solid var(--line);font-size:.76rem;color:var(--mu);text-align:center;margin:12px 0}
 
+/* ===== WHATSAPP FLOAT AJUSTADO PARA NO TAPAR CONTENIDO ===== */
 .wa-float{
-  position:fixed;right:16px;bottom:92px;z-index:24;
+  position:fixed;right:16px;bottom:calc(92px + env(safe-area-inset-bottom, 0px));z-index:24;
   width:54px;height:54px;border-radius:50%;background:#25D366;color:#fff;
   display:grid;place-items:center;font-size:1.6rem;box-shadow:0 6px 20px rgba(37,211,102,.45);
   text-decoration:none;border:0;cursor:pointer
@@ -236,7 +275,7 @@ dialog::backdrop{background:rgba(2,6,15,.8);backdrop-filter:blur(5px)}
 .shake{animation:shake .35s}
 @keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
 .stepper{display:flex;gap:6px;margin:2px 0 12px}.stepper i{flex:1;height:4px;border-radius:99px;background:rgba(255,255,255,.14);transition:background .3s}.stepper i.on{background:var(--ac)}
-.sum{display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(8,16,32,.82);border:1px solid var(--line);border-radius:14px;padding:11px 13px;margin:8px 0 12px}
+.sum{display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(8,16,32,.82);border:1px solid var(--line);border-radius:14px;padding:11px 13px;margin:8px 0 12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
 .mchips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.mchips::-webkit-scrollbar{display:none}
 .mchips button{flex:0 0 auto;padding:10px 14px;border:1px solid var(--line);background:rgba(9,18,36,.82);border-radius:12px;font-weight:800;cursor:pointer}
 .mchips button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#0b0f19;border-color:var(--ac)}.mchips button.on .mu{color:#0b0f19}
@@ -292,6 +331,29 @@ body.user-light .car-dots{background:rgba(15,23,42,.72)}
 .tgrid{overscroll-behavior:contain;scrollbar-gutter:stable}
 #dlg{overscroll-behavior:contain}
 .proof{cursor:pointer}
+
+/* ===== ANIMACIONES ESCALONADAS (STAGGER) ===== */
+@media (prefers-reduced-motion: no-preference) {
+  #rbody > .card,
+  #rbody > .trust-strip,
+  #topbox .card,
+  .pk button,
+  .pay-card,
+  .total-box {
+    animation: staggerIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .pk button:nth-child(1) { animation-delay: 0.02s; }
+  .pk button:nth-child(2) { animation-delay: 0.06s; }
+  .pk button:nth-child(3) { animation-delay: 0.10s; }
+  .pk button:nth-child(4) { animation-delay: 0.14s; }
+  .pk button:nth-child(5) { animation-delay: 0.18s; }
+  .pk button:nth-child(6) { animation-delay: 0.22s; }
+}
+@keyframes staggerIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
 @media(min-width:760px){
   main{max-width:760px;padding:20px}
   .top{margin:-20px -20px 18px;padding:14px 20px}
@@ -303,11 +365,12 @@ body.user-light .car-dots{background:rgba(15,23,42,.72)}
   .top{margin:-10px -10px 12px;padding:10px}
   .btn-ghost{padding:7px 9px;font-size:.8rem}
   .pk{gap:7px}
-  .pk button{font-size:.94rem;padding:12px 2px}
+  .pk button{font-size:.94rem;padding:10px 2px}
 }
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  .cta::after { display:none; }
 }
 
 </style>
@@ -665,8 +728,19 @@ function renderBody() {
       <div class="nums" id="pl"></div>
       ${hasGrid ? `<div class="tgrid" id="tgrid"></div>` : ''}`;
   } else {
+    // ===== BOTONES DE CANTIDAD CON PRECIO EN TIEMPO REAL =====
     selector = `<h2>🎟️ Selecciona cantidad de boletos</h2>
-      <div class="pk">${presetsFor(rf).map(n => `<button type="button" data-n="${n}" class="${n == s.qty ? 'on' : ''}">${nf(n)}${popular.includes(n) ? `<span class="pop-badge">POPULAR</span>` : ''}</button>`).join('')}</div>
+      <div class="pk">
+        ${presetsFor(rf).map(n => {
+          const price = n * rf.price_usd * rf.rate;
+          const isPopular = popular.includes(n);
+          return `<button type="button" data-n="${n}" class="${n == s.qty ? 'on' : ''}">
+            <span style="font-size:1.1rem">${nf(n)}</span>
+            <span class="qty-price">${bs(price)}</span>
+            ${isPopular ? `<span class="pop-badge">POPULAR</span>` : ''}
+          </button>`;
+        }).join('')}
+      </div>
       <div class="qty-box">
         <button type="button" class="qty-btn" id="m" aria-label="Menos">−</button>
         <div style="flex:1;text-align:center">
@@ -884,6 +958,7 @@ function showErr(t) {
   sel.classList.remove('shake'); void sel.offsetWidth; sel.classList.add('shake');
 }
 
+// NOTA: Solo existe UNA definición de goAction en este archivo.
 function goAction() {
   const rf = R; if (!rf) return;
   const L = limits(rf), s = S(rf);
@@ -929,7 +1004,10 @@ function bindBody() {
   const rf = R, L = limits(rf), s = S(rf);
   const msg = t => { const e = $('#qty-err') || $('#pick-err'); if (e) e.textContent = t || ''; };
   const sync = () => {
-    document.querySelectorAll('.pk button[data-n]').forEach(x => x.classList.toggle('on', +x.dataset.n === s.qty));
+    document.querySelectorAll('.pk button[data-n]').forEach(x => {
+      x.classList.toggle('on', +x.dataset.n === s.qty);
+      // Actualizar el precio si es necesario (aunque ya está en el HTML)
+    });
     const i = $('#q-input'); if (i && document.activeElement !== i) i.value = s.qty || '';
     upd();
   };
@@ -1249,8 +1327,6 @@ function openCheckout(rf) {
       btn.disabled = true;
       try {
         const m = mObj(), money = formatMoneyForMethod(n, rf, m), ced = D.ty + D.ce;
-        // Primero se crea la reserva atómica. Así nunca se sube un comprobante
-        // sin un pedido asociado (evita archivos huérfanos en Storage).
         if (!D.oid) {
           working('Reservando boletos…');
           const {data: oid, error} = await sb.rpc('create_order', {r: rf.id, ced, nm: D.nm, ph: D.ph, st: '—', q: n, mth: m.name, pick: choose ? nums : null});
