@@ -196,8 +196,9 @@ main{max-width:540px;margin:auto;padding:14px;position:relative;z-index:2}
 .pk button:active{transform:scale(.93)}
 .pk button.on{
   background:linear-gradient(135deg,var(--ac),var(--ac2));color:#0b0f19;border-color:transparent;
-  box-shadow:0 8px 25px var(--ambient-glow),inset 0 2px 2px rgba(255,255,255,.65);
-  transform:translateY(-2px) scale(1.02);
+  /* Se aumenta la sombra y se usa translateZ para forzar aceleración por GPU sin mover el layout */
+  box-shadow:0 12px 30px var(--ambient-glow), inset 0 2px 2px rgba(255,255,255,.65);
+  transform: translateZ(0); 
 }
 /* Brillo contenido dentro del botón (sin desbordarse a los lados) */
 .pk button.on::after{
