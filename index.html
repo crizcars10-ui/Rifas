@@ -1257,12 +1257,12 @@ function upd() {
   if (!R) return;
   const L = limits(R), n = cnt(), goBtn = $('#go');
   $('#botp').innerHTML = L.avail <= 0
-    ? `<div style="font-weight:800">Rifa agotada</div>`
-    : n ? `<div style="font-size:.85rem;color:var(--mu);font-weight:600;letter-spacing:.02em">${nf(n)} boleto(s) · $${(n * R.price_usd).toFixed(2)}</div><div style="font-weight:900;font-size:1.2rem;color:var(--ac);text-shadow:0 0 15px var(--glow)">${bs(n * R.price_usd * R.rate)}</div>`
-        : `<div style="font-weight:800">Elige tus boletos</div>`;
-  goBtn.disabled = L.avail <= 0;
-  goBtn.textContent = L.avail <= 0 ? 'Agotada' : 'Participar';
-}
+  ? `<div style="font-weight:800">Rifa agotada</div>`
+  : n ? `<div style="display:flex; flex-direction:column; justify-content:center; line-height:1.2;">
+           <div style="font-size:.82rem;color:var(--mu);font-weight:600;letter-spacing:.02em;margin-bottom:2px;">${nf(n)} boleto(s) · $${(n * R.price_usd).toFixed(2)}</div>
+           <div style="font-weight:900;font-size:1.25rem;color:var(--ac);text-shadow:0 0 15px var(--glow)">${bs(n * R.price_usd * R.rate)}</div>
+         </div>`
+      : `<div style="font-weight:800">Elige tus boletos</div>`;
 
 function showErr(t) {
   haptic(30);
