@@ -312,9 +312,6 @@ function socialIcon(key, size = '1.15em') {
   const it = SOCIAL_ICONS[key] || { cls: 'bi-link-45deg', fb: '🔗' };
   return `<i class="bi ${it.cls}" aria-hidden="true" style="font-size:${size};line-height:1;display:inline-flex;align-items:center"></i><span class="ico-fb" style="display:none">${it.fb}</span>`;
 }
-   
-  return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-}
 
 // --- MICROINTERACCIONES GLOBALES ---
 function createRipple(e) {
