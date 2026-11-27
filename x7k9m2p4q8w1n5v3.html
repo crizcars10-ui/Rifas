@@ -1699,7 +1699,12 @@ sb.channel('o').on('postgres_changes', {event: '*', schema: 'public', table: 'or
     if (RID && VIEW === 'home' && !hasUnsavedInteraction()) home();
   }, 1500);
 }).subscribe();
-start();
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => { start(); });
+} else {
+  start();
+}
+   
 </script>
 </body>
 </html>
