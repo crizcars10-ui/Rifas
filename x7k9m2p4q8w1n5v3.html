@@ -738,7 +738,7 @@ function renderRaffles(list) {
   </div>
   <div id="od"></div>`;
 
-  $('#sel').onchange = e => { RID = e.target.value; if (VIEW === 'home') { renderRaffles(RAFFLES_CACHE); } else { home(); } };
+    $('#sel').onchange = e => { RID = e.target.value; renderRaffles(RAFFLES_CACHE); };
   $('#nw').onclick = () => form(null);
 
   if (!r) { form(null); return; }
