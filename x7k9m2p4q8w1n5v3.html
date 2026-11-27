@@ -271,19 +271,24 @@ input,select,textarea{font-variant-numeric:tabular-nums}
   .santa-walker, .ghost-floater, .balloon-floater { display: none; }
 }
 </style>
-</head>
-</head>
-<body>
+</style>
+
 <script>
-  // Carga el tema desde la memoria del navegador al instante
+  // Carga el tema desde la memoria del navegador antes de que la página se dibuje
   try {
     const c = JSON.parse(localStorage.getItem('app_settings_cache') || '{}');
-    if (c.theme && c.theme !== 'default') document.body.classList.add('theme-' + c.theme);
+    if (c.theme && c.theme !== 'default') document.documentElement.classList.add('theme-' + c.theme);
     if (c.primary_color) document.documentElement.style.setProperty('--ac', c.primary_color);
     if (c.secondary_color) document.documentElement.style.setProperty('--ac2', c.secondary_color);
-    if (c.animated_bg === false) document.body.classList.add('no-anim');
+    if (c.animated_bg === false) document.documentElement.classList.add('no-anim');
   } catch(e) {}
 </script>
+
+</head>
+<body>
+
+<!-- Aquí sigue el resto de tu HTML normal -->
+<div class="net-banner">...</div>
 
 <!-- Aquí sigue el resto de tu HTML normal (el net-banner, el fx-layer, el main, etc) -->
 <div class="net-banner">...</div>
