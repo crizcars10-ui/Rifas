@@ -461,25 +461,123 @@ function applyThemeAndFx(override = null) {
   }
 }
    
+async function loadSettings() {
+  try {
+    const { data } = await sb
+      .from('app_settings')
+      .select('*')
+      .eq('id', 1)
+      .abortSignal(AbortSignal.timeout(4000))
+      .maybeSingle();
+    SETTINGS = data || { brand_name: BRAND || 'Rifas', theme: 'default', animated_bg: true, payment_methods: [] };
+  } catch (_) {
+    SETTINGS = SETTINGS || { brand_name: BRAND || 'Rifas', theme: 'default', animated_bg: true, payment_methods: [] };
+  }
+  applyThemeAndFx();
+  document.title = (SETTINGS.brand_name || BRAND || 'Rifas') + ' · Admin';
+}
+
 async function start() {
-  const {data: {session}} = await sb.auth.getSession();
+  const { data: { session } } = await sb.auth.getSession();
   if (!session) return login();
-  const {data: isAdm} = await sb.rpc('is_admin');
+  const { data: isAdm } = await sb.rpc('is_admin');
   if (!isAdm) {
     await sb.auth.signOut();
     return login('Esta cuenta no tiene permisos de administrador.');
   }
   await loadSettings();
-  home();
+  await home();
 }
 
-<body>
-<div id="fx-layer" aria-hidden="true"></div>
-<main id="app"></main>
-   
+function login(errMsg = '') {
+  $('#app').innerHTML = `<div class="card" style="max-width:440px;margin:clamp(28px,9vh,90px) auto">
+    <h2>🔐 Panel del organizador</h2>
+    <p class="mu">Ingresa con tu cuenta autorizada.</p>
+    <input id="em" type="email" placeholder="Correo electrónico">
+    <input id="pw" type="password" placeholder="Contraseña">
+    <button class="ac" id="lg" style="width:100%;margin-top:12px;padding:14px">Entrar al panel</button>
+    <p class="mu" id="er" style="color:#fda4af;margin-top:12px;font-weight:700">${esc(errMsg)}</p>
+  </div>`;
+  $('#lg').onclick = async (e) => {
+    const { error } = await sb.auth.signInWithPassword({ email: $('#em').value.trim(), password: $('#pw').value });
+    if (error) {
+      $('#er').textContent = 'Correo o contraseña incorrectos';
+    } else {
+      const rect = e.currentTarget.getBoundingClientRect();
+      burstConfetti(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      await start();
+    }
+  };
+}
+
+let HOME_BUSY = false;
+async function home() {
+  if (HOME_BUSY) return;
+  HOME_BUSY = true;
+  try {
+    VIEW = 'home';
+    Promise.resolve(sb.rpc('clean_expired_orders')).catch(() => {});
+    const { data: rs } = await sb.from('raffles').select('*').order('created_at', { ascending: false });
+    RAFFLES_CACHE = rs || [];
+    RID = (RID === 'ALL' || RAFFLES_CACHE.some(x => x.id == RID) ? RID : (RAFFLES_CACHE[0] && RAFFLES_CACHE[0].id)) || null;
+    const activeCount = RAFFLES_CACHE.filter(x => x.status == 'activa' && !x.paused).length;
+
+    $('#app').innerHTML = `
+    <div class="row" style="margin-bottom:12px">
+      <div style="flex:1">
+        <h2>⚙️ Panel · ${esc((SETTINGS && SETTINGS.brand_name) || BRAND || 'Rifas')}</h2>
+        <span class="mu">${activeCount} rifa(s) activa(s) visibles al público</span>
+      </div>
+      <button id="cfg" style="border-radius:14px;padding:10px 16px">⚙️ Config</button>
+      <button id="so" style="border-radius:14px;padding:10px 16px">Salir</button>
+    </div>
+
+    <div class="tabs">
+      <button class="on" data-tab="rifas">Rifas</button>
+      <button data-tab="pedidos">Pedidos</button>
+      <button data-tab="buscar">Búsqueda</button>
+    </div>
+
+    <div id="main"></div>`;
+
+    $('#so').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+    $('#cfg').onclick = () => settingsView();
+    document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
+      document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
+      if (b.dataset.tab === 'rifas') renderRaffles(RAFFLES_CACHE);
+      else if (b.dataset.tab === 'pedidos') {
+        VIEW = 'home';
+        $('#main').innerHTML = `
+          <div class="card" style="padding:16px">
+            <label>Ver pedidos de</label>
+            <select id="ord-raffle" style="margin:0">
+              <option value="ALL">Todas las rifas (historial unificado)</option>
+              ${RAFFLES_CACHE.map(x => '<option value="' + x.id + '">' + (x.status == 'activa' ? (x.paused ? 'P ' : 'OK ') : 'X ') + esc(x.title) + '</option>').join('')}
+            </select>
+          </div>
+          <div id="od"></div>`;
+        const goOrd = () => {
+          const v = $('#ord-raffle')?.value || 'ALL';
+          RID = v;
+          if (v === 'ALL') orders(null);
+          else {
+            const cur = RAFFLES_CACHE.find(x => x.id == v);
+            if (cur) orders(cur);
+            else $('#od').innerHTML = '<div class="card"><p class="mu">Rifa no encontrada.</p></div>';
+          }
+        };
+        $('#ord-raffle').onchange = goOrd;
+        goOrd();
+      } else if (b.dataset.tab === 'buscar') {
+        renderBuyerSearch();
+      }
+    });
+    renderRaffles(RAFFLES_CACHE);
+  } finally {
+    HOME_BUSY = false;
+  }
 }
    
-}
 
 function login(errMsg = '') {
   $('#app').innerHTML = `<div class="card" style="max-width:440px;margin:clamp(28px,9vh,90px) auto">
