@@ -858,7 +858,7 @@ async function loadSettings() {
     SETTINGS = SETTINGS || {brand_name: BRAND || 'Rifas', theme: 'default', animated_bg: true, payment_methods: []};
   }
 
-  applyThemeAndFx();
+  try { localStorage.setItem('app_settings_cache', JSON.stringify(SETTINGS)); } catch(e){}applyThemeAndFx();
   const wa = $('#wafloat');
   if (SETTINGS.whatsapp) { 
     wa.href = `https://wa.me/${SETTINGS.whatsapp.replace(/\D/g, '')}`; 
