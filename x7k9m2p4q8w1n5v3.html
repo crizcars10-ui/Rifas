@@ -478,6 +478,7 @@ async function start() {
 async function loadSettings() {
   const {data} = await sb.from('app_settings').select('*').eq('id', 1).maybeSingle();
   SETTINGS = data || {
+   try { localStorage.setItem('app_settings_cache', JSON.stringify(SETTINGS)); } catch(e){}
     brand_name: BRAND || 'Rifas',
     theme: 'default',
     animated_bg: true,
