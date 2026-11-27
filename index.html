@@ -619,6 +619,23 @@ body.user-light .tcell{background:rgba(15,23,42,.04);color:#0f172a}
 </style>
 </head>
 <body>
+ </head>
+<body>
+<script>
+  // Carga el tema desde la memoria del navegador al instante
+  try {
+    const c = JSON.parse(localStorage.getItem('app_settings_cache') || '{}');
+    if (c.theme && c.theme !== 'default') document.body.classList.add('theme-' + c.theme);
+    if (c.primary_color) document.documentElement.style.setProperty('--ac', c.primary_color);
+    if (c.secondary_color) document.documentElement.style.setProperty('--ac2', c.secondary_color);
+    if (c.animated_bg === false) document.body.classList.add('no-anim');
+  } catch(e) {}
+</script>
+
+<!-- Aquí sigue el resto de tu HTML normal (el net-banner, el fx-layer, el main, etc) -->
+<div class="net-banner">...</div>
+<div id="fx-layer" aria-hidden="true"></div>
+<main id="app"></main>
 <div class="net-banner">📡 Sin conexión a internet — Tus datos están guardados, reintentaremos al volver la señal</div>
 <div id="fx-layer" aria-hidden="true"></div>
 
