@@ -1790,8 +1790,8 @@ function openCheckout(rf) {
   const { data: refCheck } = await sb.from('orders').select('id').eq('ref', ref).neq('status', 'cancelado').maybeSingle();
   if (refCheck) throw new Error('Esta referencia ya fue utilizada en otra compra. Revisa tu comprobante.');
 
-  working('Reservando…');
-  const {data: oid, error} = await sb.rpc('create_order', {r: rf.id, ced, nm: D.nm, ph: D.ph, st: '—', q: n, mth: m.name, pick: choose ? nums : null});
+          working('Reservando…');
+        const {data: oid, error} = await sb.rpc('create_order', {r: rf.id, ced, nm: D.nm, ph: D.ph, st: '—', q: n, mth: m.name, pick: choose ? nums : null});
           if (error || !oid) throw new Error(friendly(error?.message));
           D.oid = oid; D.reservedMethod = m.name;
         } else if (D.reservedMethod && D.reservedMethod !== m.name) {
