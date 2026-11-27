@@ -473,19 +473,10 @@ async function start() {
   home();
 }
 
-async function loadSettings() {
-  const {data} = await sb.from('app_settings').select('*').eq('id', 1).maybeSingle();
-  SETTINGS = data || {
-    brand_name: BRAND || 'Rifas',
-    theme: 'default',
-    animated_bg: true,
-    primary_color: '#ffb703',
-    secondary_color: '#fb8500',
-    payment_methods: []
-  };
-  try { localStorage.setItem('app_settings_cache', JSON.stringify(SETTINGS)); } catch (e) {}
-  applyThemeAndFx();
-  document.title = 'Panel · ' + (SETTINGS.brand_name || 'Rifas');
+<body>
+<div id="fx-layer" aria-hidden="true"></div>
+<main id="app"></main>
+   
 }
    
 }
