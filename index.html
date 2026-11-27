@@ -923,50 +923,73 @@ function bindDigits(inp, digits, msg) {
 const busy = () => !!$('#dlg')?.open || (document.activeElement && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName) && $('#app').contains(document.activeElement)) || Date.now() - LAST_ACT < 5000;
 ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(e => addEventListener(e, () => { LAST_ACT = Date.now(); AUTO = false; }, {passive: true}));
 
+let LOADING_R = false;
 async function load(more) {
   if (!more) {
+    if (LOADING_R) { PENDING = true; return; }
     if (R && busy()) { PENDING = true; return; }
-
-    // 1. Cargar solo la configuración primero
-    await loadSettings();
-
-    // 2. Si el mantenimiento está activo, cortar y mostrar el juego
-    if (SETTINGS && SETTINGS.maintenance_mode === true) {
-      return renderMaintenance();
-    }
-
-    // 3. Si no hay mantenimiento, cargar las rifas
-    Promise.resolve(sb.rpc('clean_expired_orders')).catch(() => {});
-    const [{data: all}, h0] = await Promise.all([ 
-      sb.from('raffles').select('*').order('created_at', {ascending: false}), 
-      sb.rpc('raffle_history', {p_off: 0}) 
-    ]);
-    
-    const act = (all || []).filter(x => x.status === 'activa' && !x.paused);
-    await Promise.all(act.map(async rf => {
-      rf.sold = (await sb.rpc('raffle_sold', {r: rf.id})).data || 0;
-      if (rf.pick_mode === 'choose' && rf.total <= 10000) {
-        const {data: tk} = await sb.rpc('get_taken_tickets', {r: rf.id});
-        TAKEN_CACHE[rf.id] = new Set((tk || []).map(x => Number(x.num)));
+    LOADING_R = true;
+    try {
+      await loadSettings();
+      if (SETTINGS && SETTINGS.maintenance_mode === true) {
+        return renderMaintenance();
       }
-    }));
-    const cur = act.find(x => x.id === CUR_ID) || act[0] || null;
-    const top = cur ? (await sb.rpc('top_buyers', {r: cur.id})).data || [] : [];
-    
-    if (R && busy()) { PENDING = true; return; }
-    
-    PENDING = false; ALL_RAFFLES = all || []; ACTIVES = act;
-    IDX = Math.max(0, ACTIVES.findIndex(x => x.id === CUR_ID));
-    R = ACTIVES[IDX] || null; CUR_ID = R?.id || null; ACTIVES.forEach(fixState);
-    if (R) TOP[R.id] = top;
-    PAST = h0.data || []; OFF = 12; MORE = PAST.length == 12;
-    
-    return render();
+      Promise.resolve(sb.rpc('clean_expired_orders')).catch(() => {});
+      const [{ data: all }, h0] = await Promise.all([
+        sb.from('raffles').select('*').order('created_at', { ascending: false }),
+        sb.rpc('raffle_history', { p_off: 0 })
+      ]);
+
+      const act = (all || []).filter(x => x.status === 'activa' && !x.paused);
+      await Promise.all(act.map(async rf => {
+        const [{ data: soldVal }, tkRes] = await Promise.all([
+          sb.rpc('raffle_sold', { r: rf.id }),
+          (rf.pick_mode === 'choose' && rf.total <= 10000)
+            ? sb.rpc('get_taken_tickets', { r: rf.id })
+            : Promise.resolve({ data: null })
+        ]);
+        rf.sold = soldVal || 0;
+        if (tkRes && Array.isArray(tkRes.data)) {
+          TAKEN_CACHE[rf.id] = new Set(tkRes.data.map(x => Number(x.num)));
+        }
+      }));
+
+      const cur = act.find(x => x.id === CUR_ID) || act[0] || null;
+      const top = cur ? ((await sb.rpc('top_buyers', { r: cur.id })).data || []) : [];
+
+      if (R && busy()) { PENDING = true; return; }
+
+      PENDING = false;
+      ALL_RAFFLES = all || [];
+      ACTIVES = act;
+      IDX = Math.max(0, ACTIVES.findIndex(x => x.id === CUR_ID));
+      R = ACTIVES[IDX] || null;
+      CUR_ID = R?.id || null;
+      ACTIVES.forEach(fixState);
+      if (R) TOP[R.id] = top;
+      PAST = h0.data || [];
+      OFF = 12;
+      MORE = PAST.length == 12;
+
+      return render();
+    } finally {
+      LOADING_R = false;
+    }
   }
-  
-  const h = await sb.rpc('raffle_history', {p_off: OFF});
-  PAST = PAST.concat(h.data || []); OFF += 12; MORE = (h.data || []).length == 12; render();
+
+  if (LOADING_R) return;
+  LOADING_R = true;
+  try {
+    const h = await sb.rpc('raffle_history', { p_off: OFF });
+    PAST = PAST.concat(h.data || []);
+    OFF += 12;
+    MORE = (h.data || []).length == 12;
+    render();
+  } finally {
+    LOADING_R = false;
+  }
 }
+ 
 
 function fetchTop(rf) {
   sb.rpc('top_buyers', {r: rf.id}).then(({data}) => {
