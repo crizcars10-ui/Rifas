@@ -1636,7 +1636,7 @@ async function compressImg(f) {
 }
 
 const friendly = m => /ocupad|taken|duplicate|unique|no est[aá] disponible|tomado/i.test(m || '')
-  ? 'Alguno de los números acaba de ser tomado. Vuelve, elige otros e intenta de nuevo.' : (m || 'No se pudo registrar la compra.');
+  ? 'Alguno de los números acaba de ser tomado. Vuelve, elige otros e intenta de nuevo.' : ('ERROR REAL: ' + (m || 'Desconocido'));
 
 function openCheckout(rf) {
   const d = $('#dlg'), L = limits(rf), s = S(rf), choose = rf.pick_mode == 'choose', D = DRAFT;
