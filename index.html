@@ -1504,13 +1504,13 @@ function render() {
 const logoHtml = logoSrc
   ? `
     <img
-      class="essential-media"
-      src="${esc(logoSrc)}"
-      alt="Logo CRISTIANRIFAS"
-      loading="eager"
-      decoding="async"
-      onerror="this.onerror=null;this.hidden=true;this.nextElementSibling.hidden=false;"
-    >
+  class="essential-media"
+  src="${esc(logoSrc)}"
+  alt="Logo CRISTIANRIFAS"
+  loading="eager"
+  decoding="async"
+  referrerpolicy="no-referrer"
+>
     <span class="brand-dot media-fallback" hidden></span>
   `
   : `<span class="brand-dot"></span>`;
