@@ -1412,18 +1412,20 @@ async function settingsView() {
 
   $('#save').onclick = async (e) => {
     let logo = s.logo_url, bg = s.custom_bg_url;
-    const lf = $('#logo').files[0];
-    if (lf) {
-      const p = `logo-${Date.now()}`;
-      const u = await sb.storage.from('rifas').upload(p, lf);
-      if (!u.error) logo = sb.storage.from('rifas').getPublicUrl(p).data.publicUrl;
-    }
-    const bf = $('#bgf').files[0];
-    if (bf) {
-      const p = `bg-${Date.now()}`;
-      const u = await sb.storage.from('rifas').upload(p, bf);
-      if (!u.error) bg = sb.storage.from('rifas').getPublicUrl(p).data.publicUrl;
-    }
+const lf = $('#logo').files[0];
+if (lf) {
+  const ext = lf.name.split('.').pop(); // Obtenemos la extensión (.png, .jpg)
+  const p = `logo-${Date.now()}.${ext}`; 
+  const u = await sb.storage.from('rifas').upload(p, lf);
+  if (!u.error) logo = sb.storage.from('rifas').getPublicUrl(p).data.publicUrl;
+}
+const bf = $('#bgf').files[0];
+if (bf) {
+  const ext = bf.name.split('.').pop();
+  const p = `bg-${Date.now()}.${ext}`; 
+  const u = await sb.storage.from('rifas').upload(p, bf);
+  if (!u.error) bg = sb.storage.from('rifas').getPublicUrl(p).data.publicUrl;
+}
 
     const newMethods = [];
     document.querySelectorAll('.pay-card').forEach(card => {
