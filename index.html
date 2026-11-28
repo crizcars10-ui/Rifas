@@ -1294,7 +1294,7 @@ function searchCard() {
       <div class="row"><input id="sn" inputmode="numeric" autocomplete="off" placeholder="${'0'.repeat(d)}" style="flex:1;margin:0"><button id="sb2" class="cta" style="width:auto;padding:14px 20px;border-radius:14px;font-size:1rem">Buscar</button></div>
       <div class="mu" id="sn-hint" style="margin-top:8px;font-size:.8rem;font-weight:600">Esta rifa usa números de <b>${d} dígitos</b>.</div>
     ` : `
-      <div class="row"><select id="sct" style="width:80px;margin:0"><option>V</option><option>E</option><option>J</option></select><input id="scv" inputmode="numeric" autocomplete="off" placeholder="Ej: 24551789" style="flex:1;margin:0"><button id="sb2" class="cta" style="width:auto;padding:14px 20px;border-radius:14px;font-size:1rem">Buscar</button></div>
+      <div class="row"><select id="sct" style="width:80px;margin:0" aria-label="Tipo de documento"><option>V</option><option>E</option><option>J</option></select><input id="scv" inputmode="numeric" autocomplete="off" placeholder="Ej: 24551789" style="flex:1;margin:0"><button id="sb2" class="cta" style="width:auto;padding:14px 20px;border-radius:14px;font-size:1rem">Buscar</button></div>
     `}
     <div id="sres" style="margin-top:14px" aria-live="polite"></div>
   </div>`;
