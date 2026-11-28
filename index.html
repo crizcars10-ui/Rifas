@@ -612,6 +612,154 @@ body.user-light .tcell{background:rgba(15,23,42,.04);color:#0f172a}
   display: none; flex-direction: column; align-items: center; justify-content: center;
   z-index: 4; backdrop-filter: blur(4px);
 }
+/* ==========================================================================
+   DOPAMINE SUITE PRO (1 - 45) · VISTA PÚBLICA
+   ========================================================================== */
+:root{
+  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --font-oversized:'Unbounded','Syne',var(--font-display);
+  --dopamine-scale:1;
+  --scroll-vel:0px;
+}
+
+/* Textura sutil de grano / aurora ambiental */
+body::after{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.035;
+  background-image:radial-gradient(rgba(255,255,255,.45) 1px,transparent 0);
+  background-size:22px 22px;
+}
+
+/* 1, 5, 6, 7, 8, 9: Tipografía cinética, oversized, contraste, scroll, gradiente y mono */
+.car-title{
+  font-family:var(--font-oversized);
+  font-size:clamp(1.32rem,5.2vw,1.72rem);
+  letter-spacing:-.035em;
+  background:linear-gradient(120deg,#fff 0%,var(--ac) 48%,var(--ac2) 78%,#fff 100%);
+  background-size:220% auto;
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+  animation:kineticTextFlow 7s ease-in-out infinite;
+  transform:translate3d(0,calc(var(--scroll-vel) * -.12),0);
+}
+@keyframes kineticTextFlow{
+  0%,100%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+}
+h1{
+  font-family:var(--font-oversized);
+  letter-spacing:-.035em;
+}
+h1::after{
+  content:'DOPAMINE EDITION';
+  display:block;
+  font-family:var(--font-mono);
+  font-size:.62rem;
+  letter-spacing:.18em;
+  color:var(--ac);
+  -webkit-text-fill-color:var(--ac);
+  margin-top:4px;
+  opacity:.85;
+}
+.qty-input, .tcell, .cd b, .car-count{
+  font-family:var(--font-mono);
+  font-variant-numeric:tabular-nums;
+}
+
+/* 10: Marquesina interactiva */
+.dopamine-marquee{
+  display:flex;overflow:hidden;white-space:nowrap;
+  border:1px solid var(--rim-light);border-radius:14px;
+  background:color-mix(in srgb,var(--card-solid) 75%,transparent);
+  backdrop-filter:blur(14px);padding:8px 0;margin:10px 0 14px;
+  box-shadow:0 8px 24px rgba(0,0,0,.22),inset 0 1px 0 var(--rim-light-strong);
+}
+.dopamine-marquee-track{
+  display:inline-flex;gap:28px;padding-left:16px;
+  animation:marqueeScroll 18s linear infinite;
+  font-size:.78rem;font-weight:800;color:var(--ac);
+}
+.dopamine-marquee:hover .dopamine-marquee-track{animation-play-state:paused}
+@keyframes marqueeScroll{
+  0%{transform:translate3d(0,0,0)}
+  100%{transform:translate3d(-50%,0,0)}
+}
+
+/* 21, 22, 25: Bento & profundidad en tarjetas */
+.pk{
+  gap:10px;
+}
+.trust-strip{
+  display:grid !important;
+  grid-template-columns:repeat(3,1fr);
+  gap:8px !important;
+}
+.trust-strip > span{
+  background:rgba(255,255,255,.04);
+  border:1px solid var(--rim-light);
+  border-radius:12px;
+  padding:8px 6px;
+  transform:translateZ(8px);
+}
+
+/* 31, 32: Sticker holográfico y relieve */
+.badge-live, .pop-badge{
+  box-shadow:0 0 16px var(--ambient-glow),inset 0 1px 1px rgba(255,255,255,.65);
+}
+
+/* 35, 40: Botón magnético / resorte */
+.cta, .qty-btn, .pk-wrap button{
+  transition:transform .26s var(--ease-spring),box-shadow .26s var(--ease-out),background .2s ease;
+  will-change:transform;
+}
+
+/* 38: Cursor reactivo en escritorio */
+#dp-cursor{
+  display:none;position:fixed;top:0;left:0;width:24px;height:24px;border-radius:50%;
+  border:2px solid var(--ac);background:color-mix(in srgb,var(--ac) 16%,transparent);
+  pointer-events:none;z-index:9998;transform:translate(-50%,-50%);
+  transition:width .18s var(--ease-spring),height .18s var(--ease-spring),background .18s ease,opacity .2s ease;
+  mix-blend-mode:screen;opacity:0;
+}
+@media (hover:hover) and (pointer:fine){
+  body.dp-cursor-on #dp-cursor{display:block;opacity:.85}
+  body.dp-cursor-on.dp-cursor-hover #dp-cursor{width:40px;height:40px;background:color-mix(in srgb,var(--ac) 26%,transparent)}
+}
+
+/* 42: Partículas / confeti al completar acción */
+.dp-burst{
+  position:fixed;width:9px;height:9px;border-radius:99px;pointer-events:none;z-index:9999;
+  box-shadow:0 0 10px currentColor;
+  animation:dpBurstFly .75s var(--ease-out) forwards;
+}
+@keyframes dpBurstFly{
+  0%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  100%{opacity:0;transform:translate(calc(-50% + var(--dx,0px)),calc(-50% + var(--dy,-90px))) scale(.2)}
+}
+
+/* Variantes estéticas seleccionables (11-20) */
+body.dp-style-clay .card, body.dp-style-clay .pk button, body.dp-style-clay .cta{
+  border-radius:26px;
+  box-shadow:0 14px 28px rgba(0,0,0,.35),inset 0 4px 10px rgba(255,255,255,.22),inset 0 -6px 12px rgba(0,0,0,.35);
+}
+body.dp-style-neo .card{
+  border:2px solid var(--tx);
+  box-shadow:5px 5px 0 var(--ac);
+}
+body.dp-style-chrome .card{
+  background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(15,23,42,.82));
+  border-color:rgba(255,255,255,.45);
+}
+body.dp-style-oled{
+  --bg:#000000;--bg2:#050508;--card:rgba(10,12,18,.86);--card-solid:#080a0f;
+}
+
+body.no-anim .car-title,
+body.no-anim .dopamine-marquee-track,
+body.no-anim #dp-cursor{
+  animation:none !important;
+}
+ 
 .maint-socials {
   display: flex; gap: 15px; justify-content: center; margin-top: 20px; flex-wrap: wrap;
 }
