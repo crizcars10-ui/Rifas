@@ -618,19 +618,18 @@ body.user-light .tcell{background:rgba(15,23,42,.04);color:#0f172a}
 .maint-socials a:active { transform: scale(0.95); background: var(--ac); color: #000; }
 </style>
 
-<script>
-  // Carga el tema desde la memoria del navegador antes de que la página se dibuje
-  try {
-    const c = JSON.parse(localStorage.getItem('app_settings_cache') || '{}');
-    if (c.theme && c.theme !== 'default') document.documentElement.classList.add('theme-' + c.theme);
-    if (c.primary_color) document.documentElement.style.setProperty('--ac', c.primary_color);
-    if (c.secondary_color) document.documentElement.style.setProperty('--ac2', c.secondary_color);
-    if (c.animated_bg === false) document.documentElement.classList.add('no-anim');
-  } catch(e) {}
-</script>
-
 </head>
 <body>
+ <script>
+  // Aplica el tema guardado INMEDIATAMENTE para evitar el parpadeo
+  try {
+    const c = JSON.parse(localStorage.getItem('app_settings_cache') || '{}');
+    if (c.theme && c.theme !== 'default') document.body.classList.add('theme-' + c.theme);
+    if (c.primary_color) document.documentElement.style.setProperty('--ac', c.primary_color);
+    if (c.secondary_color) document.documentElement.style.setProperty('--ac2', c.secondary_color);
+    if (c.animated_bg === false) document.body.classList.add('no-anim');
+  } catch(e) {}
+ </script>
 
 <div class="net-banner">📡 Sin conexión a internet — Tus datos están guardados, reintentaremos al volver la señal</div>
 <div id="fx-layer" aria-hidden="true"></div>
