@@ -817,6 +817,130 @@ const bs = n => 'Bs ' + Number(n || 0).toLocaleString('es-VE', {minimumFractionD
 const nf = n => Number(n).toLocaleString('es-VE');
 const haptic = (ms = 12) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (_) {} };
 const burstConfetti = () => {};
+// ==========================================================================
+// DOPAMINE ENGINE: AUDIO UI, SCROLL VELOCITY, CURSOR, MAGNETIC & PARTICLES
+// ==========================================================================
+let DP_AUDIO_CTX = null;
+function isSoundEnabled() {
+  if (SETTINGS && SETTINGS.sound_fx === false) return false;
+  try { return localStorage.getItem('rifas_sound_fx') !== 'off'; } catch (_) { return true; }
+}
+function playUiSound(kind = 'tap') {
+  if (!isSoundEnabled()) return;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!DP_AUDIO_CTX) DP_AUDIO_CTX = new AudioCtx();
+    if (DP_AUDIO_CTX.state === 'suspended') DP_AUDIO_CTX.resume().catch(() => {});
+    const now = DP_AUDIO_CTX.currentTime;
+    const osc = DP_AUDIO_CTX.createOscillator();
+    const gain = DP_AUDIO_CTX.createGain();
+    if (kind === 'success') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.exponentialRampToValueAtTime(880, now + 0.16);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.connect(gain); gain.connect(DP_AUDIO_CTX.destination);
+      osc.start(now); osc.stop(now + 0.23);
+    } else if (kind === 'pick') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(640, now);
+      osc.frequency.exponentialRampToValueAtTime(920, now + 0.07);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      osc.connect(gain); gain.connect(DP_AUDIO_CTX.destination);
+      osc.start(now); osc.stop(now + 0.09);
+    } else {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(360, now);
+      osc.frequency.exponentialRampToValueAtTime(220, now + 0.045);
+      gain.gain.setValueAtTime(0.045, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      osc.connect(gain); gain.connect(DP_AUDIO_CTX.destination);
+      osc.start(now); osc.stop(now + 0.055);
+    }
+  } catch (_) {}
+}
+
+function burstConfetti(x = window.innerWidth * 0.5, y = window.innerHeight * 0.5, count = 22) {
+  if (SETTINGS?.animated_bg === false) return;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  playUiSound('success');
+  const palette = ['#ffb703', '#00f5d4', '#ff007f', '#34d399', '#60a5fa', '#ffffff'];
+  for (let i = 0; i < count; i++) {
+    const dot = document.createElement('i');
+    dot.className = 'dp-burst';
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+    const dist = 55 + Math.random() * 95;
+    dot.style.left = x + 'px';
+    dot.style.top = y + 'px';
+    dot.style.color = palette[i % palette.length];
+    dot.style.background = palette[i % palette.length];
+    dot.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+    dot.style.setProperty('--dy', Math.sin(angle) * dist - 20 + 'px');
+    document.body.appendChild(dot);
+    setTimeout(() => dot.remove(), 800);
+  }
+}
+
+function applyDopamineStyles() {
+  const styleMode = SETTINGS?.visual_style || 'glass';
+  document.body.classList.remove('dp-style-clay', 'dp-style-neo', 'dp-style-chrome', 'dp-style-oled');
+  if (['clay', 'neo', 'chrome', 'oled'].includes(styleMode)) {
+    document.body.classList.add('dp-style-' + styleMode);
+  }
+  const cursorEnabled = SETTINGS?.cursor_fx !== false;
+  document.body.classList.toggle('dp-cursor-on', cursorEnabled);
+}
+
+(function initDopamineInteractions() {
+  let cursorEl = document.getElementById('dp-cursor');
+  if (!cursorEl) {
+    cursorEl = document.createElement('div');
+    cursorEl.id = 'dp-cursor';
+    cursorEl.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(cursorEl);
+  }
+
+  let lastScrollY = window.scrollY;
+  window.addEventListener('scroll', () => {
+    const dy = Math.max(-40, Math.min(40, window.scrollY - lastScrollY));
+    lastScrollY = window.scrollY;
+    document.documentElement.style.setProperty('--scroll-vel', dy + 'px');
+  }, { passive: true });
+
+  if (window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) {
+    document.addEventListener('mousemove', e => {
+      cursorEl.style.left = e.clientX + 'px';
+      cursorEl.style.top = e.clientY + 'px';
+      const hoverTarget = e.target.closest('button, a, .tcell, .car-slide, .pk button');
+      document.body.classList.toggle('dp-cursor-hover', !!hoverTarget);
+
+      if (SETTINGS?.animated_bg === false || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+      const mag = e.target.closest('.cta, .qty-btn');
+      if (mag) {
+        const r = mag.getBoundingClientRect();
+        const mx = ((e.clientX - (r.left + r.width / 2)) / r.width) * 10;
+        const my = ((e.clientY - (r.top + r.height / 2)) / r.height) * 8;
+        mag.style.transform = `translate3d(${mx.toFixed(1)}px, ${my.toFixed(1)}px, 0)`;
+      }
+    }, { passive: true });
+
+    document.addEventListener('mouseout', e => {
+      const mag = e.target.closest('.cta, .qty-btn');
+      if (mag) mag.style.transform = '';
+    });
+  }
+
+  document.addEventListener('click', e => {
+    if (e.target.closest('button, .tcell, .pk button')) {
+      playUiSound('tap');
+    }
+  });
+})();
+ 
 // --- MICROINTERACCIONES (RIPPLE & CONFETTI) ---
 function createRipple(e) {
   const btn = e.currentTarget || e.target.closest('button');
