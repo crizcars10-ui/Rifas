@@ -935,11 +935,11 @@ async function load(more) {
         return renderMaintenance();
       }
       Promise.resolve(sb.rpc('clean_expired_orders')).catch(() => {});
-      const n = Number.parseInt(raw, 10);
-        sb.from('raffles').select('*').order('created_at', { ascending: false }),
-        sb.rpc('raffle_history', { p_off: 0 })
-      ]);
-
+      const [allRes, h0] = await Promise.all([
+  sb.from('raffles').select('*').order('created_at', { ascending: false }),
+  sb.rpc('raffle_history', { p_off: 0 })
+]);
+const all = allRes.data;
       const act = (all || []).filter(x => x.status === 'activa' && !x.paused);
       await Promise.all(act.map(async rf => {
         const [{ data: soldVal }, tkRes] = await Promise.all([
