@@ -1371,7 +1371,12 @@ async function settingsView() {
   <button class="ac" id="save" style="width:100%;padding:18px;border-radius:16px;font-size:1.1rem">💾 Guardar toda la configuración</button>
   <p class="mu" id="msg" style="text-align:center;margin-top:12px;font-weight:700;color:var(--ok)"></p>`;
 
-  $('#back').onclick = () => home();
+  $('#back').onclick = () => {
+  if (RID === 'ALL' || !RAFFLES_CACHE.some(x => x.id == RID)) {
+    RID = (RAFFLES_CACHE[0] && RAFFLES_CACHE[0].id) || null;
+  }
+  home();
+};
 
   
   renderPayMethods(methods);
