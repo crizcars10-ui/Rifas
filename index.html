@@ -1471,7 +1471,7 @@ function heroHtml() {
       alt="${esc(rf.title)}"
       loading="eager"
       decoding="async"
-      onerror="this.onerror=null;this.hidden=true;this.nextElementSibling.hidden=false;"
+      onerror="this.onerror=null;this.style.display='none';var fb=this.nextElementSibling;if(fb)fb.hidden=false;"
     >
     <div class="car-noimg media-fallback"
          style="height:255px"
