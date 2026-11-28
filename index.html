@@ -730,7 +730,7 @@ window.addEventListener('load', () => {
   test.className = 'bi bi-whatsapp';
   test.style.cssText = 'position:absolute;visibility:hidden';
   document.body.appendChild(test);
-  const loaded = parseFloat(getComputedStyle(test, '::before').content.replace(/['"]/g, '').charCodeAt(0)) > 0;
+  const loaded = Number.parseFloat
   test.remove();
   if (!loaded) document.querySelectorAll('.ico-fb').forEach(el => { el.style.display = 'inline'; if (el.previousElementSibling) el.previousElementSibling.style.display = 'none'; });
 }, { once: true });
@@ -1819,7 +1819,7 @@ function openCheckout(rf) {
           working('Subiendo comprobante…');
           const small = await compressImg(file);
           const ext = (small.type.split('/')[1] || 'jpeg').replace(/[^a-z0-9]/gi, '') || 'jpeg';
-          const uid = crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2);
+          const uid = crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
           const path = `${rf.id}/${uid}.${ext}`;
           const up = await sb.storage.from('comprobantes').upload(path, small, {contentType: small.type || 'image/jpeg'});
           if (up.error) throw new Error('Reserva creada, pero falló la subida. Reintenta.');
