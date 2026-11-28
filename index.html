@@ -1144,19 +1144,23 @@ function applyThemeAndFx() {
 
 async function loadSettings() {
   try {
-    // Se agrega un límite de 3.5 segundos para que nunca se quede colgado
-    const { data } = await sb.from('app_settings')
-      .select('*')
-      .eq('id', 1)
-      .abortSignal(AbortSignal.timeout(3500))
-      .maybeSingle();
+    const query = sb.from('app_settings').select('*').eq('id', 1).maybeSingle();
+    const timeout = new Promise(resolve => setTimeout(() => resolve({ data: null }), 3500));
+    const { data } = await Promise.race([query, timeout]);
 
-    SETTINGS = data || {brand_name: BRAND || 'Rifas', theme: 'default', animated_bg: true, payment_methods: []};
+    SETTINGS = {
+      brand_name: BRAND || 'Rifas',
+      theme: 'default',
+      animated_bg: true,
+      payment_methods: [],
+      ...(SETTINGS || {}),
+      ...(data || {})
+    };
   } catch (e) {
-    // Si falla o tarda demasiado, usa la configuración por defecto para que la página cargue
-    SETTINGS = SETTINGS || {brand_name: BRAND || 'Rifas', theme: 'default', animated_bg: true, payment_methods: []};
+    SETTINGS = SETTINGS || { brand_name: BRAND || 'Rifas', theme: 'default', animated_bg: true, payment_methods: [] };
   }
-
+}
+ 
   try { localStorage.setItem('app_settings_cache', JSON.stringify(SETTINGS)); } catch(e){}applyThemeAndFx();
   const wa = $('#wafloat');
   if (SETTINGS.whatsapp) { 
