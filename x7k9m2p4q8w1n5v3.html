@@ -1391,7 +1391,7 @@ async function settingsView() {
 
     const row = {
       brand_name: $('#bn').value.trim() || 'Rifas',
-      reservation_minutes: Math.max(5, Math.min(1440, parseInt($('#rmin').value, 10) || 30)),
+      reservation_minutes: Math.max(5, Math.min(1440, Number.parseInt($('#rmin').value, 10) || 30)),
       terms_text: $('#trm').value,
       logo_url: logo,
       whatsapp: $('#wa').value.trim(),
