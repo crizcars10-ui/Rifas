@@ -1510,13 +1510,13 @@ function bindBody() {
     qi.oninput = () => {
       const raw = qi.value.replace(/\D/g, '').replace(/^0+/, '');
       if (raw === '') { qi.value = ''; s.qty = 0; msg(''); sync(); return; }
-      let v = parseInt(raw, 10);
+      let v = Number.parseInt(raw, 10);
       if (v > L.maxNow) { v = L.maxNow; msg(`Máximo ${nf(L.maxNow)}.`); }
       else msg(v < L.lo ? `Mínimo ${nf(L.lo)}.` : '');
       qi.value = v; s.qty = v; s.bumped = false; sync();
     };
     const commit = () => {
-      const v = parseInt(qi.value, 10);
+      const v = Number.parseInt(qi.value, 10);
       if (Number.isFinite(v) && v >= L.lo && v <= L.maxNow) { s.qty = v; sync(); return; }
       setQ(Number.isFinite(v) ? v : L.lo);
       s.bumped = !Number.isFinite(v) || v < L.lo;
