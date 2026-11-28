@@ -1704,37 +1704,62 @@ function renderBody() {
   clearInterval(CD_TIMER); startCountdown(); upd(); bindBody();
 }
 
+
 function footerHtml() {
   const s = SETTINGS || {};
- const socials = [
-  s.instagram && `<a href="https://instagram.com/${esc(s.instagram.replace(/^@/, ''))}" target="_blank" rel="noopener">${socialIcon('instagram')} Instagram</a>`,
-  s.tiktok    && `<a href="https://tiktok.com/@${esc(s.tiktok.replace(/^@/, ''))}" target="_blank" rel="noopener">${socialIcon('tiktok')} TikTok</a>`,
-  s.facebook  && `<a href="${esc(s.facebook.startsWith('http') ? s.facebook : 'https://facebook.com/' + s.facebook.replace(/^@/, ''))}" target="_blank" rel="noopener">${socialIcon('facebook')} Facebook</a>`,
-  s.telegram  && `<a href="https://t.me/${esc(s.telegram.replace(/^@/, ''))}" target="_blank" rel="noopener">${socialIcon('telegram')} Telegram</a>`,
-  s.email     && `<a href="mailto:${esc(s.email)}">${socialIcon('email')} Correo</a>`
-].filter(Boolean).join('');
- return `<div class="footer" style="margin:40px 0 20px;text-align:center;padding:20px 12px;border-top:1px solid var(--line)">
-    <div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-bottom:12px">${${s.logo_url && mediaUrl(s.logo_url)
-  ? `
-    <img
-      class="essential-media"
-      src="${esc(mediaUrl(s.logo_url))}"
-      alt="Logo CRISTIANRIFAS"
-      loading="lazy"
-      decoding="async"
-      onerror="this.onerror=null;this.hidden=true;this.nextElementSibling.hidden=false;"
-    >
-    <span class="media-fallback"
-          style="font-size:2rem"
-          hidden>💠</span>
-  `
-  : ''
-} alt="" style="height:44px;border-radius:10px">` : ''}<b style="font-size:1.2rem;font-weight:900">${esc(s.brand_name || BRAND || 'Rifas')}</b></div>
-    <p class="mu" style="font-weight:500">${esc(s.footer_text || 'Plataforma de rifas segura y transparente.')}</p>
-    ${s.terms_text ? `<p class="mu" style="font-size:.75rem;max-width:440px;margin:10px auto;opacity:.7">${esc(s.terms_text)}</p>` : ''}
-    ${socials ? `<div style="display:flex;justify-content:center;gap:16px;margin-top:16px;flex-wrap:wrap">${socials}</div>` : ''}
-  </div>`;
+
+  const socials = [
+    s.instagram && `<a href="https://instagram.com/${esc(s.instagram.replace(/^@/, ''))}" target="_blank" rel="noopener">${socialIcon('instagram')} Instagram</a>`,
+    s.tiktok && `<a href="https://tiktok.com/@${esc(s.tiktok.replace(/^@/, ''))}" target="_blank" rel="noopener">${socialIcon('tiktok')} TikTok</a>`,
+    s.facebook && `<a href="${esc(s.facebook.startsWith('http') ? s.facebook : 'https://facebook.com/' + s.facebook.replace(/^@/, ''))}" target="_blank" rel="noopener">${socialIcon('facebook')} Facebook</a>`,
+    s.telegram && `<a href="https://t.me/${esc(s.telegram.replace(/^@/, ''))}" target="_blank" rel="noopener">${socialIcon('telegram')} Telegram</a>`,
+    s.email && `<a href="mailto:${esc(s.email)}">${socialIcon('email')} Correo</a>`
+  ].filter(Boolean).join('');
+
+  const footerLogo = s.logo_url
+    ? `<img
+        class="essential-media"
+        src="${esc(mediaUrl(s.logo_url))}"
+        alt="Logo CRISTIANRIFAS"
+        loading="lazy"
+        decoding="async"
+        style="width:44px;height:44px;object-fit:contain;border-radius:10px"
+        onerror="this.onerror=null;this.hidden=true;"
+      >`
+    : '';
+
+  return `
+    <div class="footer"
+         style="margin:40px 0 20px;text-align:center;padding:20px 12px;border-top:1px solid var(--line)">
+
+      <div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-bottom:12px">
+
+        ${footerLogo}
+
+        <b style="font-size:1.2rem;font-weight:900">
+          ${esc(s.brand_name || BRAND || 'Rifas')}
+        </b>
+
+      </div>
+
+      <p class="mu" style="font-weight:500">
+        ${esc(s.footer_text || 'Plataforma de rifas segura y transparente.')}
+      </p>
+
+      ${s.terms_text
+        ? `<p class="mu" style="font-size:.75rem;max-width:440px;margin:10px auto;opacity:.7">${esc(s.terms_text)}</p>`
+        : ''
+      }
+
+      ${socials
+        ? `<div style="display:flex;justify-content:center;gap:16px;margin-top:16px;flex-wrap:wrap">${socials}</div>`
+        : ''
+      }
+
+    </div>
+  `;
 }
+ 
 
 function getSearchableRaffles() { return ALL_RAFFLES.filter(rf => (rf.status === 'activa' && !rf.paused) || (rf.status === 'finalizada' && rf.show_public_history !== false)); }
 
