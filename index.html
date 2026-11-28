@@ -935,7 +935,7 @@ async function load(more) {
         return renderMaintenance();
       }
       Promise.resolve(sb.rpc('clean_expired_orders')).catch(() => {});
-      const [{ data: all }, h0] = await Promise.all([
+      const n = Number.parseInt(raw, 10);
         sb.from('raffles').select('*').order('created_at', { ascending: false }),
         sb.rpc('raffle_history', { p_off: 0 })
       ]);
@@ -1578,7 +1578,7 @@ function bindBody() {
       if(e) createRipple(e);
       const raw = pn.value.trim();
       if (!raw) return msg(`Escribe un número de ${L.digits} dígitos.`);
-      const n = parseInt(raw, 10);
+      const n = Number.parseInt(raw, 10);
       pn.value = fmtNum(n, L.total);
       if (n >= L.total) return msg(`Fuera de rango: del ${fmtNum(0, L.total)} al ${fmtNum(L.total - 1, L.total)}.`);
       if (s.picked.includes(n)) return msg(`Ya agregaste el #${fmtNum(n, L.total)}.`);
@@ -1713,7 +1713,7 @@ function openCheckout(rf) {
       if (ce.length < 5) return bad('#ce', 'Escribe tu cédula (mínimo 5 dígitos).');
       if (nm.length < 4 || !nm.includes(' ')) return bad('#nm', 'Escribe tu nombre y apellido.');
       if (ph.length < 10 || ph.length > 15) return bad('#ph', 'WhatsApp inválido (10-15 dígitos).');
-      if (em && !/^\S+@\S+\.\S+$/.test(em)) return bad('#em', 'Correo inválido.');
+      if (em && (!em.includes('@') || !em.includes('.') || /\s/.test(em))) return bad('em', 'Correo inválido.');
       Object.assign(D, {ty: $('#ty').value, ce, nm, ph, em}); saveBuyerProfile(); haptic(15); step2();
     };
   };
