@@ -1352,13 +1352,14 @@ function render() {
 // ==========================================================================
 function renderMaintenance() {
   const s = SETTINGS || {};
-  const socialsHtml = [
-  s.instagram && `<a href="https://instagram.com/${esc(s.instagram)}" target="_blank" rel="noopener">Instagram</a>`,
-  s.tiktok && `<a href="https://tiktok.com/@${esc(s.tiktok)}" target="_blank" rel="noopener">TikTok</a>`,
-  s.facebook && `<a href="${esc(s.facebook.startsWith('http') ? s.facebook : 'https://facebook.com/' + s.facebook)}" target="_blank" rel="noopener">Facebook</a>`,
-  s.telegram && `<a href="https://t.me/${esc(s.telegram)}" target="_blank" rel="noopener">Telegram</a>`,
-  s.email && `<a href="mailto:${esc(s.email)}">Correo</a>`
-].filter(Boolean).join('');
+    const socialsHtml = [
+    s.instagram && `<a href="https://instagram.com/${esc(s.instagram)}" target="_blank" rel="noopener">Instagram</a>`,
+    s.tiktok && `<a href="https://tiktok.com/@${esc(s.tiktok)}" target="_blank" rel="noopener">TikTok</a>`,
+    s.facebook && `<a href="${esc(s.facebook.startsWith('http') ? s.facebook : 'https://facebook.com/' + s.facebook)}" target="_blank" rel="noopener">Facebook</a>`,
+    s.telegram && `<a href="https://t.me/${esc(s.telegram)}" target="_blank" rel="noopener">Telegram</a>`,
+    s.email && `<a href="mailto:${esc(s.email)}">Correo</a>`
+  ].filter(Boolean).join('');
+  document.body.innerHTML = `
     <div id="maint-screen">
       <div class="maint-content">
         <div class="maint-title">🚧 Estamos Mejorando</div>
