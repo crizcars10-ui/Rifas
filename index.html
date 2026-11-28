@@ -1696,7 +1696,7 @@ function openCheckout(rf) {
   const step1 = () => {
     d.innerHTML = `<button class="back-btn" id="x">← Volver</button>${stepper(1)}<h2 style="font-size:1.3rem">👤 Tus datos</h2>${sum}
     <label class="lb" style="font-weight:700;color:var(--tx);margin-top:12px">Cédula o documento</label>
-    <div class="row"><select id="ty" style="width:80px;margin:0">${['V', 'E', 'J'].map(t => `<option ${D.ty === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    <div class="row"><select id="ty" style="width:80px;margin:0" aria-label="Tipo de cédula">${['V', 'E', 'J'].map(t => `<option ${D.ty === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
     <input id="ce" inputmode="numeric" autocomplete="off" value="${esc(D.ce || '')}" placeholder="Número" style="flex:1;margin:0"></div>
     <label class="lb" style="font-weight:700;color:var(--tx);margin-top:14px">Nombre y apellido</label><input id="nm" autocomplete="name" value="${esc(D.nm || '')}" placeholder="Como en tu documento">
     <label class="lb" style="font-weight:700;color:var(--tx);margin-top:14px">WhatsApp</label><input id="ph" inputmode="tel" autocomplete="tel" value="${esc(D.ph || '')}" placeholder="04121234567 · exterior: 57300…">
