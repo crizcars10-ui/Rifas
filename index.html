@@ -1016,7 +1016,7 @@ window.addEventListener('load', () => {
   test.className = 'bi bi-whatsapp';
   test.style.cssText = 'position:absolute;visibility:hidden';
   document.body.appendChild(test);
-  const loaded = Number.parseFloat
+    const loaded = Number.parseFloat(getComputedStyle(test).fontSize) > 0;
   test.remove();
   if (!loaded) document.querySelectorAll('.ico-fb').forEach(el => { el.style.display = 'inline'; if (el.previousElementSibling) el.previousElementSibling.style.display = 'none'; });
 }, { once: true });
