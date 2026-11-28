@@ -1819,10 +1819,6 @@ function openCheckout(rf) {
         }
 
         const code = String(D.oid).slice(0, 8).toUpperCase();
-               const isDuplicateCooldown = D.lastOrderAttempt &&
-          D.lastOrderAttempt.ced === ced &&
-          D.lastOrderAttempt.qty === n &&
-          (Date.now() - D.lastOrderAttempt.at) < 30000;
         D.lastOrderAttempt = { ced, qty: n, at: Date.now() }
                const isDuplicateCooldown = D.lastOrderAttempt &&
           D.lastOrderAttempt.ced === ced &&
