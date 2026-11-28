@@ -934,7 +934,6 @@ async function load(more) {
       if (SETTINGS && SETTINGS.maintenance_mode === true) {
         return renderMaintenance();
       }
-      Promise.resolve(sb.rpc('clean_expired_orders')).catch(() => {});
       const [allRes, h0] = await Promise.all([
   sb.from('raffles').select('*').order('created_at', { ascending: false }),
   sb.rpc('raffle_history', { p_off: 0 })
