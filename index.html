@@ -1835,6 +1835,7 @@ function openCheckout(rf) {
           <div class="ok-pop">🎉</div>
           <h2 style="justify-content:center;font-size:1.4rem;margin-bottom:16px">¡Comprobante recibido!</h2>
           <div class="notice" style="text-align:left;background:rgba(16,185,129,.1);border-color:rgba(16,185,129,.3);color:#6ee7b7">Tu compra quedó <b>PENDIENTE DE REVISIÓN</b>.<br><br>
+          ${isDuplicateCooldown ? `<div style="margin-bottom:12px;padding:10px 12px;border-radius:10px;background:rgba(245,158,11,.18);border:1px solid rgba(245,158,11,.45);color:#fde68a;font-size:.84rem">⚠️ <b>Aviso:</b> Ya habías generado una orden con esta misma cédula y cantidad hace menos de 30 segundos. Durante ese lapso el sistema evita duplicar la orden y vincula a la orden reciente; si necesitabas otra compra aparte o agregar más boletos, espera 30 segundos o cambia la cantidad.</div>` : ''}
             Código: <b>${code}</b><br>Referencia: <b>${esc(ref)}</b><br>${nf(n)} boleto(s) · ${esc(money.text)}<br><br>
             Cuando se apruebe, aparecerán en <b>Mis tickets</b> con tu cédula <b>${esc(ced)}</b>.</div>
           <button class="cta" id="gomis" style="margin-top:16px">Ver mis tickets →</button>
