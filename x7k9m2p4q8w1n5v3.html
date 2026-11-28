@@ -935,7 +935,7 @@ async function showTicketHistory(r) {
   const fail = t => { out.innerHTML = `<p class="mu" style="color:#fda4af">${esc(t)}</p>`; };
   if (!raw) return fail(`Escribe un número de ${d} dígitos.`);
   if (!/^\d+$/.test(raw) || raw.length > d) return fail(`Esta rifa usa números de ${d} dígitos.`);
-  const n = parseInt(raw, 10);
+  const n = Number.parseInt(raw, 10);
   if (n >= r.total) return fail(`Número fuera de rango: esta rifa va del ${fmtNum(0, r.total)} al ${fmtNum(r.total - 1, r.total)}.`);
   $('#wn').value = fmtNum(n, r.total);
   $('#wr').innerHTML = '<p class="mu">Consultando auditoría…</p>';
