@@ -1784,22 +1784,37 @@ function openCheckout(rf) {
       btn.disabled = true;
       try {
         const m = mObj(), money = formatMoneyForMethod(n, rf, m), ced = D.ty + D.ce;
+
+        if (!D.oid && D.lastOrderAttempt &&
+            D.lastOrderAttempt.ced === ced &&
+            D.lastOrderAttempt.qty === n &&
+            (Date.now() - D.lastOrderAttempt.at) < 30000) {
+          throw new Error('Ya enviaste una orden con esta cédula y cantidad hace menos de 30 segundos. Espera 30 segundos o cambia la cantidad.');
+        }
+
         if (!D.oid) {
-  working('Verificando referencia…');
-  // Revisa si la referencia ya existe (ignorando las canceladas)
-  const { data: refCheck } = await sb.from('orders').select('id').eq('ref', ref).neq('status', 'cancelado').maybeSingle();
-  if (refCheck) throw new Error('Esta referencia ya fue utilizada en otra compra. Revisa tu comprobante.');
+          working('Verificando referencia…');
+          const { data: refCheck, error: refErr } = await sb
+            .from('orders')
+            .select('id')
+            .eq('ref', ref)
+            .neq('status', 'cancelado')
+            .maybeSingle();
+          if (refErr) throw new Error('No se pudo verificar la referencia. Reintenta.');
+          if (refCheck) throw new Error('Esta referencia ya fue utilizada en otra compra. Revisa tu comprobante.');
 
           working('Reservando…');
-        const {data: oid, error} = await sb.rpc('create_order', {r: rf.id, ced, nm: D.nm, ph: D.ph, st: '—', q: n, mth: m.name, pick: choose ? nums : null});
+          const {data: oid, error} = await sb.rpc('create_order', {r: rf.id, ced, nm: D.nm, ph: D.ph, st: '—', q: n, mth: m.name, pick: choose ? nums : null});
           if (error || !oid) throw new Error(friendly(error?.message));
           D.oid = oid; D.reservedMethod = m.name;
         } else if (D.reservedMethod && D.reservedMethod !== m.name) {
           throw new Error('Método de pago original requerido.');
         }
+
         working('Guardando datos…');
         const extra = await sb.rpc('attach_order_extra', {oid: D.oid, p_email: D.em || '', p_currency: money.code, p_amount: money.amount, p_nums: choose ? nums : null});
         if (extra.error) throw new Error(extra.error.message || 'Error en datos extra.');
+
         if (!D.proofPath) {
           working('Subiendo comprobante…');
           const small = await compressImg(file);
@@ -1810,33 +1825,27 @@ function openCheckout(rf) {
           if (up.error) throw new Error('Reserva creada, pero falló la subida. Reintenta.');
           D.proofPath = path;
         }
+
         working('Validando…');
         const ap = await sb.rpc('attach_proof', {oid: D.oid, rf: ref, url: D.proofPath});
         if (ap.error) {
-  // Si falla la referencia, cancelamos la orden para liberar los boletos
-  await sb.rpc('set_order_status', {oid: D.oid, st: 'cancelado', reason: 'Fallo al guardar referencia duplicada'});
-  throw new Error(ap.error.message || 'No se pudo enlazar el comprobante.');
+          await sb.rpc('set_order_status', {oid: D.oid, st: 'cancelado', reason: 'Fallo al guardar referencia duplicada'});
+          D.oid = null; D.proofPath = null; D.reservedMethod = null;
+          throw new Error(ap.error.message || 'No se pudo enlazar el comprobante.');
         }
 
         const code = String(D.oid).slice(0, 8).toUpperCase();
-        D.lastOrderAttempt = { ced, qty: n, at: Date.now() }
-               const isDuplicateCooldown = D.lastOrderAttempt &&
-          D.lastOrderAttempt.ced === ced &&
-          D.lastOrderAttempt.qty === n &&
-          (Date.now() - D.lastOrderAttempt.at) < 30000;
         D.lastOrderAttempt = { ced, qty: n, at: Date.now() };
         s.picked = []; s.qty = limits(rf).lo || 1;
         Object.assign(D, {oid: null, proofPath: null, file: null, rf: '', sig: null, reservedMethod: null});
         haptic([30, 50, 30]);
-        // Explosión de confeti global al terminar
-        for(let i=0; i<3; i++) { setTimeout(() => burstConfetti(window.innerWidth/2, window.innerHeight/2), i*200); }
+        for (let i = 0; i < 3; i++) { setTimeout(() => burstConfetti(window.innerWidth/2, window.innerHeight/2), i*200); }
 
         const wa = SETTINGS?.whatsapp ? `https://wa.me/${SETTINGS.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Hola, acabo de enviar mi pago.\nRifa: ${rf.title}\nCódigo: ${code}\nCédula: ${ced}\nReferencia: ${ref}`)}` : '';
         d.innerHTML = `<div style="text-align:center;padding:10px 0">
           <div class="ok-pop">🎉</div>
           <h2 style="justify-content:center;font-size:1.4rem;margin-bottom:16px">¡Comprobante recibido!</h2>
           <div class="notice" style="text-align:left;background:rgba(16,185,129,.1);border-color:rgba(16,185,129,.3);color:#6ee7b7">Tu compra quedó <b>PENDIENTE DE REVISIÓN</b>.<br><br>
-          ${isDuplicateCooldown ? `<div style="margin-bottom:12px;padding:10px 12px;border-radius:10px;background:rgba(245,158,11,.18);border:1px solid rgba(245,158,11,.45);color:#fde68a;font-size:.84rem">⚠️ <b>Aviso:</b> Ya habías generado una orden con esta misma cédula y cantidad hace menos de 30 segundos. Durante ese lapso el sistema evita duplicar la orden y vincula a la orden reciente; si necesitabas otra compra aparte o agregar más boletos, espera 30 segundos o cambia la cantidad.</div>` : ''}
             Código: <b>${code}</b><br>Referencia: <b>${esc(ref)}</b><br>${nf(n)} boleto(s) · ${esc(money.text)}<br><br>
             Cuando se apruebe, aparecerán en <b>Mis tickets</b> con tu cédula <b>${esc(ced)}</b>.</div>
           <button class="cta" id="gomis" style="margin-top:16px">Ver mis tickets →</button>
