@@ -820,7 +820,7 @@ const $ = s => document.querySelector(s);
 const bs = n => 'Bs ' + Number(n || 0).toLocaleString('es-VE', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const nf = n => Number(n).toLocaleString('es-VE');
 const haptic = (ms = 12) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (_) {} };
- function mediaUrl(u, bucket = 'comprobantes') {
+ function mediaUrl(u, bucket = 'rifas') {
   if (!u) return '';
   const s = String(u).trim();
   if (/^(https?:\/\/|data:image\/)/i.test(s)) return s;
