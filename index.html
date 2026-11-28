@@ -1290,7 +1290,7 @@ function searchCard() {
       <button id="tced" class="${SMODE == 'ced' ? 'on' : ''}">Por Cédula</button>
     </div>
     ${SMODE == 'num' ? `
-      <select id="sr">${list.length ? list.map(r => `<option value="${r.id}" data-tot="${r.total}" data-status="${r.status}" ${cur && r.id == cur.id ? 'selected' : ''}>${esc(r.title)} ${r.status === 'finalizada' ? '(Finalizada)' : ''}</option>`).join('') : '<option value="">No hay rifas disponibles</option>'}</select>
+      <select id="sr" aria-label="Seleccionar rifa">${list.length ? list.map(r => `<option value="${r.id}" data-tot="${r.total}" data-status="${r.status}" ${cur && r.id == cur.id ? 'selected' : ''}>${esc(r.title)} ${r.status === 'finalizada' ? '(Finalizada)' : ''}</option>`).join('') : '<option value="">No hay rifas disponibles</option>'}</select>
       <div class="row"><input id="sn" inputmode="numeric" autocomplete="off" placeholder="${'0'.repeat(d)}" style="flex:1;margin:0"><button id="sb2" class="cta" style="width:auto;padding:14px 20px;border-radius:14px;font-size:1rem">Buscar</button></div>
       <div class="mu" id="sn-hint" style="margin-top:8px;font-size:.8rem;font-weight:600">Esta rifa usa números de <b>${d} dígitos</b>.</div>
     ` : `
