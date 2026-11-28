@@ -1340,7 +1340,7 @@ function render() {
   clearInterval(CD_TIMER);
   const app = $('#app');
   const brandName = SETTINGS?.brand_name || BRAND || 'Rifas';
-  const logoHtml = SETTINGS?.logo_url ? `<img src="${esc(mediaUrl(SETTINGS.logo_url))}" alt="" width="34" height="34" style="width:34px;height:34px;object-fit:cover;border-radius:9px;">` : `<span class="brand-dot"></span>`;
+  const logoHtml = SETTINGS?.logo_url ? `<img src="${esc(mediaUrl(SETTINGS.logo_url))}" alt="Logo" style="height:34px;width:34px;border-radius:9px;object-fit:cover;display:block;flex-shrink:0;">` : `<span class="brand-dot"></span>`;
   const topBar = `<div class="top"><div class="brand" title="Mantén presionado 2s para acceder al panel">${logoHtml}<span>${esc(brandName)}</span></div><button id="theme-toggle" class="btn-ghost" type="button" style="width:42px;height:42px;border-radius:14px;font-size:1.2rem;padding:0" aria-label="Tema">${UI_THEME === 'light' ? '☀️' : '🌙'}</button><button id="mis" class="btn-ghost" style="border-radius:14px;padding:0 16px;height:42px">🎟️ Mis tickets</button></div>`;
    applyDopamineStyles();
   const marqueeText = `✨ ${esc(brandName)} · SELECCIÓN EN TIEMPO REAL · COMPROBANTES VERIFICADOS · `;
