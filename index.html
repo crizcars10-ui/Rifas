@@ -1159,19 +1159,22 @@ async function loadSettings() {
   } catch (e) {
     SETTINGS = SETTINGS || { brand_name: BRAND || 'Rifas', theme: 'default', animated_bg: true, payment_methods: [] };
   }
-}
- 
-  try { localStorage.setItem('app_settings_cache', JSON.stringify(SETTINGS)); } catch(e){}applyThemeAndFx();
+
+  try { localStorage.setItem('app_settings_cache', JSON.stringify(SETTINGS)); } catch (e) {}
+  applyThemeAndFx();
   const wa = $('#wafloat');
-  if (SETTINGS.whatsapp) { 
-    wa.href = `https://wa.me/${SETTINGS.whatsapp.replace(/\D/g, '')}`; 
-   wa.innerHTML = socialIcon('whatsapp', '1.65rem');
-   wa.classList.remove('hid'); 
-  } else { 
-    wa.classList.add('hid'); 
+  if (wa) {
+    if (SETTINGS.whatsapp) {
+      wa.href = `https://wa.me/${SETTINGS.whatsapp.replace(/\D/g, '')}`;
+      wa.innerHTML = socialIcon('whatsapp', '1.65rem');
+      wa.classList.remove('hid');
+    } else {
+      wa.classList.add('hid');
+    }
   }
   document.title = SETTINGS.brand_name || BRAND || 'Rifas';
 }
+ 
 
 function limits(rf) {
   const total = Math.max(0, Number(rf?.total) || 0);
