@@ -820,6 +820,14 @@ const $ = s => document.querySelector(s);
 const bs = n => 'Bs ' + Number(n || 0).toLocaleString('es-VE', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const nf = n => Number(n).toLocaleString('es-VE');
 const haptic = (ms = 12) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (_) {} };
+ function mediaUrl(u, bucket = 'comprobantes') {
+  if (!u) return '';
+  const s = String(u).trim();
+  if (/^(https?:\/\/|data:image\/)/i.test(s)) return s;
+  const clean = s.replace(/^\/+/, '').replace(new RegExp(`^${bucket}/`), '');
+  return sb.storage.from(bucket).getPublicUrl(clean).data?.publicUrl || s;
+ }
+ 
 // ==========================================================================
 // DOPAMINE ENGINE: AUDIO UI, SCROLL VELOCITY, CURSOR, MAGNETIC & PARTICLES
 // ==========================================================================
