@@ -658,7 +658,12 @@ async function home() {
   $('#cfg').onclick = () => settingsView();
   document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
     document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
-    if (b.dataset.tab === 'rifas') renderRaffles(RAFFLES_CACHE);
+    if (b.dataset.tab === 'rifas') {
+  if (RID === 'ALL' || !RAFFLES_CACHE.some(x => x.id == RID)) {
+    RID = (RAFFLES_CACHE[0] && RAFFLES_CACHE[0].id) || null;
+  }
+  renderRaffles(RAFFLES_CACHE);
+    }
     else if (b.dataset.tab === 'pedidos') {
       VIEW = 'home';
       $('#main').innerHTML = `
