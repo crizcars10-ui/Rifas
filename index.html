@@ -1334,7 +1334,7 @@ function render() {
     app.innerHTML = `${topBar}<div class="card"><h2>Sin sorteos activos</h2><p class="mu">Vuelve pronto o consulta tus boletos y sorteos anteriores.</p></div><div id="searchbox"></div>${histHtml(PAST)}${footerHtml()}`;
     $('#bot').classList.add('hid'); renderSearch(); bindStatic(); return;
   }
-  app.innerHTML = `${topBar}<div id="herobox">${heroHtml()}</div><div id="rbody"></div><div id="searchbox"></div>${histHtml(PAST)}${footerHtml()}`;
+    app.innerHTML = `${topBar}${marqueeHtml}<div id="herobox">${heroHtml()}</div><div id="rbody"></div><div id="searchbox"></div>${histHtml(PAST)}${footerHtml()}`;
   $('#bot').classList.remove('hid'); renderBody(); renderSearch(); bindStatic(); bindHero(); startCarousel();
 }
 // ==========================================================================
