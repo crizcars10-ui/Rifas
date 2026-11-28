@@ -933,10 +933,15 @@ async function load(more) {
       if (SETTINGS && SETTINGS.maintenance_mode === true) {
         return renderMaintenance();
       }
-      const [allRes, h0] = await Promise.all([
+            const [allRes, h0] = await Promise.all([
   sb.from('raffles').select('*').order('created_at', { ascending: false }),
   sb.rpc('raffle_history', { p_off: 0 })
 ]);
+// Si hay un error de red (como al despertar el teléfono), detenemos la carga y NO borramos la pantalla
+if (allRes.error) {
+  console.warn('Fallo de red, manteniendo pantalla actual');
+  return; 
+}
 const all = allRes.data;
       const act = (all || []).filter(x => x.status === 'activa' && !x.paused);
       await Promise.all(act.map(async rf => {
