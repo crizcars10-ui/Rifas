@@ -1000,6 +1000,44 @@ function burstConfetti(x = window.innerWidth * 0.5, y = window.innerHeight * 0.5
   }
 }
 
+/* =====================================================
+   CRISTIANRIFAS — DIAGNÓSTICO DE IMÁGENES
+   Temporal: no modifica imágenes ni temas.
+===================================================== */
+
+(function diagnoseRaffleImages() {
+  function inspectImages() {
+    const images = document.querySelectorAll('img');
+
+    console.group('CRISTIANRIFAS — DIAGNÓSTICO DE IMÁGENES');
+
+    console.log('Total de imágenes:', images.length);
+
+    images.forEach((img, index) => {
+      const css = getComputedStyle(img);
+
+      console.log('Imagen #' + (index + 1), {
+        src: img.currentSrc || img.src,
+        complete: img.complete,
+        naturalWidth: img.naturalWidth,
+        naturalHeight: img.naturalHeight,
+        display: css.display,
+        visibility: css.visibility,
+        opacity: css.opacity,
+        width: img.clientWidth,
+        height: img.clientHeight,
+        hidden: img.hidden
+      });
+    });
+
+    console.groupEnd();
+  }
+
+  window.addEventListener('load', inspectImages);
+
+  setTimeout(inspectImages, 3000);
+})();
+ 
 function applyDopamineStyles() {
   const styleMode = SETTINGS?.visual_style || 'glass';
   document.body.classList.remove('dp-style-clay', 'dp-style-neo', 'dp-style-chrome', 'dp-style-oled');
