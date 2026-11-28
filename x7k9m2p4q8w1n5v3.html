@@ -485,8 +485,20 @@ async function start() {
     await sb.auth.signOut();
     return login('Esta cuenta no tiene permisos de administrador.');
   }
-  await loadSettings();
+    await loadSettings();
   await home();
+
+  // 🔥 ACTUALIZACIÓN EN VIVO (REALTIME)
+  sb.channel('admin-live-orders')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, payload => {
+      console.log('¡Nuevo movimiento de pedido!', payload);
+      // Si estás viendo la lista de pedidos, la refresca al instante
+      if (VIEW === 'home' && $('#od')) {
+        const cur = RAFFLES_CACHE.find(x => x.id == RID);
+        orders(cur || null);
+      }
+    })
+    .subscribe();
 }
 
 function login(errMsg = '') {
