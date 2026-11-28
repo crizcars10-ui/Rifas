@@ -1819,6 +1819,11 @@ function openCheckout(rf) {
         }
 
         const code = String(D.oid).slice(0, 8).toUpperCase();
+               const isDuplicateCooldown = D.lastOrderAttempt &&
+          D.lastOrderAttempt.ced === ced &&
+          D.lastOrderAttempt.qty === n &&
+          (Date.now() - D.lastOrderAttempt.at) < 30000;
+        D.lastOrderAttempt = { ced, qty: n, at: Date.now() };
         s.picked = []; s.qty = limits(rf).lo || 1;
         Object.assign(D, {oid: null, proofPath: null, file: null, rf: '', sig: null, reservedMethod: null});
         haptic([30, 50, 30]);
