@@ -1714,7 +1714,22 @@ function footerHtml() {
   s.email     && `<a href="mailto:${esc(s.email)}">${socialIcon('email')} Correo</a>`
 ].filter(Boolean).join('');
  return `<div class="footer" style="margin:40px 0 20px;text-align:center;padding:20px 12px;border-top:1px solid var(--line)">
-    <div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-bottom:12px">${s.logo_url ? `<img src="${esc(mediaUrl(s.logo_url))}" alt="" style="height:44px;border-radius:10px">` : ''}<b style="font-size:1.2rem;font-weight:900">${esc(s.brand_name || BRAND || 'Rifas')}</b></div>
+    <div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-bottom:12px">${${s.logo_url && mediaUrl(s.logo_url)
+  ? `
+    <img
+      class="essential-media"
+      src="${esc(mediaUrl(s.logo_url))}"
+      alt="Logo CRISTIANRIFAS"
+      loading="lazy"
+      decoding="async"
+      onerror="this.onerror=null;this.hidden=true;this.nextElementSibling.hidden=false;"
+    >
+    <span class="media-fallback"
+          style="font-size:2rem"
+          hidden>💠</span>
+  `
+  : ''
+} alt="" style="height:44px;border-radius:10px">` : ''}<b style="font-size:1.2rem;font-weight:900">${esc(s.brand_name || BRAND || 'Rifas')}</b></div>
     <p class="mu" style="font-weight:500">${esc(s.footer_text || 'Plataforma de rifas segura y transparente.')}</p>
     ${s.terms_text ? `<p class="mu" style="font-size:.75rem;max-width:440px;margin:10px auto;opacity:.7">${esc(s.terms_text)}</p>` : ''}
     ${socials ? `<div style="display:flex;justify-content:center;gap:16px;margin-top:16px;flex-wrap:wrap">${socials}</div>` : ''}
