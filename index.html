@@ -652,7 +652,7 @@ body.user-light .tcell{background:rgba(15,23,42,.04);color:#0f172a}
 <dialog id="dlg" aria-label="Ventana de compra y consultas"></dialog>
 
 <script src="config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const {SB_URL, SB_KEY, BRAND, ADMIN_PATH, ADMIN_FALLBACK} = window.CFG || {};
 if (typeof supabase == 'undefined' || !SB_URL || !SB_KEY || /PEGA/i.test(SB_URL) || /PEGA/i.test(SB_KEY)) {
