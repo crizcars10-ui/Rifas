@@ -1816,6 +1816,21 @@ if (document.readyState === 'loading') {
 } else {
   start();
 }
+
+// 🔥 ACTUALIZACIÓN EN VIVO (REALTIME) PARA EL PANEL ADMIN
+sb.channel('admin-live-orders')
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, payload => {
+    console.log('¡Cambio en pedidos detectado!', payload);
+    
+    // Si estás viendo la lista de pedidos, la refresca al instante
+    if (typeof VIEW !== 'undefined' && VIEW === 'home' && document.getElementById('od')) {
+      if (typeof RID !== 'undefined') {
+        const cur = RAFFLES_CACHE.find(x => x.id == RID);
+        if (typeof orders === 'function') orders(cur || null);
+      }
+    }
+  })
+  .subscribe();
    
 </script>
 </body>
