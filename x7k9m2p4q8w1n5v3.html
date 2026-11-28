@@ -271,6 +271,17 @@ input,select,textarea{font-variant-numeric:tabular-nums}
   .santa-walker, .ghost-floater, .balloon-floater { display: none; }
 }
 </style>
+</style>
+<script>
+  // Aplica el tema guardado INMEDIATAMENTE para evitar el parpadeo feo
+  try {
+    const c = JSON.parse(localStorage.getItem('app_settings_cache') || '{}');
+    if (c.theme && c.theme !== 'default') document.body.classList.add('theme-' + c.theme);
+    if (c.primary_color) document.documentElement.style.setProperty('--ac', c.primary_color);
+    if (c.secondary_color) document.documentElement.style.setProperty('--ac2', c.secondary_color);
+  } catch(e) {}
+</script>
+<div id="fx-layer" aria-hidden="true"></div>
 <div id="fx-layer" aria-hidden="true"></div>
 <main id="app"></main>
    
