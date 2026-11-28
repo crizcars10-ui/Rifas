@@ -820,7 +820,6 @@ const $ = s => document.querySelector(s);
 const bs = n => 'Bs ' + Number(n || 0).toLocaleString('es-VE', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const nf = n => Number(n).toLocaleString('es-VE');
 const haptic = (ms = 12) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (_) {} };
-const burstConfetti = () => {};
 // ==========================================================================
 // DOPAMINE ENGINE: AUDIO UI, SCROLL VELOCITY, CURSOR, MAGNETIC & PARTICLES
 // ==========================================================================
