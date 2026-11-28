@@ -1343,6 +1343,17 @@ async function settingsView() {
     </select>
 
     <label class="chk-row"><input type="checkbox" id="abg" ${s.animated_bg !== false ? 'checked' : ''}><span>Fondo animado, partículas y destellos</span></label>
+        <label>Estilo visual Dopamine (11–20)</label>
+    <select id="vstyle">
+      <option value="glass" ${(s.visual_style || 'glass') === 'glass' ? 'selected' : ''}>🔮 Glassmorphism 2.0 (Cristal líquido)</option>
+      <option value="clay" ${s.visual_style === 'clay' ? 'selected' : ''}>🧸 Claymorphism (Relieve 3D suave)</option>
+      <option value="neo" ${s.visual_style === 'neo' ? 'selected' : ''}>📐 Neo-Brutalismo suave</option>
+      <option value="chrome" ${s.visual_style === 'chrome' ? 'selected' : ''}>🪙 Y2K / Cromo metálico</option>
+      <option value="oled" ${s.visual_style === 'oled' ? 'selected' : ''}>🌑 OLED Deep Dark</option>
+    </select>
+    <label class="chk-row"><input type="checkbox" id="sfx" ${s.sound_fx !== false ? 'checked' : ''}><span>🔊 Micro-sonidos de interfaz (ASMR digital)</span></label>
+    <label class="chk-row"><input type="checkbox" id="cfx" ${s.cursor_fx !== false ? 'checked' : ''}><span>🖱️ Cursor reactivo y botones magnéticos (escritorio)</span></label>
+    <label class="chk-row"><input type="checkbox" id="mqfx" ${s.marquee_fx !== false ? 'checked' : ''}><span>🎞️ Marquesina cinética superior</span></label>
     <label class="chk-row" style="margin-top:12px;border-color:var(--warn); background:rgba(245,158,11,.1)">
       <input type="checkbox" id="maint" ${s.maintenance_mode ? 'checked' : ''}>
       <span style="color:#fde68a">🚧 Modo Mantenimiento (Cierra la página pública con mini-juego)</span>
