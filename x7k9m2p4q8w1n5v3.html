@@ -1133,14 +1133,18 @@ if (maxQ > 10000) return fail(`Por seguridad del servidor, el máximo de compra 
     if (sp.good.length > 5) return fail('Pon máximo 5 botones además del mínimo.');
     $('#sv').disabled = true;
     let img = v.image_url, f = $('#im').files[0];
-    if (f) {
-      if (f.type == 'image/gif' && f.size > 8e6) { $('#sv').disabled = false; return $('#er').textContent = 'El GIF pesa más de 8 MB.'; }
-      if (f.type != 'image/gif') f = await shrink(f);
-      const p = `${Date.now()}-${(f.name || 'img').replace(/\W/g, '')}`;
-      const u = await sb.storage.from('rifas').upload(p, f);
-      if (u.error) { $('#sv').disabled = false; return $('#er').textContent = 'Error subiendo imagen. Revisa tu señal e intenta de nuevo.'; }
-      img = sb.storage.from('rifas').getPublicUrl(p).data.publicUrl;
-    }
+if (f) {
+  if (f.type == 'image/gif' && f.size > 8e6) { $('#sv').disabled = false; return $('#er').textContent = 'El GIF pesa más de 8 MB.'; }
+  if (f.type != 'image/gif') f = await shrink(f);
+  
+  // AQUÍ ESTÁ LA CORRECCIÓN:
+  const ext = f.name.split('.').pop(); 
+  const p = `${Date.now()}-premio.${ext}`; 
+  
+  const u = await sb.storage.from('rifas').upload(p, f);
+  if (u.error) { $('#sv').disabled = false; return $('#er').textContent = 'Error subiendo imagen. Revisa tu señal e intenta de nuevo.'; }
+  img = sb.storage.from('rifas').getPublicUrl(p).data.publicUrl;
+}
     const pq = tokens('#pq').filter(x => /^\d+$/.test(x) && +x > 0).map(Number);
     const ratesObj = {...cr, VES: +$('#rt').value || 1, USD: 1, USDT: 1};
     if (+$('#rcop').value > 0) ratesObj.COP = +$('#rcop').value;
