@@ -820,13 +820,67 @@ const $ = s => document.querySelector(s);
 const bs = n => 'Bs ' + Number(n || 0).toLocaleString('es-VE', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const nf = n => Number(n).toLocaleString('es-VE');
 const haptic = (ms = 12) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (_) {} };
- function mediaUrl(u, bucket = 'rifas') {
-  if (!u) return '';
+ // ============================================================
+// SISTEMA CENTRAL DE IMÁGENES — CRISTIANRIFAS
+// Normalización y resolución de rutas de Supabase Storage
+// ============================================================
+
+function mediaUrl(u, bucket = 'rifas') {
+  if (u === null || u === undefined) return '';
+
   const s = String(u).trim();
-  if (/^(https?:\/\/|data:image\/)/i.test(s)) return s;
-  const clean = s.replace(/^\/+/, '').replace(new RegExp(`^${bucket}/`), '');
-  return sb.storage.from(bucket).getPublicUrl(clean).data?.publicUrl || s;
- }
+
+  if (!s) return '';
+
+  // URLs externas y recursos locales válidos
+  if (/^(https?:\/\/|data:image\/|blob:)/i.test(s)) {
+    return s;
+  }
+
+  // Normalizar rutas
+  const normalized = s
+    .replace(/\\/g, '/')
+    .replace(/^\/+/, '');
+
+  // Detectar rutas públicas relativas de Supabase
+  const storageMatch = normalized.match(
+    /^storage\/v1\/object\/public\/([^/]+)\/(.+)$/i
+  );
+
+  if (storageMatch) {
+    const actualBucket = storageMatch[1];
+    const objectPath = storageMatch[2].split(/[?#]/)[0];
+
+    try {
+      const result = sb.storage
+        .from(actualBucket)
+        .getPublicUrl(objectPath);
+
+      return result?.data?.publicUrl || s;
+    } catch (error) {
+      console.warn('[CRISTIANRIFAS] Error de Storage:', error);
+      return s;
+    }
+  }
+
+  // Eliminar el nombre del bucket si ya viene incluido
+  const prefix = bucket + '/';
+
+  const clean = normalized.startsWith(prefix)
+    ? normalized.slice(prefix.length)
+    : normalized;
+
+  try {
+    const result = sb.storage
+      .from(bucket)
+      .getPublicUrl(clean);
+
+    return result?.data?.publicUrl || s;
+  } catch (error) {
+    console.warn('[CRISTIANRIFAS] No se pudo resolver la imagen:', error);
+    return s;
+  }
+}
  
 // ==========================================================================
 // DOPAMINE ENGINE: AUDIO UI, SCROLL VELOCITY, CURSOR, MAGNETIC & PARTICLES
