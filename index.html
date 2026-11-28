@@ -1326,7 +1326,7 @@ function bindSearch() {
       const tot = +o.dataset.tot, rStatus = o.dataset.status, d = ticketDigits(tot), raw = sn.value.trim();
       if (!raw) return msg(`Escribe un número de ${d} dígitos.`);
       if (raw.length > d) return msg(`Esta rifa usa números de ${d} dígitos.`);
-      const numVal = parseInt(raw, 10);
+      const numVal = Number.parseInt(raw, 10);
       if (numVal >= tot) return msg(`Número fuera de rango: va del ${fmtNum(0, tot)} al ${fmtNum(tot - 1, tot)}.`);
       sn.value = fmtNum(numVal, tot); msg('');
       const code = fmtNum(numVal, tot), rid = sr.value;
@@ -1447,7 +1447,7 @@ function goAction(e) {
   if (L.avail <= 0) return showErr('Esta rifa no tiene boletos disponibles.');
 
   if (rf.pick_mode !== 'choose') {
-    const raw = parseInt($('#q-input')?.value, 10);
+    const raw = Number.parseInt($('#q-input')?.value, 10);
     const typed = Number.isFinite(raw) ? raw : Number(s.qty) || 0;
     const clamped = Math.min(L.maxNow, Math.max(L.lo, typed || L.lo || 0));
     s.qty = clamped;
