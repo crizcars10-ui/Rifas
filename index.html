@@ -781,6 +781,10 @@ body.no-anim #dp-cursor{
     if (c.primary_color) document.documentElement.style.setProperty('--ac', c.primary_color);
     if (c.secondary_color) document.documentElement.style.setProperty('--ac2', c.secondary_color);
     if (c.animated_bg === false) document.body.classList.add('no-anim');
+     if (c.visual_style && ['clay','neo','chrome','oled'].includes(c.visual_style)) {
+      document.body.classList.add('dp-style-' + c.visual_style);
+    }
+    if (c.cursor_fx !== false) document.body.classList.add('dp-cursor-on');
   } catch(e) {}
  </script>
 
