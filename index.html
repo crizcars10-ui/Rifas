@@ -704,6 +704,12 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
 function syncOnlineState() { document.body.classList.toggle('offline', navigator.onLine === false); }
 window.addEventListener('online', () => { syncOnlineState(); load().catch(() => {}); });
 window.addEventListener('offline', syncOnlineState);
+ document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    syncOnlineState();
+    load().catch(() => {});
+  }
+});
 syncOnlineState();
 
 function ticketDigits(total) {
