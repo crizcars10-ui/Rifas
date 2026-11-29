@@ -896,7 +896,7 @@ body.no-anim #dp-cursor{
 const {SB_URL, SB_KEY, BRAND, ADMIN_PATH, ADMIN_FALLBACK} = window.CFG || {};
 if (typeof supabase == 'undefined' || !SB_URL || !SB_KEY || /PEGA/i.test(SB_URL) || /PEGA/i.test(SB_KEY)) {
   document.querySelector('main').innerHTML = '<div class="card"><h2>Falta configurar</h2><p class="mu">Verifica config.js y tu conexión.</p></div>';
-  throw 'CFG';
+  throw new Error('CFG configuration missing or invalid');
 }
 const sb = supabase.createClient(SB_URL, SB_KEY);
 const $ = s => document.querySelector(s);
@@ -1335,11 +1335,10 @@ async function loadSettings() {
       theme: 'default',
       animated_bg: true,
       payment_methods: [],
-      ...(SETTINGS || {}),
       ...(data || {})
     };
   } catch (e) {
-    SETTINGS = SETTINGS || { brand_name: BRAND || 'Rifas', theme: 'default', animated_bg: true, payment_methods: [] };
+    SETTINGS = { brand_name: BRAND || 'Rifas', theme: 'default', animated_bg: true, payment_methods: [] };
   }
 
   try { localStorage.setItem('app_settings_cache', JSON.stringify(SETTINGS)); } catch (e) {}

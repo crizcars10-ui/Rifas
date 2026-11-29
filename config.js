@@ -27,7 +27,6 @@
     BRAND: 'Rifas',
     DOPAMINE_SUITE: true,
     ADMIN_PATH: 'x7k9m2p4q8w1n5v3.html',
-        ADMIN_PATH: 'x7k9m2p4q8w1n5v3.html',
     ADMIN_FALLBACK: 'x7k9m2p4q8w1n5v3.html'
   };
 
@@ -131,10 +130,12 @@
   const hostname = global.location && global.location.hostname
     ? global.location.hostname.toLowerCase()
     : '';
+  const isRFC1918 = /^(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3})$/;
   const isLocal =
     hostname === 'localhost' ||
     hostname === '127.0.0.1' ||
-    hostname.endsWith('.local');
+    hostname.endsWith('.local') ||
+    isRFC1918.test(hostname);
   const isProduction = !!hostname && !isLocal;
 
   // --------------------------------------------------------------------------

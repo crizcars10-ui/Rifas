@@ -312,7 +312,6 @@ input,select,textarea{font-variant-numeric:tabular-nums}
   .santa-walker, .ghost-floater, .balloon-floater { display: none; }
 }
 </style>
-</style>
 <script>
   // Aplica el tema guardado INMEDIATAMENTE para evitar el parpadeo feo
   try {
@@ -323,7 +322,6 @@ input,select,textarea{font-variant-numeric:tabular-nums}
   } catch(e) {}
 </script>
 <div id="fx-layer" aria-hidden="true"></div>
-<div id="fx-layer" aria-hidden="true"></div>
 <main id="app"></main>
    
 <script src="config.js"></script>
@@ -332,7 +330,7 @@ input,select,textarea{font-variant-numeric:tabular-nums}
 const {SB_URL, SB_KEY, BRAND} = window.CFG || {};
 if (typeof supabase == 'undefined' || !SB_URL || /PEGA/.test(SB_URL)) {
   document.getElementById('app').innerHTML = '<div class="card"><h2>Falta configurar</h2><p class="mu">Verifica config.js</p></div>';
-  throw 'CFG';
+  throw new Error('CFG configuration missing or invalid');
 }
 const sb = supabase.createClient(SB_URL, SB_KEY);
 const $ = s => document.querySelector(s);
@@ -645,94 +643,6 @@ async function home() {
   } finally {
     HOME_BUSY = false;
   }
-}
-   
-
-function login(errMsg = '') {
-  $('#app').innerHTML = `<div class="card" style="max-width:440px;margin:clamp(28px,9vh,90px) auto">
-    <h2>🔐 Panel del organizador</h2>
-    <p class="mu">Ingresa con tu cuenta autorizada.</p>
-    <input id="em" type="email" placeholder="Correo electrónico">
-    <input id="pw" type="password" placeholder="Contraseña">
-    <button class="ac" id="lg" style="width:100%;margin-top:12px;padding:14px">Entrar al panel</button>
-    <p class="mu" id="er" style="color:#fda4af;margin-top:12px;font-weight:700">${esc(errMsg)}</p>
-  </div>`;
-  $('#lg').onclick = async () => {
-    const {error} = await sb.auth.signInWithPassword({email: $('#em').value.trim(), password: $('#pw').value});
-    if (error) {
-      $('#er').textContent = 'Correo o contraseña incorrectos';
-    } else {
-      const rect = $('#lg').getBoundingClientRect();
-      burstConfetti(rect.left + rect.width/2, rect.top + rect.height/2);
-      start();
-    }
-  };
-}
-
-async function home() {
-  VIEW = 'home';
-  Promise.resolve(sb.rpc('clean_expired_orders')).then(res => { if (res?.error) console.warn('Limpieza de reservas:', res.error.message); }, e => console.warn('Limpieza de reservas no disponible', e));
-  const {data: rs} = await sb.from('raffles').select('*').order('created_at', {ascending: false});
-  RAFFLES_CACHE = rs || [];
-  RID = (RID === 'ALL' || RAFFLES_CACHE.some(x => x.id == RID) ? RID : (RAFFLES_CACHE[0] && RAFFLES_CACHE[0].id)) || null;
-  const activeCount = RAFFLES_CACHE.filter(x => x.status == 'activa' && !x.paused).length;
-
-  $('#app').innerHTML = `
-  <div class="row" style="margin-bottom:12px">
-    <div style="flex:1">
-      <h2>⚙️ Panel · ${esc(SETTINGS.brand_name || 'Rifas')}</h2>
-      <span class="mu">${activeCount} rifa(s) activa(s) visibles al público</span>
-    </div>
-    <button id="cfg" style="border-radius:14px;padding:10px 16px">⚙️ Config</button>
-    <button id="so" style="border-radius:14px;padding:10px 16px">Salir</button>
-  </div>
-
-  <div class="tabs">
-    <button class="on" data-tab="rifas">Rifas</button>
-    <button data-tab="pedidos">Pedidos</button>
-    <button data-tab="buscar">Búsqueda</button>
-  </div>
-
-  <div id="main"></div>`;
-
-  $('#so').onclick = async () => { await sb.auth.signOut(); location.reload(); };
-  $('#cfg').onclick = () => settingsView();
-  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
-    document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
-    if (b.dataset.tab === 'rifas') {
-  if (RID === 'ALL' || !RAFFLES_CACHE.some(x => x.id == RID)) {
-    RID = (RAFFLES_CACHE[0] && RAFFLES_CACHE[0].id) || null;
-  }
-  renderRaffles(RAFFLES_CACHE);
-    }
-    else if (b.dataset.tab === 'pedidos') {
-      VIEW = 'home';
-      $('#main').innerHTML = `
-        <div class="card" style="padding:16px">
-          <label>Ver pedidos de</label>
-          <select id="ord-raffle" style="margin:0">
-            <option value="ALL">Todas las rifas (historial unificado)</option>
-            ${RAFFLES_CACHE.map(x => '<option value="' + x.id + '">' + (x.status == 'activa' ? (x.paused ? 'P ' : 'OK ') : 'X ') + esc(x.title) + '</option>').join('')}
-          </select>
-        </div>
-        <div id="od"></div>`;
-      const go = () => {
-        const v = $('#ord-raffle')?.value || 'ALL';
-        RID = v;
-        if (v === 'ALL') orders(null);
-        else {
-          const cur = RAFFLES_CACHE.find(x => x.id == v);
-          if (cur) orders(cur);
-          else $('#od').innerHTML = '<div class="card"><p class="mu">Rifa no encontrada.</p></div>';
-        }
-      };
-      $('#ord-raffle').onchange = go;
-      go();
-    } else if (b.dataset.tab === 'buscar') {
-      renderBuyerSearch();
-    }
-  });
-  renderRaffles(RAFFLES_CACHE);
 }
 
 function renderBuyerSearch() {
@@ -1907,21 +1817,6 @@ if (document.readyState === 'loading') {
   start();
 }
 
-// 🔥 ACTUALIZACIÓN EN VIVO (REALTIME) PARA EL PANEL ADMIN
-sb.channel('admin-live-orders')
-  .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, payload => {
-    console.log('¡Cambio en pedidos detectado!', payload);
-    
-    // Si estás viendo la lista de pedidos, la refresca al instante
-    if (typeof VIEW !== 'undefined' && VIEW === 'home' && document.getElementById('od')) {
-      if (typeof RID !== 'undefined') {
-        const cur = RAFFLES_CACHE.find(x => x.id == RID);
-        if (typeof orders === 'function') orders(cur || null);
-      }
-    }
-  })
-  .subscribe();
-   
 </script>
 </body>
 </html>
