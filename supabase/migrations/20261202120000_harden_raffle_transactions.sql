@@ -268,28 +268,17 @@ begin
     select v_order.raffle_id,t.num,oid,v_order.name,v_order.cedula,v_order.phone,'aprobado',v_actor
     from public.tickets t where t.raffle_id=v_order.raffle_id and t.order_id=oid;
 
-  elsif v_order.status='pendiente' and st='cancelado' then
-    update public.raffles
-    set reserved_count=greatest(reserved_count-v_order.qty,0)
-    where id=v_order.raffle_id;
-
-    insert into public.ticket_history(raffle_id,ticket_num,action,order_id,buyer_name,buyer_cedula,buyer_phone,metadata)
-    select v_order.raffle_id,t.num,'cancelled',oid,v_order.name,v_order.cedula,v_order.phone,
-           jsonb_build_object('reason',coalesce(reason,'Cancelado por administrador'))
-    from public.tickets t where t.raffle_id=v_order.raffle_id and t.order_id=oid;
-
-    insert into public.ticket_events(raffle_id,num,order_id,buyer_name,buyer_cedula,buyer_phone,event_type,reason,actor_id)
-    select v_order.raffle_id,t.num,oid,v_order.name,v_order.cedula,v_order.phone,'cancelado',
-           coalesce(reason,'Cancelado por administrador'),v_actor
-    from public.tickets t where t.raffle_id=v_order.raffle_id and t.order_id=oid;
-
-    delete from public.tickets where raffle_id=v_order.raffle_id and order_id=oid;
-
-  elsif v_order.status='aprobado' and st='cancelado' then
-    update public.raffles
-    set sold_count=greatest(sold_count-v_order.qty,0),
-        sold=greatest(sold-v_order.qty,0)
-    where id=v_order.raffle_id;
+  elsif st='cancelado' then
+    if v_order.status='pendiente' then
+      update public.raffles
+      set reserved_count=greatest(reserved_count-v_order.qty,0)
+      where id=v_order.raffle_id;
+    else
+      update public.raffles
+      set sold_count=greatest(sold_count-v_order.qty,0),
+          sold=greatest(sold-v_order.qty,0)
+      where id=v_order.raffle_id;
+    end if;
 
     insert into public.ticket_history(raffle_id,ticket_num,action,order_id,buyer_name,buyer_cedula,buyer_phone,metadata)
     select v_order.raffle_id,t.num,'cancelled',oid,v_order.name,v_order.cedula,v_order.phone,
