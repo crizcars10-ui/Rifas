@@ -1656,6 +1656,7 @@ async function settingsView() {
   VIEW = 'settings';
   await loadSettings();
   const s = SETTINGS;
+  const engagement = (s.engagement_config && typeof s.engagement_config === 'object' && !Array.isArray(s.engagement_config)) ? s.engagement_config : {};
   const methods = Array.isArray(s.payment_methods) ? JSON.parse(JSON.stringify(s.payment_methods)) : [];
   const themeLibrary = (s.theme_library && typeof s.theme_library === 'object' && !Array.isArray(s.theme_library)) ? JSON.parse(JSON.stringify(s.theme_library)) : {};
   let editingThemeKey = s.theme || 'default';
@@ -1915,6 +1916,43 @@ async function settingsView() {
     ${s.custom_bg_url ? `<p class="mu" style="font-weight:600">Actual: ${esc(s.custom_bg_url.slice(0, 64))}…</p>` : ''}
     </div></details>
   </div>
+
+  <div class="card" data-permission="settings.manage">
+    <h2>📣 Novedades y comunidad</h2>
+    <p class="mu">Configura la franja superior y el acceso a tu comunidad. La actividad se muestra de forma agregada, sin nombres ni datos de compradores.</p>
+    <label class="chk-row"><input id="ticker-enabled" type="checkbox" ${engagement.ticker_enabled !== false ? 'checked' : ''}><span>Mostrar franja animada superior</span></label>
+    <label>Contenido de la franja</label>
+    <select id="ticker-mode">
+      <option value="activity" ${(engagement.ticker_mode || 'activity') === 'activity' ? 'selected' : ''}>Actividad general: boletos confirmados</option>
+      <option value="payments" ${engagement.ticker_mode === 'payments' ? 'selected' : ''}>Métodos de pago disponibles</option>
+      <option value="custom" ${engagement.ticker_mode === 'custom' ? 'selected' : ''}>Texto personalizado</option>
+    </select>
+    <label>Texto personalizado</label>
+    <input id="ticker-text" maxlength="180" value="${esc(engagement.ticker_text || '')}" placeholder="Ej: ¡Nueva rifa disponible! Participa hoy">
+    <div style="height:1px;background:var(--line);margin:18px 0"></div>
+    <label class="chk-row"><input id="community-enabled" type="checkbox" ${engagement.community_enabled !== false ? 'checked' : ''}><span>Mostrar bloque de comunidad cuando tenga enlace</span></label>
+    <label>Nombre del bloque</label>
+    <input id="community-title" maxlength="70" value="${esc(engagement.community_title || 'Únete a nuestra comunidad')}">
+    <label>Descripción</label>
+    <input id="community-text" maxlength="130" value="${esc(engagement.community_text || 'Recibe novedades y mantente al día con nuestras rifas.')}">
+    <label>Enlace de WhatsApp, Telegram u otra comunidad</label>
+    <input id="community-url" type="url" value="${esc(engagement.community_url || '')}" placeholder="https://chat.whatsapp.com/...">
+    <p class="mu" style="font-size:.78rem">Si dejas el enlace vacío, el bloque no aparecerá en la página pública.</p>
+  </div>
+
+  <div class="card" data-permission="settings.manage">
+    <h2>🔔 Enviar notificación push</h2>
+    <p class="mu">Envía un aviso a los dispositivos que aceptaron recibir notificaciones. No se envían mensajes a quienes no se suscribieron.</p>
+    <label>Título</label>
+    <input id="push-title" maxlength="80" placeholder="¡Nueva rifa disponible!">
+    <label>Mensaje</label>
+    <textarea id="push-body" rows="3" maxlength="240" placeholder="Ya puedes participar. Entra y elige tus boletos."></textarea>
+    <label>Enlace al abrir la notificación</label>
+    <input id="push-url" type="url" placeholder="/">
+    <button class="ac" id="push-send" type="button" style="width:100%;padding:15px;border-radius:14px;margin-top:12px">Enviar notificación</button>
+    <p class="mu" id="push-result" role="status" aria-live="polite" style="margin-top:10px"></p>
+    <p class="mu" style="font-size:.76rem">El envío requiere que las claves privadas VAPID estén configuradas en los secretos del servidor.</p>
+  </div>
   <div class="card" data-permission="maintenance.manage">
     <h2>🚧 Operación</h2>
     <label class="chk-row" style="margin-top:12px;border-color:var(--warn); background:rgba(245,158,11,.1)">
@@ -1934,6 +1972,22 @@ async function settingsView() {
 };
 
   
+  $('#push-send').onclick = async () => {
+    const button = $('#push-send'), output = $('#push-result');
+    const title = $('#push-title').value.trim(), body = $('#push-body').value.trim(), url = $('#push-url').value.trim() || '/';
+    if (!title || !body) { output.textContent = 'Escribe el título y el mensaje antes de enviar.'; return; }
+    if (!confirm('¿Enviar esta notificación a todos los dispositivos suscritos?')) return;
+    button.disabled = true; output.textContent = 'Enviando notificaciones…';
+    try {
+      const { data, error } = await sb.functions.invoke('push-dispatch', { body: { action: 'send', title, body, url } });
+      if (error || !data?.ok) throw new Error(data?.error || error?.message || 'No se pudo completar el envío.');
+      output.textContent = `Envío procesado: ${Number(data.acceptedByPushServices || 0)} aceptadas por el servicio push y ${Number(data.failed || 0)} fallidas. Intentos: ${Number(data.attempted || 0)}.`;
+      $('#push-title').value = ''; $('#push-body').value = '';
+    } catch (error) {
+      output.textContent = error?.message || 'Error al enviar.';
+    } finally { button.disabled = false; }
+  };
+
   renderPayMethods(methods);
 
   $('#addpay').onclick = () => {
@@ -2016,6 +2070,15 @@ if (bf) {
       secondary_color: $('#sc').value,
       custom_bg_url: bg,
       payment_methods: newMethods,
+      engagement_config: {
+        ticker_enabled: $('#ticker-enabled').checked,
+        ticker_mode: $('#ticker-mode').value,
+        ticker_text: $('#ticker-text').value.trim().slice(0, 180),
+        community_enabled: $('#community-enabled').checked,
+        community_title: $('#community-title').value.trim().slice(0, 70),
+        community_text: $('#community-text').value.trim().slice(0, 130),
+        community_url: $('#community-url').value.trim()
+      },
       updated_at: new Date().toISOString()
     };
     const {error} = await sb.from('app_settings').upsert({id: 1, ...row});
