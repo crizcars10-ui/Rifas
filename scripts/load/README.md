@@ -16,7 +16,7 @@ No guardes claves en el repositorio. Usa variables de entorno o un gestor de sec
 ## Preparación del entorno
 
 1. Crea un proyecto Supabase separado para staging, con el mismo esquema, migraciones, políticas y funciones que producción.
-2. Crea una rifa exclusiva de pruebas, con inventario suficiente, estado activo, precio simbólico y cantidad mínima compatible con `LOAD_TEST_QTY`.
+2. Crea una rifa exclusiva de pruebas, con inventario suficiente, estado activo, modo de selección aleatoria (`pick_mode='random'`), precio simbólico y cantidad mínima compatible con `LOAD_TEST_QTY`.
 3. Configura un tiempo de reserva corto. El RPC crea órdenes pendientes reales en staging y consume reservas; no adjunta comprobantes ni aprueba pagos.
 4. Asegúrate de que el proyecto de staging no contenga datos personales reales.
 5. Ejecuta primero con baja concurrencia y escala progresivamente.
@@ -51,7 +51,7 @@ Estos umbrales son objetivos iniciales, no resultados garantizados ni una certif
 
 ## Validación posterior obligatoria
 
-Ejecuta `scripts/load/verify-integrity.sql` en staging. Comprueba:
+Reemplaza `YOUR_STAGING_RAFFLE_UUID` en `scripts/load/verify-integrity.sql` por el UUID de la rifa de prueba y ejecuta el archivo en staging. Comprueba:
 
 - No existen boletos duplicados por rifa.
 - La cantidad de reservas coincide con órdenes pendientes no vencidas.
