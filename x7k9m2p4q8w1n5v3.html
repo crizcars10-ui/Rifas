@@ -807,14 +807,15 @@ async function home() {
       <button id="so" style="border-radius:14px;padding:10px 16px">Salir</button>
     </div>
 
-    <div class="tabs">
-      <button class="on" data-tab="operaciones">Centro</button><button data-tab="rifas">Rifas</button>
-      <button data-tab="pedidos">Pedidos</button>
-      <button data-tab="finanzas">Finanzas</button>
-      <button data-tab="buscar">Compradores</button><button data-tab="accesos" data-permission="roles.manage">Accesos</button>
-    </div>
-
-    <div id="main"></div>`;
+    <div class="admin-workspace">
+      <nav class="tabs admin-nav" aria-label="Navegación administrativa">
+        <button class="on" data-tab="operaciones">Centro</button><button data-tab="rifas">Rifas</button>
+        <button data-tab="pedidos">Pedidos</button>
+        <button data-tab="finanzas">Finanzas</button>
+        <button data-tab="buscar">Compradores</button><button data-tab="accesos" data-permission="roles.manage">Accesos</button>
+      </nav>
+      <div id="main"></div>
+    </div>`;
 
     $('#so').onclick = async () => { await sb.auth.signOut(); location.reload(); };
     $('#cfg').onclick = () => settingsView();
