@@ -503,6 +503,21 @@ grant execute on function public.my_orders(text) to anon,authenticated;
 revoke all on function public.get_taken_tickets(uuid) from public;
 grant execute on function public.get_taken_tickets(uuid) to anon,authenticated;
 
+
+-- 15) Endurecer funciones auxiliares SECURITY DEFINER antiguas.
+-- attach_order_extra sigue siendo RPC público del flujo de compra; su identificador
+-- UUID actúa como capacidad de edición limitada a pedidos pendientes y recientes.
+alter function public.attach_order_extra(uuid,text,text,numeric,integer[])
+  set search_path = pg_catalog, public;
+
+-- Estas funciones son triggers internos; nadie debe invocarlas como RPC.
+revoke all on function public.log_order_status_change() from public,anon,authenticated;
+revoke all on function public.log_order_ticket_action() from public,anon,authenticated;
+revoke all on function public.log_ticket_action() from public,anon,authenticated;
+alter function public.log_order_status_change() set search_path = pg_catalog, public;
+alter function public.log_order_ticket_action() set search_path = pg_catalog, public;
+alter function public.log_ticket_action() set search_path = pg_catalog, public;
+
 -- 9) RLS: datos personales y pedidos solo visibles por administradores.
 alter table public.orders enable row level security;
 alter table public.tickets enable row level security;
