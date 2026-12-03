@@ -7,9 +7,9 @@ let failed = false;
 for (const file of files) {
   const source = fs.readFileSync(file, 'utf8');
   const blocks = file.endsWith('.html')
-    ? [...source.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)].map(match => ({
+    ? [...source.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(match => ({
         body: match[1],
-        line: (source.slice(0, match.index).match(/\\n/g) || []).length + 1
+        line: (source.slice(0, match.index).match(/\n/g) || []).length + 1
       }))
     : [{ body: source, line: 1 }];
 
