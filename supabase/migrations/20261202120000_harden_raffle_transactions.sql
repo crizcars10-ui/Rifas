@@ -181,7 +181,7 @@ declare
   v_order public.orders%rowtype;
   v_actor uuid := auth.uid();
 begin
-  if auth.role() <> 'service_role' and not public.is_admin() then
+  if coalesce(auth.role(),'postgres') not in ('service_role','postgres') and not public.is_admin() then
     raise exception 'No autorizado' using errcode='42501';
   end if;
   if st not in ('aprobado','cancelado') then
