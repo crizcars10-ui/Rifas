@@ -330,6 +330,13 @@ body.dp-motion-cinematic .car-title{animation-duration:12s}
 body.dp-motion-playful button:active,body.dp-motion-playful .cta:active{transform:scale(.965)}
 @media(prefers-reduced-motion:reduce){body.dp-motion-subtle *,body.dp-motion-cinematic *,body.dp-motion-playful *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
+/* Centro de operaciones */
+.tabs{overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain}.tabs button{min-width:max-content;white-space:nowrap}
+.ops-intro{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin:8px 0 16px}.ops-intro h2{margin:4px 0}.ops-eyebrow{font-size:.68rem;letter-spacing:.16em;font-weight:900;color:var(--ac)}
+.ops-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0}.ops-stat{min-width:0;padding:16px 13px;border:1px solid var(--rim-light);border-radius:18px;background:var(--card);box-shadow:0 10px 26px rgba(0,0,0,.12)}.ops-stat span,.ops-stat small{display:block;color:var(--mu);font-size:.75rem;font-weight:700}.ops-stat strong{display:block;color:var(--ac);font-size:clamp(1.25rem,3vw,1.9rem);line-height:1.35;font-variant-numeric:tabular-nums}.ops-stat small{margin-top:5px;font-size:.68rem}
+.ops-columns{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ops-panel{margin:0;min-width:0}.ops-panel-head{justify-content:space-between;margin-bottom:12px}.ops-panel-head h2{margin:0}.ops-alert{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}.ops-alert>div{flex:1;min-width:0}.ops-alert b{font-size:.88rem}.ops-alert p{margin:3px 0 0;font-size:.75rem}.ops-dot{width:9px;height:9px;border-radius:50%;background:var(--ok);flex:none}.ops-alert.warn .ops-dot{background:var(--warn)}.ops-alert.error .ops-dot{background:var(--err)}
+.ops-activity{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line)}.ops-activity>div{display:flex;flex-direction:column;gap:3px;min-width:0}.ops-activity b{font-size:.82rem}.ops-activity span{font-size:.7rem}.ops-activity-meta{text-align:right}.ops-footnote{font-size:.72rem;color:var(--mu);line-height:1.5;margin:14px 4px}
+@media(max-width:760px){.ops-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ops-columns{grid-template-columns:1fr}}@media(max-width:420px){.ops-intro{align-items:flex-start}.ops-stat{padding:13px 11px}.ops-stat strong{font-size:1.35rem}.ops-activity{align-items:flex-start}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bungee&family=Cinzel:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&family=Playfair+Display:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="brand-system.css">
@@ -612,6 +619,8 @@ async function start() {
       if (VIEW === 'home' && $('#od')) {
         const cur = RAFFLES_CACHE.find(x => x.id == RID);
         orders(cur || null);
+      } else if (VIEW === 'operations' && $('#main')) {
+        renderOperationsCenter();
       }
     })
     .subscribe();
@@ -639,6 +648,56 @@ function login(errMsg = '') {
 }
 
 let HOME_BUSY = false;
+async function renderOperationsCenter() {
+  VIEW='operations';const host=$('#main');if(!host)return;
+  host.innerHTML='<div class="card"><p class="mu">Actualizando centro de operaciones…</p></div>';
+  const now=new Date(),dayStart=new Date(now.getFullYear(),now.getMonth(),now.getDate()).toISOString(),nowIso=now.toISOString();
+  const count=async q=>{const r=await q;if(r.error)throw r.error;return Number(r.count||0);};
+  try{
+    const [all,pending,approved,cancelled,today,expired,recent]=await Promise.all([
+      count(sb.from('orders').select('id',{count:'exact',head:true})),
+      count(sb.from('orders').select('id',{count:'exact',head:true}).eq('status','pendiente')),
+      count(sb.from('orders').select('id',{count:'exact',head:true}).eq('status','aprobado')),
+      count(sb.from('orders').select('id',{count:'exact',head:true}).eq('status','cancelado')),
+      count(sb.from('orders').select('id',{count:'exact',head:true}).gte('created_at',dayStart)),
+      count(sb.from('orders').select('id',{count:'exact',head:true}).eq('status','pendiente').lt('expires_at',nowIso)),
+      sb.from('orders').select('id,status,qty,created_at,raffle_id').order('created_at',{ascending:false}).limit(8)
+    ]);
+    if(recent.error)throw recent.error;
+    const active=RAFFLES_CACHE.filter(r=>r.status==='activa'&&!r.paused).length;
+    const paused=RAFFLES_CACHE.filter(r=>r.status==='activa'&&r.paused).length;
+    const sold=RAFFLES_CACHE.reduce((n,r)=>n+Number(r.sold_count??r.sold??0),0);
+    const reserved=RAFFLES_CACHE.reduce((n,r)=>n+Number(r.reserved_count||0),0);
+    const raffleNames=new Map(RAFFLES_CACHE.map(r=>[r.id,r.title]));
+    const alerts=[];
+    if(pending)alerts.push({tone:'warn',title:pending+' pedido(s) esperando revisión',detail:'Revisa comprobantes y confirma pagos',tab:'pedidos'});
+    if(expired)alerts.push({tone:'error',title:expired+' reserva(s) vencida(s)',detail:'Verifica la liberación automática de boletos',tab:'pedidos'});
+    if(paused)alerts.push({tone:'warn',title:paused+' rifa(s) pausada(s)',detail:'Confirma si la pausa es intencional',tab:'rifas'});
+    if(!alerts.length)alerts.push({tone:'ok',title:'Sin alertas operativas detectadas',detail:'No hay pedidos pendientes ni rifas pausadas según los datos consultados'});
+    const label=v=>({pendiente:'Pendiente',aprobado:'Aprobado',cancelado:'Cancelado'}[v]||v||'—');
+    host.innerHTML=`
+      <section class="ops-intro"><div><span class="ops-eyebrow">PANEL DE CONTROL</span><h2>Centro de operaciones</h2><p class="mu">Resumen actualizado desde Supabase.</p></div><button class="mini-btn" id="ops-refresh">↻ Actualizar</button></section>
+      <div class="ops-grid">
+        <article class="ops-stat"><span>Rifas activas</span><strong>${active}</strong><small>${RAFFLES_CACHE.length} en total · ${paused} pausadas</small></article>
+        <article class="ops-stat"><span>Pedidos registrados</span><strong>${all.toLocaleString('es-VE')}</strong><small>${today} creados hoy</small></article>
+        <article class="ops-stat"><span>Por revisar</span><strong>${pending.toLocaleString('es-VE')}</strong><small>Comprobantes pendientes</small></article>
+        <article class="ops-stat"><span>Pedidos aprobados</span><strong>${approved.toLocaleString('es-VE')}</strong><small>${cancelled} cancelados</small></article>
+        <article class="ops-stat"><span>Boletos vendidos</span><strong>${sold.toLocaleString('es-VE')}</strong><small>${reserved.toLocaleString('es-VE')} reservados</small></article>
+      </div>
+      <div class="ops-columns">
+        <section class="card ops-panel"><div class="row ops-panel-head"><h2>Alertas y tareas</h2><span class="mu">Estado operativo</span></div>
+        ${alerts.map(a=>`<div class="ops-alert ${a.tone}"><span class="ops-dot"></span><div><b>${esc(a.title)}</b><p class="mu">${esc(a.detail)}</p></div>${a.tab?'<button class="mini-btn" data-ops-tab="'+a.tab+'">Abrir</button>':''}</div>`).join('')}</section>
+        <section class="card ops-panel"><div class="row ops-panel-head"><h2>Actividad reciente</h2><span class="mu">Últimos 8 pedidos</span></div>
+        ${(recent.data||[]).map(o=>`<div class="ops-activity"><div><b>${esc(label(o.status))}</b><span class="mu">${esc(raffleNames.get(o.raffle_id)||'Rifa')}</span></div><div class="ops-activity-meta"><b>${Number(o.qty||0).toLocaleString('es-VE')} boleto(s)</b><span class="mu">${new Date(o.created_at).toLocaleString('es-VE')}</span></div></div>`).join('')||'<p class="mu">Todavía no hay actividad registrada.</p>'}</section>
+      </div><p class="ops-footnote">Vista de solo lectura. No aprueba pagos ni modifica reservas.</p>`;
+    $('#ops-refresh')?.addEventListener('click',renderOperationsCenter);
+    document.querySelectorAll('[data-ops-tab]').forEach(b=>b.addEventListener('click',()=>document.querySelector('[data-tab="'+b.dataset.opsTab+'"]')?.click()));
+  }catch(error){
+    host.innerHTML='<div class="card"><h2>No se pudo actualizar el centro</h2><p class="mu">'+esc(error?.message||'Error de consulta en Supabase')+'</p><button class="mini-btn" id="ops-retry">Reintentar</button></div>';
+    $('#ops-retry')?.addEventListener('click',renderOperationsCenter);
+  }
+}
+
 async function home() {
   if (HOME_BUSY) return;
   HOME_BUSY = true;
@@ -661,9 +720,9 @@ async function home() {
     </div>
 
     <div class="tabs">
-      <button class="on" data-tab="rifas">Rifas</button>
+      <button class="on" data-tab="operaciones">Centro</button><button data-tab="rifas">Rifas</button>
       <button data-tab="pedidos">Pedidos</button>
-      <button data-tab="buscar">Búsqueda</button>
+      <button data-tab="buscar">Compradores</button>
     </div>
 
     <div id="main"></div>`;
@@ -672,7 +731,9 @@ async function home() {
     $('#cfg').onclick = () => settingsView();
     document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
       document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
-      if (b.dataset.tab === 'rifas') {
+      if (b.dataset.tab === 'operaciones') {
+        renderOperationsCenter();
+      } else if (b.dataset.tab === 'rifas') {
   if (RID === 'ALL' || !RAFFLES_CACHE.some(x => x.id == RID)) {
     RID = (RAFFLES_CACHE[0] && RAFFLES_CACHE[0].id) || null;
   }
