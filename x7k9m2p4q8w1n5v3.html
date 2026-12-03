@@ -882,7 +882,7 @@ async function home() {
         <button class="on" data-tab="operaciones">Centro</button><button data-tab="rifas">Rifas</button>
         <button data-tab="pedidos">Pedidos</button>
         <button data-tab="finanzas">Finanzas</button>
-        <button data-tab="buscar">Compradores</button><button data-tab="accesos" data-permission="roles.manage">Accesos</button>
+        <button data-tab="buscar">Compradores</button><button data-tab="notificaciones" data-permission="settings.manage">🔔 Notificaciones</button><button data-tab="accesos" data-permission="roles.manage">Accesos</button>
       </nav>
       <div id="main"></div>
     </div>`;
@@ -926,6 +926,8 @@ async function home() {
         renderFinanceCenter();
       } else if (b.dataset.tab === 'buscar') {
         renderBuyerSearch();
+      } else if (b.dataset.tab === 'notificaciones') {
+        renderPushCenter();
       } else if (b.dataset.tab === 'accesos') {
         renderAccessCenter();
       }
@@ -937,6 +939,51 @@ async function home() {
   }
 }
 
+
+async function renderPushCenter(){
+  if (!ADMIN_PERMISSIONS.has('settings.manage')) {
+    toast('No tienes permiso para enviar notificaciones.', 'error');
+    return;
+  }
+  VIEW='notifications';
+  const host=$('#main');
+  if(!host)return;
+  host.innerHTML=`
+    <section class="ops-intro">
+      <div><span class="ops-eyebrow">COMUNICACIÓN DIRECTA</span><h2>Notificaciones push</h2>
+      <p class="mu">Envía avisos reales al navegador o dispositivo de las personas que aceptaron recibirlos.</p></div>
+    </section>
+    <div class="card" style="max-width:760px">
+      <h2>🔔 Crear y enviar notificación</h2>
+      <p class="mu">El mensaje llegará como una notificación del dispositivo. Solo se contactarán los dispositivos suscritos; no se revelan datos personales.</p>
+      <label for="push-title">Título</label>
+      <input id="push-title" maxlength="80" placeholder="¡Nueva rifa disponible!">
+      <label for="push-body">Mensaje</label>
+      <textarea id="push-body" rows="4" maxlength="240" placeholder="Ya puedes participar. Entra y elige tus boletos."></textarea>
+      <label for="push-url">Página que se abrirá al tocar la notificación</label>
+      <input id="push-url" type="url" placeholder="/">
+      <button class="ac" id="push-send" type="button" style="width:100%;padding:15px;border-radius:14px;margin-top:14px">Enviar notificación</button>
+      <p class="mu" id="push-result" role="status" aria-live="polite" style="margin-top:12px"></p>
+    </div>
+    <div class="card" style="max-width:760px">
+      <h2>Cómo funciona</h2>
+      <p class="mu">Los visitantes deben activar la campanita y aceptar el permiso del navegador. Después, desde aquí puedes redactar el aviso y pulsar Enviar. Los dispositivos sin suscripción no reciben el mensaje.</p>
+    </div>`;
+  $('#push-send')?.addEventListener('click',async()=>{
+    const button=$('#push-send'),output=$('#push-result');
+    const title=$('#push-title').value.trim(),body=$('#push-body').value.trim(),url=$('#push-url').value.trim()||'/';
+    if(!title||!body){output.textContent='Escribe el título y el mensaje antes de enviar.';return;}
+    if(!confirm('¿Enviar esta notificación a todos los dispositivos suscritos?'))return;
+    button.disabled=true;output.textContent='Enviando notificaciones…';
+    try{
+      const {data,error}=await sb.functions.invoke('push-dispatch',{body:{action:'send',title,body,url}});
+      if(error||!data?.ok)throw new Error(data?.error||error?.message||'No se pudo completar el envío.');
+      output.textContent=`Envío procesado: ${Number(data.acceptedByPushServices||0)} aceptadas por el servicio push y ${Number(data.failed||0)} fallidas. Intentos: ${Number(data.attempted||0)}.`;
+      $('#push-title').value='';$('#push-body').value='';
+    }catch(error){output.textContent=error?.message||'Error al enviar.';}
+    finally{button.disabled=false;}
+  });
+}
 
 async function renderAccessCenter(){
   VIEW='access';const host=$('#main');if(!host)return;
