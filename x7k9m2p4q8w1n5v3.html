@@ -2052,22 +2052,8 @@ function setBusy(button,busy,label){
   else{button.textContent=button.dataset.oldText||button.textContent;button.disabled=false;button.classList.remove('action-busy')}
 }
 
-/* Validación de sesión y rol */
-start = async function(){
-  try{
-    const {data,error}=await sb.auth.getSession();
-    if(error) throw error;
-    if(!data?.session){login();return;}
-    const {data:isAdm,error:roleError}=await sb.rpc('is_admin');
-    if(roleError) throw roleError;
-    if(isAdm!==true){await sb.auth.signOut();login('Esta cuenta no tiene permisos de administrador.');return;}
-    await loadSettings();
-    await home();
-  }catch(error){
-    console.error('Admin bootstrap:',error);
-    login(humanError(error,'No fue posible verificar tu sesión. Recarga e inténtalo nuevamente.'));
-  }
-};
+/* Se conserva el bootstrap RBAC principal: dashboard.view + admin_my_permissions.
+   No volver a sustituirlo por la validación legacy basada únicamente en is_admin(). */
 login = function(errMsg=''){
   $('#app').innerHTML=`<section class="card" style="max-width:440px;margin:clamp(28px,9vh,90px) auto" aria-labelledby="login-title">
     <h2 id="login-title" style="justify-content:center">🔐 Panel del organizador</h2><p class="mu" style="text-align:center;margin-bottom:20px">Acceso exclusivo para cuentas autorizadas.</p>
