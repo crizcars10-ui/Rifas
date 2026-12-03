@@ -130,7 +130,7 @@
     const p = profile && typeof profile === 'object' ? {...profile} : {};
     const map = {
       primary_color:['palette','primary'], secondary_color:['palette','secondary'],
-      font_preset:['typography','interface'], visual_style:['components','surface'],
+      font_preset:['typography','interface'], font_display:['typography','display'], font_interface:['typography','interface'], visual_style:['components','surface'],
       motion_preset:['motion','preset'], sound_profile:['audio','profile'],
       sound_fx:['audio','enabled'], sound_volume:['audio','volume'],
       vibration_fx:['haptics','enabled'], haptic_strength:['haptics','strength'],
@@ -176,6 +176,8 @@
       primary_color: merged.palette.primary,
       secondary_color: merged.palette.secondary,
       font_preset: FONT_KEYS[merged.typography.interface] || 'manrope',
+      font_interface: FONT_KEYS[merged.typography.interface] || 'manrope',
+      font_display: FONT_KEYS[merged.typography.display] || 'manrope',
       visual_style: merged.components.surface,
       motion_preset: merged.motion.preset,
       sound_profile: merged.audio.profile,
