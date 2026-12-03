@@ -1665,6 +1665,7 @@ function renderMaintenance() {
     s.email && `<a href="mailto:${esc(s.email)}">Correo</a>`
   ].filter(Boolean).join('');
   document.body.innerHTML = `
+    <div id="fx-layer" aria-hidden="true"></div>
     <div id="maint-screen">
     
       <div class="maint-content">
@@ -1690,6 +1691,9 @@ function renderMaintenance() {
       </div>
     </div>
   `;
+
+  // Reaplica el mismo paquete visual y sus efectos sobre la pantalla de mantenimiento.
+  applyThemeAndFx();
 
   // Lógica del Juego
   const area = document.getElementById('game-area');
