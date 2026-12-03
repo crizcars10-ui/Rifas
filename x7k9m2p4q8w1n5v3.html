@@ -564,10 +564,12 @@ function applyThemeAndFx(override = null) {
   if (theme && theme !== 'default') document.body.classList.add('theme-' + theme);
   document.body.classList.toggle('no-anim', !animBg);
 
-  if (theme === 'custom' && cfg?.custom_bg_url) {
+  if (cfg?.custom_bg_url) {
     document.body.style.setProperty('--custom-bg', `url("${cfg.custom_bg_url}")`);
+    document.body.classList.add('has-custom-theme-background');
   } else {
     document.body.style.removeProperty('--custom-bg');
+    document.body.classList.remove('has-custom-theme-background');
   }
 
   if (cfg?.primary_color) document.documentElement.style.setProperty('--ac', cfg.primary_color); document.body.style.setProperty('--ac', cfg.primary_color);
