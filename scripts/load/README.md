@@ -51,12 +51,12 @@ Estos umbrales son objetivos iniciales, no resultados garantizados ni una certif
 
 ## Validación posterior obligatoria
 
-Después de la ejecución, comprueba en staging:
+Ejecuta `scripts/load/verify-integrity.sql` en staging. Comprueba:
 
 - No existen boletos duplicados por rifa.
 - La cantidad de reservas coincide con órdenes pendientes no vencidas.
 - No hay órdenes huérfanas ni asignaciones parciales.
 - Los contadores de vendidos/reservados coinciden con el detalle transaccional.
-- La limpieza de órdenes vencidas libera inventario correctamente.
+- Las referencias reclamadas coinciden con pedidos válidos.
 
 La prueba no marca automáticamente la carga como aprobada. Conserva el resumen de k6 y los resultados de las consultas SQL de integridad como evidencia.
