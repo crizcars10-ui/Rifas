@@ -1522,10 +1522,6 @@ async function settingsView() {
     <label class="chk-row"><input type="checkbox" id="vibfx" ${s.vibration_fx !== false ? 'checked' : ''}><span>📳 Vibraciones hápticas suaves en toques, selección y confirmaciones</span></label>
     <label class="chk-row"><input type="checkbox" id="cfx" ${s.cursor_fx !== false ? 'checked' : ''}><span>🖱️ Cursor reactivo y botones magnéticos (escritorio)</span></label>
     <label class="chk-row"><input type="checkbox" id="mqfx" ${s.marquee_fx !== false ? 'checked' : ''}><span>🎞️ Marquesina cinética superior</span></label>
-    <label class="chk-row" style="margin-top:12px;border-color:var(--warn); background:rgba(245,158,11,.1)">
-      <input type="checkbox" id="maint" ${s.maintenance_mode ? 'checked' : ''}>
-      <span style="color:#fde68a">🚧 Modo Mantenimiento (Cierra la página pública con mini-juego)</span>
-    </label>
 
     <label>Paleta rápida de color primario</label>
     <div class="swatches" id="sw-primary">
@@ -1559,6 +1555,14 @@ async function settingsView() {
     <label style="margin-top:16px">Fondo personalizado (imagen o GIF)</label>
     <input id="bgf" type="file" accept="image/*" style="padding:10px">
     ${s.custom_bg_url ? `<p class="mu" style="font-weight:600">Actual: ${esc(s.custom_bg_url.slice(0, 64))}…</p>` : ''}
+    </div></details>
+  </div>
+  <div class="card">
+    <h2>🚧 Operación</h2>
+    <label class="chk-row" style="margin-top:12px;border-color:var(--warn); background:rgba(245,158,11,.1)">
+      <input type="checkbox" id="maint" ${s.maintenance_mode ? 'checked' : ''}>
+      <span style="color:#fde68a">Modo mantenimiento (cierra la página pública)</span>
+    </label>
   </div>
   
   <button class="ac" id="save" style="width:100%;padding:18px;border-radius:16px;font-size:1.1rem">💾 Guardar toda la configuración</button>
