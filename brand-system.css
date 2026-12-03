@@ -755,3 +755,12 @@ body.has-custom-theme-background{
   background-position:center!important;
   background-attachment:fixed!important;
 }
+
+.theme-live-previews{display:grid;gap:10px;margin-top:14px;text-align:left}
+.theme-live-preview{overflow:hidden;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--card) 82%,transparent)}
+.theme-live-preview>summary{cursor:pointer;list-style:none;padding:14px 16px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.theme-live-preview>summary::-webkit-details-marker{display:none}
+.theme-live-preview>summary:after{content:"＋";color:var(--ac);font-size:1.1rem}
+.theme-live-preview[open]>summary:after{content:"−"}
+.theme-live-preview iframe{display:block;width:100%;height:460px;border:0;border-top:1px solid var(--line);background:var(--bg);border-radius:0 0 14px 14px}
+@media(max-width:520px){.theme-live-preview iframe{height:420px}}
