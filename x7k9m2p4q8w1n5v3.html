@@ -1442,7 +1442,7 @@ async function settingsView() {
   const themeBase = {
     visual_style:'glass',font_preset:'manrope',motion_preset:'subtle',sound_profile:'soft',
     sound_fx:true,vibration_fx:true,animated_bg:true,cursor_fx:true,marquee_fx:true,
-    primary_color:s.primary_color||'#ffb703',secondary_color:s.secondary_color||'#fb8500',
+    primary_color:'#ffb703',secondary_color:'#fb8500',
     custom_bg_url:null,sound_volume:0.18,haptic_strength:'soft',particle_density:'medium',
     transition_speed:'normal',button_style:'theme',card_style:'theme',background_style:'ambient'
   };
@@ -1456,7 +1456,7 @@ async function settingsView() {
     sound_profile:$('#soundp').value,sound_fx:$('#sfx').checked,vibration_fx:$('#vibfx').checked,
     animated_bg:$('#abg').checked,cursor_fx:$('#cfx').checked,marquee_fx:$('#mqfx').checked,
     primary_color:$('#pc').value,secondary_color:$('#sc').value,
-    custom_bg_url:themeLibrary[editingThemeKey]?.custom_bg_url ?? s.custom_bg_url ?? null,
+    custom_bg_url:themeLibrary[editingThemeKey]?.custom_bg_url ?? null,
     sound_volume:Number($('#soundvol')?.value||18)/100,
     haptic_strength:$('#hapticstrength')?.value||'soft',
     particle_density:$('#particledensity')?.value||'medium',
