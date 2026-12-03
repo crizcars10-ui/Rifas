@@ -742,3 +742,9 @@ body[data-public-raffle-layout="data"] #app .car-wrap{border-radius:10px;border:
   body[data-interface="admin"] .ops-grid{gap:8px}
   body[data-interface="admin"] .ops-stat strong{font-size:1.25rem}
 }
+
+/* Navegación semántica por paquete */
+body[data-navigation-style="segmented"] .admin-nav{border-radius:16px}
+body[data-navigation-style="topbar"] .admin-nav{border-bottom:1px solid var(--line);border-radius:0}
+body[data-navigation-style="sidebar"] .admin-nav{border-radius:14px}
+body[data-navigation-style="command"] .admin-nav{font-family:var(--theme-font-mono,monospace)}
