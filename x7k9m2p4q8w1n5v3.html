@@ -473,10 +473,13 @@ function applyAdminDesignTokens(cfg = SETTINGS || {}) {
   document.body.className = document.body.className.replace(/\bdp-style-[a-z0-9-]+\b/g,'').replace(/\bdp-motion-[a-z0-9-]+\b/g,'').trim();
   if (style && style !== 'glass') document.body.classList.add('dp-style-' + style);
   document.body.classList.add('dp-motion-' + motion);
-  document.documentElement.style.setProperty('--font-body',font.body);
-  document.documentElement.style.setProperty('--font-display',font.display);
-  document.documentElement.style.setProperty('--font-oversized',font.display);
-  document.documentElement.style.setProperty('--font-mono',"'JetBrains Mono',ui-monospace,monospace");
+  ['--font-body','--font-display','--font-oversized','--font-mono'].forEach((key) => {
+    const value = key === '--font-body' ? font.body :
+      key === '--font-display' || key === '--font-oversized' ? font.display :
+      "'JetBrains Mono',ui-monospace,monospace";
+    document.documentElement.style.setProperty(key,value);
+    document.body.style.setProperty(key,value);
+  });
 }
 
 const PAYMENT_TYPES = [
