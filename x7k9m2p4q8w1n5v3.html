@@ -1464,6 +1464,7 @@ async function settingsView() {
       <option value="soft" ${s.visual_style === 'soft' ? 'selected' : ''}>☁️ Soft UI · Profundidad suave</option>
     </select>
     <label class="chk-row"><input type="checkbox" id="sfx" ${s.sound_fx !== false ? 'checked' : ''}><span>🔊 Micro-sonidos de interfaz (ASMR digital)</span></label>
+    <label class="chk-row"><input type="checkbox" id="vibfx" ${s.vibration_fx !== false ? 'checked' : ''}><span>📳 Vibraciones hápticas suaves en toques, selección y confirmaciones</span></label>
     <label class="chk-row"><input type="checkbox" id="cfx" ${s.cursor_fx !== false ? 'checked' : ''}><span>🖱️ Cursor reactivo y botones magnéticos (escritorio)</span></label>
     <label class="chk-row"><input type="checkbox" id="mqfx" ${s.marquee_fx !== false ? 'checked' : ''}><span>🎞️ Marquesina cinética superior</span></label>
     <label class="chk-row" style="margin-top:12px;border-color:var(--warn); background:rgba(245,158,11,.1)">
@@ -1576,6 +1577,7 @@ if (bf) {
       motion_preset: $('#motionp').value,
       sound_profile: $('#soundp').value,
       sound_fx: $('#sfx').checked,
+      vibration_fx: $('#vibfx').checked,
       cursor_fx: $('#cfx').checked,
       marquee_fx: $('#mqfx').checked,
       primary_color: $('#pc').value,
