@@ -723,7 +723,7 @@ alter function public.raffle_history(integer) set search_path = pg_catalog, publ
 
 -- 18) Programar expiración automática si pg_cron está instalado.
 -- No instala extensiones ni genera servicios/cargos externos.
-do $
+do $$
 begin
   if to_regclass('cron.job') is not null then
     if not exists (select 1 from cron.job where jobname='rifas-expire-orders') then
