@@ -1,0 +1,33 @@
+name: Deploy Rifas to Cloudflare Workers
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "**"
+      - "!.github/workflows/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rifas-cloudflare-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Publish static assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Deploy to Cloudflare Workers
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
