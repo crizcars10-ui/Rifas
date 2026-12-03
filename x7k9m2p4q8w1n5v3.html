@@ -1633,7 +1633,7 @@ async function settingsView() {
     <button type="button" id="addpay" style="width:100%;margin-top:10px;padding:14px;border-radius:14px">+ Agregar método de pago</button>
   </div>
 
-  <div class="card" id="theme-manager">
+  <div class="card" id="theme-manager" data-permission="themes.manage">
     <h2>🎨 Apariencia de la plataforma</h2>
     <p class="mu">Cada tema guarda su propio diseño, tipografía, movimiento, sonido, vibración y atmósfera para la página pública y el panel privado.</p>
     <label>Tema activo</label>
@@ -1743,7 +1743,7 @@ async function settingsView() {
     ${s.custom_bg_url ? `<p class="mu" style="font-weight:600">Actual: ${esc(s.custom_bg_url.slice(0, 64))}…</p>` : ''}
     </div></details>
   </div>
-  <div class="card">
+  <div class="card" data-permission="maintenance.manage">
     <h2>🚧 Operación</h2>
     <label class="chk-row" style="margin-top:12px;border-color:var(--warn); background:rgba(245,158,11,.1)">
       <input type="checkbox" id="maint" ${s.maintenance_mode ? 'checked' : ''}>
