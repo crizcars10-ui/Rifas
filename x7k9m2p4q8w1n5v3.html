@@ -940,6 +940,20 @@ async function home() {
 }
 
 
+async function offerRaffleReleaseNotification(raffle){
+  if(!raffle||!ADMIN_PERMISSIONS.has('settings.manage'))return;
+  const title=String(raffle.title||'Nueva rifa disponible').trim().slice(0,80);
+  const body=`¡Ya está disponible ${title}! Entra ahora y elige tus boletos.`.slice(0,240);
+  if(!confirm(`La rifa “${title}” ya está publicada. ¿Quieres avisar ahora a las personas que aceptaron recibir notificaciones?`))return;
+  try{
+    const {data,error}=await sb.functions.invoke('push-dispatch',{body:{action:'send',title:'¡Nueva rifa disponible!',body,url:'/'}});
+    if(error||!data?.ok)throw new Error(data?.error||error?.message||'No se pudo enviar el aviso.');
+    const sent=Number(data.acceptedByPushServices||0),attempted=Number(data.attempted||0);
+    if(!attempted)toast('La rifa está publicada, pero todavía no hay dispositivos suscritos.');
+    else toast(`Aviso enviado al servicio push: ${sent} de ${attempted} intentos aceptados.`);
+  }catch(error){toast('La rifa se publicó, pero el aviso no se pudo enviar: '+(error?.message||'error'));}
+}
+
 async function renderPushCenter(){
   if (!ADMIN_PERMISSIONS.has('settings.manage')) {
     toast('No tienes permiso para enviar notificaciones.', 'error');
@@ -1171,8 +1185,10 @@ function renderRaffles(list) {
     $('#close') && ($('#close').onclick = () => closeRaffle(r));
     $('#open') && ($('#open').onclick = async () => {
       if (!confirm('¿Reabrir esta rifa al público?')) return;
-      await sb.from('raffles').update({status: 'activa', paused: false}).eq('id', r.id);
-      home();
+      const {error} = await sb.from('raffles').update({status: 'activa', paused: false}).eq('id', r.id);
+      if (error) return toast('No se pudo reabrir la rifa: ' + error.message);
+      await home();
+      await offerRaffleReleaseNotification(r);
     });
     $('#expcsv').onclick = () => exportCsv(r);
     $('#wb').onclick = () => showTicketHistory(r);
@@ -1556,7 +1572,8 @@ if (f) {
     if (!r && data) RID = data[0].id;
     toast('Rifa guardada exitosamente');
     const rect = e.target.getBoundingClientRect(); burstConfetti(rect.left + rect.width/2, rect.top + rect.height/2);
-    home();
+    await home();
+    if (!r && data?.[0]) await offerRaffleReleaseNotification(data[0]);
   };
 }
 
