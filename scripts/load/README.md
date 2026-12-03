@@ -40,6 +40,19 @@ export LOAD_TEST_QTY=1
 
 El escenario escala de 10 a 500 usuarios virtuales. Mide tasa de error, latencias p95/p99, órdenes creadas y rechazadas.
 
+## Prueba de colisión sobre el mismo boleto
+
+Usa una segunda rifa exclusiva con `pick_mode='choose'` y un número que esté libre. Configura además:
+
+```bash
+export LOAD_TEST_TICKET_NUM=123
+k6 run scripts/load/k6-ticket-contention.js
+```
+
+Esta prueba escala hasta 500 usuarios virtuales intentando reservar exactamente el mismo número. El criterio esperado es **una sola reserva exitosa** y el resto de respuestas como conflictos controlados (4xx), sin respuestas 5xx. El umbral `successful_ticket_claims count==1` hace fallar el test si no hay exactamente un ganador de la carrera.
+
+No ejecutes la prueba si el número ya está ocupado. Las órdenes generadas permanecen pendientes hasta su vencimiento (30 minutos en la lógica actual) y deben limpiarse en staging después de recoger la evidencia.
+
 ## Criterios iniciales
 
 - Errores HTTP inferiores al 2%.
