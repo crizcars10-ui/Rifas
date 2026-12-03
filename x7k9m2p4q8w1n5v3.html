@@ -511,6 +511,8 @@ const PAYMENT_TYPES = [
 ];
 
 let RID = null, FLT = 'pendiente', METHOD_FLT = 'ALL', VIEW = 'home', SETTINGS = null, RAFFLES_CACHE = [];
+let ADMIN_PERMISSIONS = new Set();
+function applyAdminPermissions(){document.querySelectorAll('[data-permission]').forEach(el=>{el.hidden=!ADMIN_PERMISSIONS.has(el.dataset.permission);});}
 let FX_TIMER = null, CHAR_TIMER = null;
 
 function applyThemeAndFx(override = null) {
@@ -612,12 +614,12 @@ async function loadSettings() {
 async function start() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return login();
-  const { data: isAdm } = await sb.rpc('is_admin');
-  if (!isAdm) {
-    await sb.auth.signOut();
-    return login('Esta cuenta no tiene permisos de administrador.');
-  }
-    await loadSettings();
+  const {data:canEnter,error:permissionError}=await sb.rpc('has_admin_permission',{p_permission:'dashboard.view'});
+  if(permissionError||!canEnter){await sb.auth.signOut();return login('Esta cuenta no tiene permisos para acceder al panel.');}
+  const {data:permissionRows,error:permissionsError}=await sb.rpc('admin_my_permissions');
+  if(permissionsError){await sb.auth.signOut();return login('No se pudieron verificar tus permisos.');}
+  ADMIN_PERMISSIONS=new Set(Array.isArray(permissionRows)?permissionRows:[]);
+  await loadSettings();
   await home();
 
   // 🔥 ACTUALIZACIÓN EN VIVO (REALTIME)
@@ -765,7 +767,7 @@ async function home() {
         <h2>⚙️ Panel · ${esc((SETTINGS && SETTINGS.brand_name) || BRAND || 'Rifas')}</h2>
         <span class="mu">${activeCount} rifa(s) activa(s) visibles al público</span>
       </div>
-      <button id="cfg" style="border-radius:14px;padding:10px 16px">⚙️ Config</button>
+      <button id="cfg" data-permission="settings.manage" style="border-radius:14px;padding:10px 16px">⚙️ Config</button>
       <button id="so" style="border-radius:14px;padding:10px 16px">Salir</button>
     </div>
 
@@ -817,12 +819,50 @@ async function home() {
         renderFinanceCenter();
       } else if (b.dataset.tab === 'buscar') {
         renderBuyerSearch();
+      } else if (b.dataset.tab === 'accesos') {
+        renderAccessCenter();
       }
     });
+    applyAdminPermissions();
     renderOperationsCenter();
   } finally {
     HOME_BUSY = false;
   }
+}
+
+
+async function renderAccessCenter(){
+  VIEW='access';const host=$('#main');if(!host)return;
+  host.innerHTML='<div class="card"><p class="mu">Cargando matriz de roles y permisos…</p></div>';
+  try{
+    const {data,error}=await sb.rpc('admin_access_snapshot');if(error)throw error;
+    const roles=(data?.roles||[]).filter(r=>r.key!=='owner');
+    const users=data?.users||[];
+    host.innerHTML=`
+      <section class="ops-intro"><div><span class="ops-eyebrow">CONTROL DE IDENTIDAD</span><h2>Roles y permisos</h2><p class="mu">Acceso por módulo, con validación en Supabase y registro de asignaciones</p></div><button class="mini-btn" id="access-refresh">↻ Actualizar</button></section>
+      <div class="card">
+        <h2>Asignar acceso a un usuario existente</h2>
+        <p class="mu">El usuario debe haberse registrado previamente en la autenticación de Supabase. El rol propietario no se puede asignar desde este formulario.</p>
+        <label for="access-user-id">UUID del usuario</label><input id="access-user-id" autocomplete="off" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+        <label for="access-role">Rol</label><select id="access-role">${roles.map(r=>'<option value="'+esc(r.key)+'">'+esc(r.label)+'</option>').join('')}</select>
+        <button class="ac" id="access-assign">Asignar rol</button><p class="mu" id="access-msg" aria-live="polite"></p>
+      </div>
+      <div class="card"><h2>Personal con acceso</h2>
+        ${users.length?users.map(u=>'<div class="pay-card"><div class="row" style="justify-content:space-between"><b>'+esc(u.email||u.user_id)+'</b><span class="active-pill">'+esc((u.roles||[]).join(', '))+'</span></div><div class="mu" style="font-size:.76rem;word-break:break-all">'+esc(u.user_id)+'</div></div>').join(''):'<p class="mu">No hay usuarios asignados todavía.</p>'}
+      </div>
+      <div class="card"><h2>Matriz de permisos por rol</h2>
+        ${roles.map(r=>'<details class="pay-card"><summary><b>'+esc(r.label)+'</b><span class="mu"> · '+(r.permissions||[]).length+' permisos</span></summary><div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap">'+(r.permissions||[]).map(k=>'<span class="st aprobado">'+esc(k)+'</span>').join('')+'</div><p class="mu">'+esc(r.description||'')+'</p></details>').join('')}
+      </div>`;
+    $('#access-refresh')?.addEventListener('click',renderAccessCenter);
+    $('#access-assign')?.addEventListener('click',async()=>{
+      const id=$('#access-user-id').value.trim(),role=$('#access-role').value,msg=$('#access-msg'),btn=$('#access-assign');
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)){msg.textContent='Introduce un UUID válido.';return;}
+      btn.disabled=true;msg.textContent='Guardando asignación…';
+      try{const {data,error}=await sb.rpc('admin_set_user_role',{p_user_id:id,p_role_key:role});if(error)throw error;msg.textContent='Acceso asignado correctamente a '+(data?.email||id)+'.';await renderAccessCenter();}
+      catch(e){msg.textContent=e?.message||'No se pudo asignar el rol.';}
+      finally{btn.disabled=false;}
+    });
+  }catch(e){host.innerHTML='<div class="card"><h2>No se pudo cargar el control de accesos</h2><p class="mu">'+esc(e?.message||'Error de autorización')+'</p><button class="mini-btn" id="access-retry">Reintentar</button></div>';$('#access-retry')?.addEventListener('click',renderAccessCenter);}
 }
 
 function renderBuyerSearch() {
