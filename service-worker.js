@@ -1,6 +1,6 @@
 /* Rifas — caché del shell público para recuperar la interfaz sin conexión. */
 'use strict';
-const CACHE_NAME='rifas-shell-v5';
+const CACHE_NAME='rifas-shell-v6';
 const SHELL=['/','/index.html','/config.js','/brand-system.css','/brand-interactions.js','/theme-catalog.js','/x7k9m2p4q8w1n5v3.html','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE_NAME);
