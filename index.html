@@ -877,6 +877,10 @@ body.dp-motion-playful button:active,body.dp-motion-playful .cta:active{transfor
 </head>
 <body data-interface="public">
  <script>
+  // Registro del shell offline. La primera instalación requiere conexión.
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', () => navigator.serviceWorker.register('/service-worker.js').catch(() => {}), { once: true });
+  }
   // Aplica el tema guardado INMEDIATAMENTE para evitar el parpadeo
   try {
     const c = JSON.parse(localStorage.getItem('app_settings_cache') || '{}');
@@ -891,7 +895,7 @@ body.dp-motion-playful button:active,body.dp-motion-playful .cta:active{transfor
   } catch(e) {}
  </script>
 
-<div class="net-banner">📡 Sin conexión a internet — Tus datos están guardados, reintentaremos al volver la señal</div>
+<div class="net-banner" role="status" aria-live="polite">📡 Sin conexión. Mostramos la última información guardada; las compras se reactivarán al recuperar la conexión.</div>
 <div id="fx-layer" aria-hidden="true"></div>
 
 <main id="app">
@@ -1194,7 +1198,11 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
   });
 }
 
-function syncOnlineState() { document.body.classList.toggle('offline', navigator.onLine === false); }
+function syncOnlineState() {
+  const offline = navigator.onLine === false;
+  document.body.classList.toggle('offline', offline);
+  if (offline && !R) restoreOfflineSnapshot();
+}
 window.addEventListener('online', () => { syncOnlineState(); load().catch(() => {}); });
 window.addEventListener('offline', syncOnlineState);
  document.addEventListener('visibilitychange', () => {
@@ -1432,8 +1440,32 @@ function bindDigits(inp, digits, msg) {
 const busy = () => !!$('#dlg')?.open || (document.activeElement && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName) && $('#app').contains(document.activeElement)) || Date.now() - LAST_ACT < 5000;
 ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(e => addEventListener(e, () => { LAST_ACT = Date.now(); AUTO = false; }, {passive: true}));
 
+const OFFLINE_SNAPSHOT_KEY = 'rifas_public_snapshot_v1';
+function readOfflineSnapshot() {
+  try { const v = JSON.parse(localStorage.getItem(OFFLINE_SNAPSHOT_KEY) || 'null'); return v && Array.isArray(v.raffles) ? v : null; }
+  catch (_) { return null; }
+}
+function saveOfflineSnapshot(raffles, history, top) {
+  try { localStorage.setItem(OFFLINE_SNAPSHOT_KEY, JSON.stringify({saved_at:Date.now(),raffles:raffles||[],history:history||[],top:top||[]})); }
+  catch (_) { /* No bloquear la aplicación si el almacenamiento está lleno. */ }
+}
+function restoreOfflineSnapshot() {
+  const cached = readOfflineSnapshot();
+  if (!cached) {
+    const app = document.querySelector('#app');
+    if (app) app.innerHTML = '<section class="card" style="padding:22px"><h2>Sin conexión</h2><p class="mu">Este dispositivo todavía no tiene una copia guardada de las rifas. Conéctate y vuelve a cargar.</p><button class="cta" onclick="location.reload()">Reintentar</button></section>';
+    return false;
+  }
+  ALL_RAFFLES=cached.raffles||[]; ACTIVES=ALL_RAFFLES.filter(x=>x.status==='activa'&&!x.paused); PAST=cached.history||[];
+  IDX=Math.max(0,ACTIVES.findIndex(x=>x.id===CUR_ID)); R=ACTIVES[IDX]||null; CUR_ID=R?.id||null;
+  ACTIVES.forEach(fixState); if(R&&Array.isArray(cached.top))TOP[R.id]=cached.top;
+  render();
+  const banner=document.querySelector('.net-banner'); if(banner)banner.textContent='📡 Sin conexión · Última información guardada: '+new Date(cached.saved_at||Date.now()).toLocaleString('es');
+  return true;
+}
 let LOADING_R = false;
 async function load(more) {
+  if (!more && navigator.onLine === false) { restoreOfflineSnapshot(); return; }
   if (!more) {
     if (LOADING_R) { PENDING = true; return; }
     if (R && busy()) { PENDING = true; return; }
@@ -1449,8 +1481,9 @@ async function load(more) {
 ]);
 // Si hay un error de red (como al despertar el teléfono), detenemos la carga y NO borramos la pantalla
 if (allRes.error) {
-  console.warn('Fallo de red, manteniendo pantalla actual');
-  return; 
+  console.warn('Fallo de red; intentando recuperar la última copia local.');
+  restoreOfflineSnapshot();
+  return;
 }
 const all = allRes.data;
       const act = (all || []).filter(x => x.status === 'activa' && !x.paused);
@@ -1481,6 +1514,7 @@ const all = allRes.data;
       ACTIVES.forEach(fixState);
       if (R) TOP[R.id] = top;
       PAST = h0.data || [];
+      saveOfflineSnapshot(ALL_RAFFLES, PAST, R ? (TOP[R.id] || []) : []);
       OFF = 12;
       MORE = PAST.length == 12;
 
@@ -2548,9 +2582,7 @@ function setupAdminHold() {
   brand.addEventListener('mousedown', startHold); brand.addEventListener('mouseup', cancelHold); brand.addEventListener('mouseleave', cancelHold);
 }
 
-load().catch(() => {
-  if (!R) $('#app').innerHTML = '<div class="card"><h2>Sin conexión</h2><p class="mu">No pudimos cargar las rifas. Revisa tu señal.</p><button class="cta" onclick="location.reload()">Reintentar</button></div>';
-});
+load().catch(() => { if (!R) restoreOfflineSnapshot(); });
 sb.channel('r').on('postgres_changes', {event: '*', schema: 'public', table: 'raffles'}, () => { clearTimeout(RT); RT = setTimeout(() => load().catch(() => {}), 1500); }).subscribe();
 setInterval(() => load().catch(() => {}), 30000);
 setInterval(() => { if (PENDING && !busy()) load().catch(() => {}); }, 2000);
