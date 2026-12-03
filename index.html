@@ -1983,6 +1983,8 @@ async function preparePushButton() {
     const reg = await navigator.serviceWorker.ready;
     const sub = await reg.pushManager.getSubscription();
     if (sub) {
+      const {data:syncData,error:syncError}=await sb.functions.invoke('push-dispatch',{body:{action:'subscribe',subscription:sub.toJSON()}});
+      if(syncError||!syncData?.ok)throw syncError||new Error(syncData?.error||'No se pudo verificar la suscripción.');
       button.textContent = '🔔'; button.title = 'Notificaciones activadas';
       window.__rifasPushPromptShown = true;
       closePushConsent();
