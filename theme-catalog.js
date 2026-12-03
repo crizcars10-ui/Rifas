@@ -214,6 +214,11 @@
   }
 
   function applyDOM(cfg, root) {
+    if (typeof window !== 'undefined' && window.location && new URLSearchParams(window.location.search).get('theme_preview') === '1') {
+      document.documentElement.classList.add('theme-preview-mode');
+      const previewRoot = document.getElementById('app');
+      if (previewRoot) previewRoot.setAttribute('inert', '');
+    }
     const node = root || (typeof document !== 'undefined' ? document.body : null);
     if (!node || !cfg) return cfg;
     const resolved = cfg.theme_bundle ? cfg : resolve(cfg);
