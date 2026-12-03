@@ -713,6 +713,15 @@ begin
 end;
 $;
 
+-- 17) Cerrar RPCs internas obsoletas que podían forzar escaneos masivos.
+revoke all on function public.tickets_available(uuid) from public,anon,authenticated;
+revoke all on function public.clean_expired_orders_for_raffle(uuid) from public,anon,authenticated;
+revoke all on function public.allocate_free_tickets(uuid,integer,integer[]) from public,anon,authenticated;
+
+-- Leaderboards e historial son endpoints públicos deliberados, pero con search_path fijo.
+alter function public.top_buyers(uuid) set search_path = pg_catalog, public;
+alter function public.raffle_history(integer) set search_path = pg_catalog, public;
+
 -- 9) RLS: datos personales y pedidos solo visibles por administradores.
 alter table public.orders enable row level security;
 alter table public.tickets enable row level security;
