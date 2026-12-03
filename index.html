@@ -1316,7 +1316,7 @@ function applyThemeAndFx() {
 
   if (SETTINGS?.primary_color) document.documentElement.style.setProperty('--ac', SETTINGS.primary_color); document.body.style.setProperty('--ac', SETTINGS.primary_color);
   if (SETTINGS?.secondary_color) document.documentElement.style.setProperty('--ac2', SETTINGS.secondary_color); document.body.style.setProperty('--ac2', SETTINGS.secondary_color);
-  if (SETTINGS?.theme_radius) document.documentElement.style.setProperty('--theme-radius', SETTINGS.theme_radius); document.body.style.setProperty('--theme-radius', SETTINGS.theme_radius);
+  if (SETTINGS?.theme_radius) document.documentElement.style.setProperty('--theme-radius', SETTINGS.theme_radius); document.body.style.setProperty('--theme-radius', SETTINGS.theme_radius); document.body.style.setProperty('--radius', SETTINGS.theme_radius); document.body.style.setProperty('--card-radius', SETTINGS.theme_radius);
   if (SETTINGS?.theme_border) document.documentElement.style.setProperty('--theme-border', SETTINGS.theme_border); document.body.style.setProperty('--theme-border', SETTINGS.theme_border);
   if (SETTINGS?.theme_shadow) document.documentElement.style.setProperty('--theme-shadow', SETTINGS.theme_shadow); document.body.style.setProperty('--theme-shadow', SETTINGS.theme_shadow);
   applyDopamineStyles();
