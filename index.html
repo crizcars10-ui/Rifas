@@ -575,7 +575,7 @@ body.offline .top{top:38px}
   background:rgba(255,255,255,.07);border:1px solid var(--rim-light);color:var(--tx)
 }
 
-/* Estados de pedidos en "Mis tickets" */
+/* Estados de pedidos en "Mis boletos" */
 .st{
   padding:4px 10px;border-radius:99px;font-size:.72rem;font-weight:900;
   text-transform:uppercase;letter-spacing:.04em
@@ -1677,7 +1677,7 @@ const logoHtml = logoSrc
     <span class="brand-dot media-fallback" hidden></span>
   `
   : `<span class="brand-dot"></span>`;
-  const topBar = `<div class="top"><div class="brand" title="Mantén presionado 2s para acceder al panel">${logoHtml}<span>${esc(brandName)}</span></div><button id="theme-toggle" class="btn-ghost" type="button" style="width:42px;height:42px;border-radius:14px;font-size:1.2rem;padding:0" aria-label="Tema">${UI_THEME === 'light' ? '☀️' : '🌙'}</button><button id="mis" class="btn-ghost" style="border-radius:14px;padding:0 16px;height:42px">🎟️ Mis tickets</button></div>`;
+  const topBar = `<div class="top"><div class="brand" title="Mantén presionado 2s para acceder al panel">${logoHtml}<span>${esc(brandName)}</span></div><button id="theme-toggle" class="btn-ghost" type="button" style="width:42px;height:42px;border-radius:14px;font-size:1.2rem;padding:0" aria-label="Tema">${UI_THEME === 'light' ? '☀️' : '🌙'}</button><button id="mis" class="btn-ghost" style="border-radius:14px;padding:0 16px;height:42px">🎟️ Mis boletos</button></div>`;
    applyDopamineStyles();
   const marqueeText = `✨ ${esc(brandName)} · SELECCIÓN EN TIEMPO REAL · COMPROBANTES VERIFICADOS · `;
   const marqueeHtml = (SETTINGS?.animated_bg !== false && SETTINGS?.marquee_fx !== false)
@@ -2554,8 +2554,8 @@ function openCheckout(rf) {
           <h2 style="justify-content:center;font-size:1.4rem;margin-bottom:16px">¡Comprobante recibido!</h2>
           <div class="notice" style="text-align:left;background:rgba(16,185,129,.1);border-color:rgba(16,185,129,.3);color:#6ee7b7">Tu compra quedó <b>PENDIENTE DE REVISIÓN</b>.<br><br>
             Código: <b>${code}</b><br>Referencia: <b>${esc(ref)}</b><br>${nf(n)} boleto(s) · ${esc(money.text)}<br><br>
-            Cuando se apruebe, aparecerán en <b>Mis tickets</b> con tu cédula <b>${esc(ced)}</b>.</div>
-          <button class="cta" id="gomis" style="margin-top:16px">Ver mis tickets →</button>
+            Cuando se apruebe, aparecerán en <b>Mis boletos</b> con tu cédula <b>${esc(ced)}</b>.</div>
+          <button class="cta" id="gomis" style="margin-top:16px">Ver Mis boletos →</button>
           ${wa ? `<a class="btn-ghost" href="${wa}" target="_blank" rel="noopener" style="display:block;margin-top:12px;text-decoration:none;text-align:center;padding:12px;border-radius:12px">💬 Avisar por WhatsApp</a>` : ''}
           <button id="clz" style="width:100%;background:none;border:0;color:var(--mu);padding:16px;cursor:pointer;font-weight:700">Cerrar</button></div>`;
         $('#gomis').onclick = (e) => { createRipple(e); misTickets(ced); };
@@ -2598,7 +2598,7 @@ function misTickets(prefillCed) {
   const letter = rawCed && /^[VEJ]/i.test(rawCed) ? rawCed[0].toUpperCase() : 'V';
   const digits = rawCed ? rawCed.replace(/^[VEJ]/i, '') : '';
   d.innerHTML = `<button class="back-btn" id="x" style="margin-bottom:16px">← Cerrar</button>
-  <h2 style="font-size:1.3rem">🎟️ Mis tickets</h2>
+  <h2 style="font-size:1.3rem">🎟️ Mis boletos</h2>
   <p class="mu" style="margin-top:-4px;font-weight:500">Consulta el estado de tu pago y tus números aprobados.</p>
   <div class="row" style="margin-top:16px"><select id="mt" style="width:80px;margin:0"><option ${letter == 'V' ? 'selected' : ''}>V</option><option ${letter == 'E' ? 'selected' : ''}>E</option><option ${letter == 'J' ? 'selected' : ''}>J</option></select>
   <input id="mc" inputmode="numeric" value="${esc(digits)}" placeholder="Ej: 24551789" style="flex:1;margin:0">
