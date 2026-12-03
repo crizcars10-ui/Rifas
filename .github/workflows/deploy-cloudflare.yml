@@ -32,6 +32,24 @@ jobs:
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "Missing CLOUDFLARE_API_TOKEN repository secret"; exit 1; }
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "Missing CLOUDFLARE_ACCOUNT_ID repository secret"; exit 1; }
 
+      - name: Assemble clean public assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf public
+          mkdir -p public
+          while IFS= read -r -d '' file; do
+            case "$file" in
+              .git/*|.github/*|.wrangler/*|node_modules/*|supabase/*|scripts/*|tests/*|docs/*) continue ;;
+              .env|.env.*|*.sql|*.md|.gitignore|.assetsignore|wrangler.toml|package.json|package-lock.json|pnpm-lock.yaml|yarn.lock) continue ;;
+            esac
+            mkdir -p "public/$(dirname "$file")"
+            cp "$file" "public/$file"
+          done < <(git ls-files -z)
+          test -f public/index.html
+          echo "Prepared $(find public -type f | wc -l) public files"
+          du -sh public
+
       - name: Deploy to Cloudflare Workers
         uses: cloudflare/wrangler-action@v3
         with:
