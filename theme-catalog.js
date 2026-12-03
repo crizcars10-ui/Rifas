@@ -82,6 +82,40 @@
   ];
 
   const catalog = Object.fromEntries(bundles.map(bundle => [bundle.id, bundle]));
+  Object.values(catalog).forEach(bundle => Object.assign(bundle, {
+    label: bundle.label,
+    primary_color: bundle.palette.primary,
+    secondary_color: bundle.palette.secondary,
+    font_preset: bundle.typography.interface.toLowerCase().replace(/\\s+/g, '-'),
+    visual_style: bundle.components.surface,
+    motion_preset: bundle.motion.preset,
+    sound_profile: bundle.audio.profile,
+    sound_fx: bundle.audio.enabled,
+    sound_volume: bundle.audio.volume,
+    vibration_fx: bundle.haptics.enabled,
+    haptic_strength: bundle.haptics.strength,
+    animated_bg: bundle.effects.animatedBackground,
+    cursor_fx: bundle.effects.cursor,
+    marquee_fx: bundle.effects.marquee,
+    background_style: bundle.effects.backgroundStyle,
+    particle_density: bundle.effects.particles,
+    theme_radius: bundle.components.radius,
+    theme_border: bundle.components.border,
+    theme_shadow: bundle.components.shadow,
+    admin_layout: bundle.layout.adminDashboard,
+    admin_shell: bundle.layout.adminShell,
+    public_layout: bundle.layout.publicLanding,
+    public_raffle_layout: bundle.layout.publicRaffle,
+    icon_pack: bundle.icons.pack,
+    icon_style: bundle.icons.style,
+    type_scale: bundle.typography.scale,
+    dashboard_density: bundle.layout.density,
+    navigation_style: bundle.layout.navigation,
+    button_style: bundle.components.buttons,
+    card_style: bundle.components.cards,
+    table_style: bundle.components.tables,
+    chart_style: bundle.components.charts
+  }));
   const legacyKeys = [
     'visual_style','font_preset','motion_preset','sound_profile','sound_fx','vibration_fx',
     'animated_bg','cursor_fx','marquee_fx','primary_color','secondary_color','custom_bg_url',
@@ -89,6 +123,36 @@
     'card_style','background_style','admin_layout','public_layout','icon_pack','icon_style',
     'type_scale','dashboard_density','navigation_style'
   ];
+
+  function normalizeProfilePatch(profile) {
+    const p = profile && typeof profile === 'object' ? {...profile} : {};
+    const map = {
+      primary_color:['palette','primary'], secondary_color:['palette','secondary'],
+      font_preset:['typography','interface'], visual_style:['components','surface'],
+      motion_preset:['motion','preset'], sound_profile:['audio','profile'],
+      sound_fx:['audio','enabled'], sound_volume:['audio','volume'],
+      vibration_fx:['haptics','enabled'], haptic_strength:['haptics','strength'],
+      animated_bg:['effects','animatedBackground'], cursor_fx:['effects','cursor'],
+      marquee_fx:['effects','marquee'], background_style:['effects','backgroundStyle'],
+      particle_density:['effects','particles'], theme_radius:['components','radius'],
+      theme_border:['components','border'], theme_shadow:['components','shadow'],
+      admin_layout:['layout','adminDashboard'], admin_shell:['layout','adminShell'],
+      public_layout:['layout','publicLanding'], public_raffle_layout:['layout','publicRaffle'],
+      icon_pack:['icons','pack'], icon_style:['icons','style'], type_scale:['typography','scale'],
+      dashboard_density:['layout','density'], navigation_style:['layout','navigation'],
+      button_style:['components','buttons'], card_style:['components','cards'],
+      table_style:['components','tables'], chart_style:['components','charts'],
+      custom_bg_url:['effects','customBackground']
+    };
+    Object.entries(map).forEach(([legacyKey,path]) => {
+      if (p[legacyKey] === undefined) return;
+      const [group,key] = path;
+      p[group] = {...(p[group] || {}), [key]:p[legacyKey]};
+      delete p[legacyKey];
+    });
+    if (p.font_preset) p.typography = {...(p.typography || {}), display:p.font_preset};
+    return p;
+  }
 
   function resolve(cfg) {
     const source = cfg && typeof cfg === 'object' ? cfg : {};
@@ -101,7 +165,7 @@
       ? Object.fromEntries(legacyKeys.filter(k => source[k] !== undefined).map(k => [k, source[k]]))
       : {};
     const profile = hasProfile ? library[id] : legacy;
-    const merged = deepMerge(preset, profile || {});
+    const merged = deepMerge(preset, normalizeProfilePatch(profile));
 
     const aliases = {
       theme: id,
