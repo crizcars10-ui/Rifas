@@ -576,6 +576,8 @@ async function loadSettings() {
       .abortSignal(AbortSignal.timeout(4000))
       .maybeSingle();
     SETTINGS = data || { brand_name: BRAND || 'Rifas', theme: 'default', animated_bg: true, payment_methods: [] };
+    const activeThemeProfile = SETTINGS.theme_library && SETTINGS.theme_library[SETTINGS.theme];
+    if (activeThemeProfile && typeof activeThemeProfile === 'object') SETTINGS = {...SETTINGS, ...activeThemeProfile, theme: SETTINGS.theme};
   } catch (_) {
     SETTINGS = SETTINGS || { brand_name: BRAND || 'Rifas', theme: 'default', animated_bg: true, payment_methods: [] };
   }
@@ -1113,23 +1115,20 @@ function form(r) {
   <p class="mu" id="er" style="color:#fda4af;font-weight:700"></p>`;
 
   const refreshDesignPreview = () => {
-    const cfg = {...SETTINGS,theme:$('#th').value,visual_style:$('#vstyle').value,font_preset:$('#fontp').value,motion_preset:$('#motionp').value,sound_profile:$('#soundp').value,primary_color:$('#pc').value,secondary_color:$('#sc').value};
+    const cfg = {...SETTINGS,theme:$('#th').value,...readThemeControls()};
     applyThemeAndFx(cfg);
     const tag=$('#prev-font-tag'); if(tag) tag.textContent=FONT_PRESETS[cfg.font_preset]?.label || 'Manrope';
     const title=$('#prev-title'); if(title) title.style.fontFamily=FONT_PRESETS[cfg.font_preset]?.display || "'Manrope',sans-serif";
   };
   const themeSelect=$('#th');
   if(themeSelect) themeSelect.addEventListener('change',()=>{
-    const bundle=window.RIFAS_THEME_CATALOG?.[themeSelect.value];
-    if(bundle){
-      $('#vstyle').value=bundle.visual_style; $('#fontp').value=bundle.font_preset;
-      $('#motionp').value=bundle.motion_preset; $('#soundp').value=bundle.sound_profile;
-      $('#pc').value=bundle.primary_color; $('#sc').value=bundle.secondary_color;
-      $('#abg').checked=bundle.animated_bg; $('#sfx').checked=bundle.sound_fx;
-    }
-    refreshDesignPreview();
+    themeLibrary[themeSelect.value]={...(themeLibrary[themeSelect.value]||{}),...themeBase,...(window.RIFAS_THEME_CATALOG?.[themeSelect.value]||{})};
+    applyThemeControls(themeSelect.value);
   });
-  ['vstyle','fontp','motionp','soundp','pc','sc'].forEach(id=>{const el=$('#'+id);if(el)el.addEventListener('change',refreshDesignPreview);});
+  ['vstyle','fontp','motionp','soundp','pc','sc','abg','sfx','vibfx','cfx','mqfx','soundvol','hapticstrength','particledensity','transitionspeed','buttonstyle','cardstyle','backgroundstyle'].forEach(id=>{
+    const el=$('#'+id);if(el)el.addEventListener('change',()=>{refreshDesignPreview();});
+  });
+  applyThemeControls(s.theme||'default');
 
   $('#back').onclick = () => {
   if (RID === 'ALL' || !RAFFLES_CACHE.some(x => x.id == RID)) {
@@ -1361,6 +1360,46 @@ async function settingsView() {
   await loadSettings();
   const s = SETTINGS;
   const methods = Array.isArray(s.payment_methods) ? JSON.parse(JSON.stringify(s.payment_methods)) : [];
+  const themeLibrary = (s.theme_library && typeof s.theme_library === 'object' && !Array.isArray(s.theme_library)) ? JSON.parse(JSON.stringify(s.theme_library)) : {};
+  const themeFields = ['visual_style','font_preset','motion_preset','sound_profile','sound_fx','vibration_fx','animated_bg','cursor_fx','marquee_fx','primary_color','secondary_color','custom_bg_url','sound_volume','haptic_strength','particle_density','transition_speed','button_style','card_style','background_style'];
+  const themeBase = {
+    visual_style:'glass',font_preset:'manrope',motion_preset:'subtle',sound_profile:'soft',
+    sound_fx:true,vibration_fx:true,animated_bg:true,cursor_fx:true,marquee_fx:true,
+    primary_color:s.primary_color||'#ffb703',secondary_color:s.secondary_color||'#fb8500',
+    custom_bg_url:null,sound_volume:0.18,haptic_strength:'soft',particle_density:'medium',
+    transition_speed:'normal',button_style:'theme',card_style:'theme',background_style:'ambient'
+  };
+  const readThemeControls = () => ({
+    visual_style:$('#vstyle').value,font_preset:$('#fontp').value,motion_preset:$('#motionp').value,
+    sound_profile:$('#soundp').value,sound_fx:$('#sfx').checked,vibration_fx:$('#vibfx').checked,
+    animated_bg:$('#abg').checked,cursor_fx:$('#cfx').checked,marquee_fx:$('#mqfx').checked,
+    primary_color:$('#pc').value,secondary_color:$('#sc').value,
+    custom_bg_url:themeLibrary[$('#th').value]?.custom_bg_url ?? s.custom_bg_url ?? null,
+    sound_volume:Number($('#soundvol')?.value||18)/100,
+    haptic_strength:$('#hapticstrength')?.value||'soft',
+    particle_density:$('#particledensity')?.value||'medium',
+    transition_speed:$('#transitionspeed')?.value||'normal',
+    button_style:$('#buttonstyle')?.value||'theme',card_style:$('#cardstyle')?.value||'theme',
+    background_style:$('#backgroundstyle')?.value||'ambient'
+  });
+  const applyThemeControls = (key) => {
+    const preset=window.RIFAS_THEME_CATALOG?.[key]||{};
+    const profile={...themeBase,...preset,...(themeLibrary[key]||{})};
+    $('#vstyle').value=profile.visual_style;$('#fontp').value=profile.font_preset;
+    $('#motionp').value=profile.motion_preset;$('#soundp').value=profile.sound_profile;
+    $('#sfx').checked=profile.sound_fx!==false;$('#vibfx').checked=profile.vibration_fx!==false;
+    $('#abg').checked=profile.animated_bg!==false;$('#cfx').checked=profile.cursor_fx!==false;
+    $('#mqfx').checked=profile.marquee_fx!==false;$('#pc').value=profile.primary_color;
+    $('#sc').value=profile.secondary_color;
+    if($('#soundvol'))$('#soundvol').value=Math.round((profile.sound_volume??.18)*100);
+    if($('#hapticstrength'))$('#hapticstrength').value=profile.haptic_strength||'soft';
+    if($('#particledensity'))$('#particledensity').value=profile.particle_density||'medium';
+    if($('#transitionspeed'))$('#transitionspeed').value=profile.transition_speed||'normal';
+    if($('#buttonstyle'))$('#buttonstyle').value=profile.button_style||'theme';
+    if($('#cardstyle'))$('#cardstyle').value=profile.card_style||'theme';
+    if($('#backgroundstyle'))$('#backgroundstyle').value=profile.background_style||'ambient';
+    refreshDesignPreview();
+  };
 
   $('#app').innerHTML = `
   <button class="back" id="back">← Volver al panel</button>
@@ -1404,9 +1443,10 @@ async function settingsView() {
     <button type="button" id="addpay" style="width:100%;margin-top:10px;padding:14px;border-radius:14px">+ Agregar método de pago</button>
   </div>
 
-  <div class="card">
-    <h2>🎨 Tema, tipografía y atmósfera</h2>
-    <label>Tema de temporada / estilo</label>
+  <div class="card" id="theme-manager">
+    <h2>🎨 Apariencia de la plataforma</h2>
+    <p class="mu">Cada tema guarda su propio diseño, tipografía, movimiento, sonido, vibración y atmósfera para la página pública y el panel privado.</p>
+    <label>Tema activo</label>
     <select id="th">
       ${Object.entries(THEME_PRESETS).map(([key, val]) => `<option value="${key}" ${s.theme == key ? 'selected' : ''}>${val.label}</option>`).join('')}
       <option value="linear" ${s.theme === 'linear' ? 'selected' : ''}>Linear / Product Studio</option>
@@ -1430,6 +1470,8 @@ async function settingsView() {
     </select>
 
 
+    <details class="theme-advanced"><summary>⚙️ Personalizar este tema · Diseño, sonido y efectos</summary>
+    <div class="theme-advanced-inner">
     <label>Tipografía de interfaz y titulares</label>
     <select id="fontp">
       ${Object.entries(FONT_PRESETS).map(([key,val]) => `<option value="${key}" ${(s.font_preset || 'manrope') === key ? 'selected' : ''}>${val.label}</option>`).join('')}
@@ -1492,6 +1534,15 @@ async function settingsView() {
       <button type="button" class="ac" style="width:100%;padding:12px;border-radius:12px;pointer-events:none">Participar ahora →</button>
     </div>
 
+    <div class="g2">
+      <div><label>Volumen de micro-sonidos</label><input id="soundvol" type="range" min="0" max="35" value="${Math.round(((themeLibrary[s.theme]?.sound_volume ?? .18) * 100))}"></div>
+      <div><label>Intensidad háptica</label><select id="hapticstrength"><option value="soft">Suave</option><option value="medium">Media</option><option value="strong">Firme</option></select></div>
+      <div><label>Densidad de partículas</label><select id="particledensity"><option value="low">Baja</option><option value="medium" selected>Media</option><option value="high">Alta</option></select></div>
+      <div><label>Velocidad de transición</label><select id="transitionspeed"><option value="slow">Lenta</option><option value="normal" selected>Normal</option><option value="fast">Rápida</option></select></div>
+      <div><label>Estilo de botones</label><select id="buttonstyle"><option value="theme">Propio del tema</option><option value="soft">Suave</option><option value="solid">Sólido</option><option value="outline">Contorno</option></select></div>
+      <div><label>Estilo de tarjetas</label><select id="cardstyle"><option value="theme">Propio del tema</option><option value="glass">Cristal</option><option value="flat">Plano</option><option value="elevated">Elevado</option></select></div>
+      <div><label>Atmósfera de fondo</label><select id="backgroundstyle"><option value="ambient">Gradientes ambientales</option><option value="particles">Partículas</option><option value="aurora">Aurora</option><option value="static">Estático</option></select></div>
+    </div>
     <label style="margin-top:16px">Fondo personalizado (imagen o GIF)</label>
     <input id="bgf" type="file" accept="image/*" style="padding:10px">
     ${s.custom_bg_url ? `<p class="mu" style="font-weight:600">Actual: ${esc(s.custom_bg_url.slice(0, 64))}…</p>` : ''}
@@ -1576,10 +1627,18 @@ if (bf) {
       font_preset: $('#fontp').value,
       motion_preset: $('#motionp').value,
       sound_profile: $('#soundp').value,
+      theme_library: {...themeLibrary, [$('#th').value]: {...(themeLibrary[$('#th').value]||{}), ...readThemeControls()}},
       sound_fx: $('#sfx').checked,
       vibration_fx: $('#vibfx').checked,
       cursor_fx: $('#cfx').checked,
       marquee_fx: $('#mqfx').checked,
+      sound_volume: Number($('#soundvol').value||18)/100,
+      haptic_strength: $('#hapticstrength').value,
+      particle_density: $('#particledensity').value,
+      transition_speed: $('#transitionspeed').value,
+      button_style: $('#buttonstyle').value,
+      card_style: $('#cardstyle').value,
+      background_style: $('#backgroundstyle').value,
       primary_color: $('#pc').value,
       maintenance_mode: $('#maint').checked,
       secondary_color: $('#sc').value,
