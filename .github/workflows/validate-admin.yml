@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "x7k9m2p4q8w1n5v3.html"
+      - "index.html"
+      - "service-worker.js"
       - "scripts/check-admin-syntax.mjs"
       - ".github/workflows/validate-admin.yml"
   workflow_dispatch:
