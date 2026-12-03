@@ -735,7 +735,7 @@ begin
     end if;
   end if;
 end;
-$;
+$$;
 
 -- 9) RLS: datos personales y pedidos solo visibles por administradores.
 alter table public.orders enable row level security;
