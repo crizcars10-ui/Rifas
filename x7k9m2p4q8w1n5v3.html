@@ -848,12 +848,18 @@ async function renderAccessCenter(){
         <button class="ac" id="access-assign">Asignar rol</button><p class="mu" id="access-msg" aria-live="polite"></p>
       </div>
       <div class="card"><h2>Personal con acceso</h2>
-        ${users.length?users.map(u=>'<div class="pay-card"><div class="row" style="justify-content:space-between"><b>'+esc(u.email||u.user_id)+'</b><span class="active-pill">'+esc((u.roles||[]).join(', '))+'</span></div><div class="mu" style="font-size:.76rem;word-break:break-all">'+esc(u.user_id)+'</div></div>').join(''):'<p class="mu">No hay usuarios asignados todavía.</p>'}
+        ${users.length?users.map(u=>'<div class="pay-card"><div class="row" style="justify-content:space-between"><b>'+esc(u.email||u.user_id)+'</b><span class="active-pill">'+esc((u.roles||[]).join(', '))+'</span></div><div class="mu" style="font-size:.76rem;word-break:break-all">'+esc(u.user_id)+'</div>'+(u.roles||[]).includes('owner')?'':'<button class="mini-btn no access-revoke" data-user-id="'+esc(u.user_id)+'" style="margin-top:10px">Revocar acceso</button>'+'</div>').join(''):'<p class="mu">No hay usuarios asignados todavía.</p>'}
       </div>
       <div class="card"><h2>Matriz de permisos por rol</h2>
         ${roles.map(r=>'<details class="pay-card"><summary><b>'+esc(r.label)+'</b><span class="mu"> · '+(r.permissions||[]).length+' permisos</span></summary><div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap">'+(r.permissions||[]).map(k=>'<span class="st aprobado">'+esc(k)+'</span>').join('')+'</div><p class="mu">'+esc(r.description||'')+'</p></details>').join('')}
       </div>`;
     $('#access-refresh')?.addEventListener('click',renderAccessCenter);
+    document.querySelectorAll('.access-revoke').forEach(btn=>btn.addEventListener('click',async()=>{
+      if(!confirm('¿Revocar todos los roles de este usuario?'))return;
+      btn.disabled=true;
+      try{const {error}=await sb.rpc('admin_revoke_user_access',{p_user_id:btn.dataset.userId});if(error)throw error;await renderAccessCenter();}
+      catch(e){const msg=$('#access-msg');if(msg)msg.textContent=e?.message||'No se pudo revocar el acceso.';btn.disabled=false;}
+    }));
     $('#access-assign')?.addEventListener('click',async()=>{
       const id=$('#access-user-id').value.trim(),role=$('#access-role').value,msg=$('#access-msg'),btn=$('#access-assign');
       if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)){msg.textContent='Introduce un UUID válido.';return;}
