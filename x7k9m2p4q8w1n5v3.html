@@ -489,24 +489,6 @@ const PAYMENT_TYPES = [
 
 let RID = null, FLT = 'pendiente', METHOD_FLT = 'ALL', VIEW = 'home', SETTINGS = null, RAFFLES_CACHE = [];
 let FX_TIMER = null, CHAR_TIMER = null;
-let ADMIN_AUDIO_CTX = null;
-function playAdminUiSound(kind='tap') {
-  if(SETTINGS?.sound_fx===false || SETTINGS?.sound_profile==='off') return;
-  try {
-    const C=window.AudioContext||window.webkitAudioContext; if(!C)return;
-    if(!ADMIN_AUDIO_CTX) ADMIN_AUDIO_CTX=new C();
-    if(ADMIN_AUDIO_CTX.state==='suspended') ADMIN_AUDIO_CTX.resume().catch(()=>{});
-    const now=ADMIN_AUDIO_CTX.currentTime,osc=ADMIN_AUDIO_CTX.createOscillator(),gain=ADMIN_AUDIO_CTX.createGain();
-    const profile=SETTINGS?.sound_profile||'soft';
-    osc.type=profile==='crystal'?'sine':profile==='tactile'?'triangle':'sine';
-    osc.frequency.setValueAtTime(kind==='success'?(profile==='crystal'?740:520):360,now);
-    osc.frequency.exponentialRampToValueAtTime(kind==='success'?1046:240,now+(kind==='success'?.16:.045));
-    gain.gain.setValueAtTime(profile==='tactile'?.035:.025,now);
-    gain.gain.exponentialRampToValueAtTime(.001,now+(kind==='success'?.19:.055));
-    osc.connect(gain);gain.connect(ADMIN_AUDIO_CTX.destination);osc.start(now);osc.stop(now+(kind==='success'?.2:.06));
-  } catch(_){}
-}
-document.addEventListener('click',event=>{if(event.target.closest('button'))playAdminUiSound('tap');},{passive:true});
 
 function applyThemeAndFx(override = null) {
   const cfg = override ? {...SETTINGS, ...override} : SETTINGS;
@@ -592,6 +574,7 @@ async function loadSettings() {
   } catch (_) {
     SETTINGS = SETTINGS || { brand_name: BRAND || 'Rifas', theme: 'default', animated_bg: true, payment_methods: [] };
   }
+  try { localStorage.setItem('app_settings_cache', JSON.stringify(SETTINGS)); } catch (_) {}
   applyThemeAndFx();
   document.title = (SETTINGS.brand_name || BRAND || 'Rifas') + ' · Admin';
 }
