@@ -238,7 +238,19 @@
       '--theme-font-display': "'" + b.typography.display + "',system-ui,sans-serif",
       '--theme-font-interface': "'" + b.typography.interface + "',system-ui,sans-serif",
       '--theme-font-mono': "'" + b.typography.mono + "',ui-monospace,monospace",
-      '--theme-motion-duration': b.motion.speed === 'fast' ? '160ms' : b.motion.speed === 'slow' ? '420ms' : '260ms'
+      '--theme-motion-duration': b.motion.speed === 'fast' ? '160ms' : b.motion.speed === 'slow' ? '420ms' : '260ms',
+      '--bg': b.palette.background,
+      '--bg2': b.palette.backgroundAlt,
+      '--card': b.palette.surface,
+      '--card-solid': b.palette.surfaceRaised,
+      '--tx': b.palette.text,
+      '--mu': b.palette.muted,
+      '--line': b.palette.border,
+      '--ac': b.palette.primary,
+      '--ac2': b.palette.secondary,
+      '--font-body': "'" + b.typography.interface + "',system-ui,sans-serif",
+      '--font-display': "'" + b.typography.display + "',system-ui,sans-serif",
+      '--font-mono': "'" + b.typography.mono + "',ui-monospace,monospace"
     };
     Object.entries(vars).forEach(([key,value]) => node.style.setProperty(key,value));
     return resolved;
