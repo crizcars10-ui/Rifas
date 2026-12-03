@@ -333,6 +333,7 @@ body.dp-motion-playful button:active,body.dp-motion-playful .cta:active{transfor
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Syne:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="brand-system.css">
+<script src="/theme-catalog.js"></script>
 </head>
 <body data-interface="admin">
 <script>
@@ -494,7 +495,8 @@ let RID = null, FLT = 'pendiente', METHOD_FLT = 'ALL', VIEW = 'home', SETTINGS =
 let FX_TIMER = null, CHAR_TIMER = null;
 
 function applyThemeAndFx(override = null) {
-  const cfg = override ? {...SETTINGS, ...override} : SETTINGS;
+  let cfg = override ? {...SETTINGS, ...override} : SETTINGS;
+  if (window.applyRifasThemeBundle && cfg) cfg = window.applyRifasThemeBundle(cfg);
   applyAdminDesignTokens(cfg);
   const theme = cfg?.theme || 'default';
   const animBg = cfg?.animated_bg !== false;
@@ -1116,7 +1118,18 @@ function form(r) {
     const tag=$('#prev-font-tag'); if(tag) tag.textContent=FONT_PRESETS[cfg.font_preset]?.label || 'Manrope';
     const title=$('#prev-title'); if(title) title.style.fontFamily=FONT_PRESETS[cfg.font_preset]?.display || "'Manrope',sans-serif";
   };
-  ['th','vstyle','fontp','motionp','soundp','pc','sc'].forEach(id=>{const el=$('#'+id);if(el)el.addEventListener('change',refreshDesignPreview);});
+  const themeSelect=$('#th');
+  if(themeSelect) themeSelect.addEventListener('change',()=>{
+    const bundle=window.RIFAS_THEME_CATALOG?.[themeSelect.value];
+    if(bundle){
+      $('#vstyle').value=bundle.visual_style; $('#fontp').value=bundle.font_preset;
+      $('#motionp').value=bundle.motion_preset; $('#soundp').value=bundle.sound_profile;
+      $('#pc').value=bundle.primary_color; $('#sc').value=bundle.secondary_color;
+      $('#abg').checked=bundle.animated_bg; $('#sfx').checked=bundle.sound_fx;
+    }
+    refreshDesignPreview();
+  });
+  ['vstyle','fontp','motionp','soundp','pc','sc'].forEach(id=>{const el=$('#'+id);if(el)el.addEventListener('change',refreshDesignPreview);});
 
   $('#back').onclick = () => {
   if (RID === 'ALL' || !RAFFLES_CACHE.some(x => x.id == RID)) {
@@ -1396,6 +1409,24 @@ async function settingsView() {
     <label>Tema de temporada / estilo</label>
     <select id="th">
       ${Object.entries(THEME_PRESETS).map(([key, val]) => `<option value="${key}" ${s.theme == key ? 'selected' : ''}>${val.label}</option>`).join('')}
+      <option value="linear" ${s.theme === 'linear' ? 'selected' : ''}>Linear / Product Studio</option>
+      <option value="forge" ${s.theme === 'forge' ? 'selected' : ''}>Forge / Industrial Tech</option>
+      <option value="onda" ${s.theme === 'onda' ? 'selected' : ''}>Onda / Creative Coast</option>
+      <option value="norrvik" ${s.theme === 'norrvik' ? 'selected' : ''}>Norrvik / Nordic Architecture</option>
+      <option value="aerive" ${s.theme === 'aerive' ? 'selected' : ''}>Aerive / Luxury Travel</option>
+      <option value="vaultic" ${s.theme === 'vaultic' ? 'selected' : ''}>Vaultic / Fintech</option>
+      <option value="snapmotion" ${s.theme === 'snapmotion' ? 'selected' : ''}>SnapMotion / Motion Lab</option>
+      <option value="ochre" ${s.theme === 'ochre' ? 'selected' : ''}>Ochre / Editorial Warmth</option>
+      <option value="searchline" ${s.theme === 'searchline' ? 'selected' : ''}>Searchline / Precision SaaS</option>
+      <option value="social-brand" ${s.theme === 'social-brand' ? 'selected' : ''}>Social Brand / Pop Creative</option>
+      <option value="alder" ${s.theme === 'alder' ? 'selected' : ''}>Alder / Medical Clarity</option>
+      <option value="rootline" ${s.theme === 'rootline' ? 'selected' : ''}>Rootline / Eco Organic</option>
+      <option value="cosmic" ${s.theme === 'cosmic' ? 'selected' : ''}>CosmicLens / Deep Space</option>
+      <option value="atelier" ${s.theme === 'atelier' ? 'selected' : ''}>Atelier / Portfolio Gallery</option>
+      <option value="console" ${s.theme === 'console' ? 'selected' : ''}>Console / Developer Dark</option>
+      <option value="metric" ${s.theme === 'metric' ? 'selected' : ''}>Metric / Data Dashboard</option>
+      <option value="voyager" ${s.theme === 'voyager' ? 'selected' : ''}>Voyager / Travel Journal</option>
+      <option value="marlow" ${s.theme === 'marlow' ? 'selected' : ''}>Marlow / Wellness Calm</option>
     </select>
 
 
