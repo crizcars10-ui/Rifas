@@ -522,17 +522,18 @@ $$;
 
 -- 13) Inventario ocupado real, no vista materializada antigua.
 create or replace function public.get_taken_tickets(r uuid)
-returns integer[]
+returns table(num integer)
 language sql
 stable
 security definer
 set search_path = pg_catalog, public
-as $$
-  select coalesce(array_agg(t.num order by t.num),'{}'::integer[])
+as $
+  select t.num
   from public.tickets t
   join public.orders o on o.id=t.order_id
-  where t.raffle_id=r and o.status in ('pendiente','aprobado');
-$$;
+  where t.raffle_id=r and o.status in ('pendiente','aprobado')
+  order by t.num;
+$;
 
 -- 14) El cliente solo puede preguntar si una referencia está usada.
 revoke all on function public.order_reference_exists(text) from public;
@@ -719,6 +720,22 @@ revoke all on function public.allocate_free_tickets(uuid,integer,integer[]) from
 -- Leaderboards e historial son endpoints públicos deliberados, pero con search_path fijo.
 alter function public.top_buyers(uuid) set search_path = pg_catalog, public;
 alter function public.raffle_history(integer) set search_path = pg_catalog, public;
+
+-- 18) Programar expiración automática si pg_cron está instalado.
+-- No instala extensiones ni genera servicios/cargos externos.
+do $
+begin
+  if to_regclass('cron.job') is not null then
+    if not exists (select 1 from cron.job where jobname='rifas-expire-orders') then
+      perform cron.schedule(
+        'rifas-expire-orders',
+        '* * * * *',
+        'select public.clean_expired_orders();'
+      );
+    end if;
+  end if;
+end;
+$;
 
 -- 9) RLS: datos personales y pedidos solo visibles por administradores.
 alter table public.orders enable row level security;
