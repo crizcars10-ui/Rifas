@@ -2012,6 +2012,8 @@ function searchCard() {
       <div class="mu" id="sn-hint" style="margin-top:8px;font-size:.8rem;font-weight:600">Esta rifa usa números de <b>${d} dígitos</b>.</div>
     ` : `
       <div class="row"><select id="sct" style="width:80px;margin:0" aria-label="Tipo de documento"><option>V</option><option>E</option><option>J</option></select><input id="scv" inputmode="numeric" autocomplete="off" placeholder="Ej: 24551789" style="flex:1;margin:0"><button id="sb2" class="cta" style="width:auto;padding:14px 20px;border-radius:14px;font-size:1rem">Buscar</button></div>
+      <label class="lb" style="margin-top:10px">WhatsApp registrado en la compra</label>
+      <input id="sph" type="tel" inputmode="tel" autocomplete="tel" placeholder="Número usado al comprar" maxlength="18">
     `}
     <div id="sres" style="margin-top:14px" aria-live="polite"></div>
   </div>`;
@@ -2031,8 +2033,11 @@ function bindSearch() {
     sn.onkeydown = e => { if (e.key === 'Enter') $('#sb2').click(); };
   } else {
     const sv = $('#scv');
+    const sp = $('#sph');
     sv.oninput = () => { sv.value = sv.value.replace(/\D/g, '').slice(0, 12); };
+    sp.oninput = () => { sp.value = sp.value.replace(/\D/g, '').slice(0, 15); };
     sv.onkeydown = e => { if (e.key === 'Enter') $('#sb2').click(); };
+    sp.onkeydown = e => { if (e.key === 'Enter') $('#sb2').click(); };
   }
 
   $('#sb2').onclick = async (e) => {
@@ -2066,9 +2071,11 @@ function bindSearch() {
       }
     } else {
       const num = $('#scv').value.trim();
+      const phone = ($('#sph').value || '').replace(/\D/g, '');
       if (num.length < 5) { out.innerHTML = '<div class="err-txt">Escribe tu cédula completa (mínimo 5 dígitos).</div>'; return; }
+      if (phone.length < 10 || phone.length > 15) { out.innerHTML = '<div class="err-txt">Escribe el WhatsApp usado en la compra (10 a 15 dígitos).</div>'; return; }
       out.innerHTML = '<span class="mu">Buscando tus compras…</span>';
-      const {data, error} = await sb.rpc('my_orders', {ced: $('#sct').value + num});
+      const {data, error} = await sb.rpc('my_orders', {ced: $('#sct').value + num, ph: phone});
       out.innerHTML = error ? '<div class="err-txt">No se pudo consultar. Inténtalo nuevamente.</div>' : renderOrdersList(data || []);
     }
   };
@@ -2581,7 +2588,7 @@ function openCheckout(rf) {
           <button class="cta" id="gomis" style="margin-top:16px">Ver Mis boletos →</button>
           ${wa ? `<a class="btn-ghost" href="${wa}" target="_blank" rel="noopener" style="display:block;margin-top:12px;text-decoration:none;text-align:center;padding:12px;border-radius:12px">💬 Avisar por WhatsApp</a>` : ''}
           <button id="clz" style="width:100%;background:none;border:0;color:var(--mu);padding:16px;cursor:pointer;font-weight:700">Cerrar</button></div>`;
-        $('#gomis').onclick = (e) => { createRipple(e); misTickets(ced); };
+        $('#gomis').onclick = (e) => { createRipple(e); misTickets(ced, D.ph); };
         $('#clz').onclick = (e) => { createRipple(e); d.close(); if (R === rf) renderBody(); load(); };
       } catch (err) {
         btn.disabled = false; btn.textContent = label;
@@ -2615,17 +2622,20 @@ function renderOrdersList(list) {
   }).join('');
 }
 
-function misTickets(prefillCed) {
+function misTickets(prefillCed, prefillPhone) {
   const d = $('#dlg');
   const rawCed = prefillCed || (DRAFT.ce ? (DRAFT.ty || 'V') + DRAFT.ce : '');
   const letter = rawCed && /^[VEJ]/i.test(rawCed) ? rawCed[0].toUpperCase() : 'V';
   const digits = rawCed ? rawCed.replace(/^[VEJ]/i, '') : '';
+  const phoneDigits = String(prefillPhone || D.ph || '').replace(/\D/g, '').slice(0, 15);
   d.innerHTML = `<button class="back-btn" id="x" style="margin-bottom:16px">← Cerrar</button>
   <h2 style="font-size:1.3rem">🎟️ Mis boletos</h2>
   <p class="mu" style="margin-top:-4px;font-weight:500">Consulta el estado de tu pago y tus números aprobados.</p>
   <div class="row" style="margin-top:16px"><select id="mt" style="width:80px;margin:0"><option ${letter == 'V' ? 'selected' : ''}>V</option><option ${letter == 'E' ? 'selected' : ''}>E</option><option ${letter == 'J' ? 'selected' : ''}>J</option></select>
   <input id="mc" inputmode="numeric" value="${esc(digits)}" placeholder="Ej: 24551789" style="flex:1;margin:0">
   <button class="cta" id="bq" style="width:auto;padding:14px 20px;border-radius:14px;font-size:1rem">Ver</button></div>
+  <label class="lb" style="margin-top:12px">WhatsApp registrado en la compra</label>
+  <input id="mp" type="tel" inputmode="tel" autocomplete="tel" value="${esc(phoneDigits)}" placeholder="Número usado al comprar" maxlength="18">
   <div id="rs" style="margin-top:14px" aria-live="polite"></div>`;
   if (!d.open) d.showModal();
   $('#x').onclick = (e) => { createRipple(e); d.close(); };
@@ -2634,13 +2644,20 @@ function misTickets(prefillCed) {
     let c = $('#mc').value.trim().toUpperCase();
     if (!c) return;
     if (/^\d+$/.test(c)) c = $('#mt').value + c;
+    const phone = ($('#mp').value || '').replace(/\D/g, '');
+    if (phone.length < 10 || phone.length > 15) {
+      $('#rs').innerHTML = '<div class="err-txt" style="text-align:center">Escribe el WhatsApp usado en la compra (10 a 15 dígitos).</div>';
+      return;
+    }
     $('#rs').innerHTML = '<p class="mu" style="text-align:center;padding:20px">Consultando…</p>';
-    const {data, error} = await sb.rpc('my_orders', {ced: c});
+    const {data, error} = await sb.rpc('my_orders', {ced: c, ph: phone});
     $('#rs').innerHTML = error ? '<div class="err-txt" style="text-align:center">No se pudo consultar. Revisa tu conexión.</div>' : renderOrdersList(data || []);
   };
   $('#bq').onclick = runSearch;
   $('#mc').onkeydown = e => { if (e.key === 'Enter') runSearch(); };
-  if (digits) runSearch();
+  $('#mp').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 15); };
+  $('#mp').onkeydown = e => { if (e.key === 'Enter') runSearch(); };
+  if (digits && phoneDigits.length >= 10) runSearch();
 }
 
 const TARGET_ADMIN = ADMIN_PATH || 'x7k9m2p4q8w1n5v3.html';
