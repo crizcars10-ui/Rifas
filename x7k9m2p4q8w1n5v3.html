@@ -1642,7 +1642,7 @@ async function settingsView() {
     sound_profile:$('#soundp').value,sound_fx:$('#sfx').checked,vibration_fx:$('#vibfx').checked,
     animated_bg:$('#abg').checked,cursor_fx:$('#cfx').checked,marquee_fx:$('#mqfx').checked,
     primary_color:$('#pc').value,secondary_color:$('#sc').value,
-    custom_bg_url:themeLibrary[editingThemeKey]?.custom_bg_url ?? (editingThemeKey===s.theme ? s.custom_bg_url : null),
+    custom_bg_url:Number(themeLibrary[editingThemeKey]?.bundle_version)===2 ? (themeLibrary[editingThemeKey]?.custom_bg_url ?? null) : (editingThemeKey===s.theme ? (themeLibrary[editingThemeKey]?.custom_bg_url ?? s.custom_bg_url ?? null) : null),
     sound_volume:Number($('#soundvol')?.value||18)/100,
     haptic_strength:$('#hapticstrength')?.value||'soft',
     particle_density:$('#particledensity')?.value||'medium',
