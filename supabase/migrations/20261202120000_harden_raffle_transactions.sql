@@ -306,7 +306,7 @@ declare
   v_id uuid;
   v_count integer := 0;
 begin
-  if auth.role() <> 'service_role' and not public.is_admin() then
+  if coalesce(auth.role(),'postgres') not in ('service_role','postgres') and not public.is_admin() then
     raise exception 'No autorizado' using errcode='42501';
   end if;
 
@@ -658,9 +658,7 @@ begin
 
   update public.orders
   set status='aprobado',cancel_reason=null,expires_at=null,
-      approved_at=clock_timestamp(),approved_by=auth.uid(),updated_at=clock_timestamp(),
-      amount_bs=round(v_o.qty*v_r.price_usd*v_r.rate,2),
-      amount_currency=round(v_o.qty*v_r.price_usd,2),fx_rate_snapshot=v_r.rate
+      approved_at=clock_timestamp(),approved_by=auth.uid(),updated_at=clock_timestamp()
   where created_at=v_o.created_at and id=v_o.id;
 
   update public.raffles
