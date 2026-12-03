@@ -853,9 +853,11 @@ body.no-anim #dp-cursor{
 }
 .maint-socials a:active { transform: scale(0.95); background: var(--ac); color: #000; }
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Syne:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="brand-system.css">
 
 </head>
-<body>
+<body data-interface="public">
  <script>
   // Aplica el tema guardado INMEDIATAMENTE para evitar el parpadeo
   try {
@@ -1359,13 +1361,17 @@ async function loadSettings() {
 
 function limits(rf) {
   const total = Math.max(0, Number(rf?.total) || 0);
-  const avail = Math.max(0, total - (Number(rf?.sold) || 0));
+  const sold = Math.max(0, Number(rf?.sold) || 0);
+  const reserved = Math.max(0, Number(rf?.reserved_count) || 0);
+  const avail = Math.max(0, total - sold - reserved);
   const min = Math.max(1, Math.floor(Number(rf?.min_qty)) || 1);
-  const cfg = Math.floor(Number(rf?.max_qty)) || 100;
-  const max = Math.max(min, Math.min(cfg, total || cfg));
-  const maxNow = Math.min(max, avail);
-  const lo = avail > 0 ? Math.min(min, avail) : 0;
-  return {min, max, maxNow, lo, avail, total, digits: ticketDigits(total)};
+  const cfg = Math.max(1, Math.floor(Number(rf?.max_qty)) || 100);
+  const max = Math.min(cfg, total);
+  const valid = total > 0 && min <= max;
+  const canBuy = valid && avail >= min;
+  const maxNow = canBuy ? Math.min(max, avail) : 0;
+  const lo = canBuy ? min : 0;
+  return {min, max, maxNow, lo, avail, reserved, valid, canBuy, total, digits: ticketDigits(total)};
 }
 
 function presetsFor(rf) {
@@ -1428,7 +1434,7 @@ const all = allRes.data;
         ]);
         rf.sold = soldVal || 0;
         if (tkRes && Array.isArray(tkRes.data)) {
-          TAKEN_CACHE[rf.id] = new Set(tkRes.data.map(x => Number(x.num)));
+          TAKEN_CACHE[rf.id] = new Set(tkRes.data.map(x => Number(x)));
         }
       }));
 
@@ -1703,7 +1709,7 @@ function renderBody() {
   const rf = R, L = limits(rf), s = S(rf), choose = rf.pick_mode == 'choose';
   const pct = Math.min(100, (rf.sold || 0) / rf.total * 100).toFixed(1);
   const popular = Array.isArray(rf.popular_qtys) ? rf.popular_qtys.map(Number) : [];
-  const limTxt = L.avail <= 0 ? 'Agotada' : `Mín ${nf(L.lo)} · Máx ${nf(L.maxNow)}`;
+  const limTxt = L.avail <= 0 ? 'Agotada' : !L.valid ? 'Configuración de compra inválida' : !L.canBuy ? `Quedan ${nf(L.avail)} · mínimo ${nf(L.min)}` : `Mín ${nf(L.lo)} · Máx ${nf(L.maxNow)}`;
 
   const progress = rf.show_pct !== false
     ? `<div class="row" style="margin-bottom:10px"><span class="mu" style="flex:1;font-weight:600">Progreso del sorteo (${nf(L.avail)} disp.)</span><b style="color:var(--ac);font-size:1.1rem;text-shadow:0 0 10px var(--glow)">${pct}%</b></div><div class="bar"><i style="width:${pct}%"></i></div>`
@@ -1712,6 +1718,10 @@ function renderBody() {
   let selector;
   if (L.avail <= 0) {
     selector = `<h2>😔 Esta rifa está agotada</h2><p class="mu">Revisa las otras rifas activas.</p>`;
+  } else if (!L.valid) {
+    selector = `<h2>⚠️ Configuración de compra inválida</h2><p class="mu">El mínimo y máximo de boletos de esta rifa deben ser compatibles con su inventario. Contacta al organizador.</p>`;
+  } else if (!L.canBuy) {
+    selector = `<h2>⏳ Quedan pocos boletos</h2><p class="mu">Quedan ${nf(L.avail)} disponibles, pero la compra mínima es de ${nf(L.min)}. No es posible realizar otra compra en este momento.</p>`;
   } else if (choose) {
     const hasGrid = L.total <= 10000;
     selector = `<h2>🎯 Escoge tus números</h2>
@@ -1885,14 +1895,19 @@ function bindSearch() {
       sn.value = fmtNum(numVal, tot); msg('');
       const code = fmtNum(numVal, tot), rid = sr.value;
       out.innerHTML = '<span class="mu">Consultando…</span>';
-      const {data, error} = await sb.rpc('ticket_owner', {r: rid, n: numVal});
+      let lookup = await sb.rpc('ticket_owner_public', {r: rid, n: numVal});
+      // Compatibilidad temporal durante el despliegue coordinado frontend/SQL.
+      if (lookup.error && lookup.error.code === 'PGRST202') {
+        lookup = await sb.rpc('ticket_owner', {r: rid, n: numVal});
+      }
       if (sr.value !== rid) return;
+      const {data, error} = lookup;
       if (error) { out.innerHTML = '<div class="err-txt">No se pudo consultar ahora. Revisa tu conexión.</div>'; return; }
       const w = (data || [])[0];
       if (!w) {
         out.innerHTML = rStatus !== 'activa' ? `<div style="padding:12px;border-radius:14px;background:rgba(148,163,184,.1);border:1px solid rgba(148,163,184,.3)">🔒 Sorteo finalizado: el boleto <b>#${code}</b> no tuvo comprador asignado.</div>` : `<span class="mu" style="color:var(--ok);font-weight:700">El boleto <b>#${code}</b> está libre y disponible.</span>`;
       } else if (w.status == 'aprobado') {
-        out.innerHTML = `<div style="padding:12px;border-radius:14px;background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.4);color:#6ee7b7">✅ Boleto <b>#${code}</b> pertenece a <b>${esc(w.name)}</b></div>`;
+        out.innerHTML = `<div style="padding:12px;border-radius:14px;background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.4);color:#6ee7b7">✅ Boleto <b>#${code}</b> pertenece a <b>${esc(w.display_name)}</b></div>`;
       } else {
         out.innerHTML = `<div style="padding:12px;border-radius:14px;background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.4);color:#fde68a">⏳ Boleto <b>#${code}</b> reservado (pago en revisión)</div>`;
       }
@@ -1979,6 +1994,10 @@ function upd() {
   const L = limits(R), n = cnt(), goBtn = $('#go');
   $('#botp').innerHTML = L.avail <= 0
   ? `<div style="font-weight:800">Rifa agotada</div>`
+  : !L.valid
+    ? `<div style="font-weight:800">Compra no disponible</div>`
+    : !L.canBuy
+      ? `<div style="font-weight:800">No alcanza para la compra mínima</div>`
   : n ? `<div style="display:flex; flex-direction:column; justify-content:center; line-height:1.2;">
            <div style="font-size:.82rem;color:var(--mu);font-weight:600;letter-spacing:.02em;margin-bottom:2px;">${nf(n)} boleto(s) · $${(n * R.price_usd).toFixed(2)}</div>
            <div style="font-weight:900;font-size:1.25rem;color:var(--ac);text-shadow:0 0 15px var(--glow)">${bs(n * R.price_usd * R.rate)}</div>
@@ -1999,6 +2018,8 @@ function goAction(e) {
   const rf = R; if (!rf) return;
   const L = limits(rf), s = S(rf);
   if (L.avail <= 0) return showErr('Esta rifa no tiene boletos disponibles.');
+  if (!L.valid) return showErr('La configuración de cantidades de esta rifa no es válida. Contacta al organizador.');
+  if (!L.canBuy) return showErr(`Quedan ${nf(L.avail)} boletos, pero el mínimo por compra es ${nf(L.min)}.`);
 
   if (rf.pick_mode !== 'choose') {
     const raw = Number.parseInt($('#q-input')?.value, 10);
@@ -2138,10 +2159,14 @@ function bindBody() {
       if (s.picked.includes(n)) return msg(`Ya agregaste el #${fmtNum(n, L.total)}.`);
       if (s.picked.length >= L.maxNow) return msg(`Máximo ${nf(L.maxNow)} boletos.`);
       pn.disabled = true; msg('Verificando disponibilidad…');
-      const {data} = await sb.rpc('ticket_owner', {r: rf.id, n});
+      let lookup = await sb.rpc('ticket_owner_public', {r: rf.id, n});
+      if (lookup.error && lookup.error.code === 'PGRST202') {
+        lookup = await sb.rpc('ticket_owner', {r: rf.id, n});
+      }
       pn.disabled = false;
       if (rf !== R) return;
-      if ((data || [])[0]) { takenSet.add(n); renderGrid(); return msg(`El #${fmtNum(n, L.total)} ya está ocupado.`); }
+      if (lookup.error) return msg('No se pudo verificar la disponibilidad. Inténtalo nuevamente.');
+      if ((lookup.data || [])[0]) { takenSet.add(n); renderGrid(); return msg(`El #${fmtNum(n, L.total)} ya está ocupado.`); }
       haptic(15); s.picked.push(n); pn.value = ''; msg(''); renderPicks(); upd(); pn.focus();
       const rect = pn.getBoundingClientRect(); burstConfetti(rect.left + rect.width/2, rect.top + rect.height/2);
     };
@@ -2348,14 +2373,12 @@ function openCheckout(rf) {
 
         if (!D.oid) {
           working('Verificando referencia…');
-          const { data: refCheck, error: refErr } = await sb
-            .from('orders')
-            .select('id')
-            .eq('ref', ref)
-            .neq('status', 'cancelado')
-            .maybeSingle();
-          if (refErr) throw new Error('No se pudo verificar la referencia. Reintenta.');
-          if (refCheck) throw new Error('Esta referencia ya fue utilizada en otra compra. Revisa tu comprobante.');
+          let referenceCheck = await sb.rpc('order_reference_exists', {p_ref: ref});
+          if (referenceCheck.error && referenceCheck.error.code === 'PGRST202') {
+            referenceCheck = await sb.from('orders').select('id').eq('ref', ref).neq('status', 'cancelado').maybeSingle();
+          }
+          if (referenceCheck.error) throw new Error('No se pudo verificar la referencia. Reintenta.');
+          if (referenceCheck.data) throw new Error('Esta referencia ya fue utilizada en otra compra. Revisa tu comprobante.');
 
           working('Reservando…');
           const {data: oid, error} = await sb.rpc('create_order', {r: rf.id, ced, nm: D.nm, ph: D.ph, st: '—', q: n, mth: m.name, pick: choose ? nums : null});
