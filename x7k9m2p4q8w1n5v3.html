@@ -376,6 +376,17 @@ body[data-interface="admin"].dp-style-glass .ops-panel{backdrop-filter:blur(26px
  body[data-interface="admin"].dp-style-bento .ops-columns{grid-template-columns:1fr}
 }
 
+
+/* AISLAMIENTO VISUAL ADMIN: evita transparencias y páginas anidadas */
+html:has(body[data-interface="admin"]){background:#07131b!important;}
+body[data-interface="admin"]{
+  isolation:isolate;position:relative;
+  background-color:var(--bg,#07131b)!important;
+  background-image:radial-gradient(ellipse at 12% 0%,color-mix(in srgb,var(--ac,#00d5d5) 13%,transparent),transparent 48%),linear-gradient(160deg,var(--bg,#07131b) 0%,var(--bg2,#0b1d2a) 100%)!important;
+}
+body[data-interface="admin"]>#fx-layer{z-index:0;background:linear-gradient(160deg,var(--bg,#07131b) 0%,var(--bg2,#0b1d2a) 100%);}
+body[data-interface="admin"]>main#app{position:relative;z-index:2;}
+body[data-interface="admin"] .theme-live-previews iframe{display:none!important;}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bungee&family=Cinzel:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&family=Playfair+Display:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="brand-system.css">
@@ -1864,15 +1875,8 @@ async function settingsView() {
           <div class="theme-preview-table"><span>Actividad reciente</span><b>Pedido aprobado</b><b>Reserva confirmada</b></div>
         </div>
       </div>
-      <div class="theme-live-previews">
-        <details class="theme-live-preview">
-          <summary>🌐 Vista previa real de la página pública</summary>
-          <iframe data-theme-preview title="Vista previa real de la página pública" src="/?theme_preview=1" loading="lazy"></iframe>
-        </details>
-        <details class="theme-live-preview">
-          <summary>🛠️ Vista previa real del panel administrativo</summary>
-          <iframe data-theme-preview title="Vista previa real del panel administrativo" src="/x7k9m2p4q8w1n5v3.html?theme_preview=1" loading="lazy"></iframe>
-        </details>
+      <div class="theme-live-previews" aria-label="Previsualizaciones de interfaz">
+        <p class="mu">Las vistas de la página pública y del panel se representan en esta previsualización integrada, sin cargar páginas dentro del panel.</p>
       </div>
     </div>
 
