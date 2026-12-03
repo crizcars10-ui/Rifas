@@ -1887,14 +1887,14 @@ function bindSearch() {
       sn.value = fmtNum(numVal, tot); msg('');
       const code = fmtNum(numVal, tot), rid = sr.value;
       out.innerHTML = '<span class="mu">Consultando…</span>';
-      const {data, error} = await sb.rpc('ticket_owner', {r: rid, n: numVal});
+      const {data, error} = await sb.rpc('ticket_owner_public', {r: rid, n: numVal});
       if (sr.value !== rid) return;
       if (error) { out.innerHTML = '<div class="err-txt">No se pudo consultar ahora. Revisa tu conexión.</div>'; return; }
       const w = (data || [])[0];
       if (!w) {
         out.innerHTML = rStatus !== 'activa' ? `<div style="padding:12px;border-radius:14px;background:rgba(148,163,184,.1);border:1px solid rgba(148,163,184,.3)">🔒 Sorteo finalizado: el boleto <b>#${code}</b> no tuvo comprador asignado.</div>` : `<span class="mu" style="color:var(--ok);font-weight:700">El boleto <b>#${code}</b> está libre y disponible.</span>`;
       } else if (w.status == 'aprobado') {
-        out.innerHTML = `<div style="padding:12px;border-radius:14px;background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.4);color:#6ee7b7">✅ Boleto <b>#${code}</b> pertenece a <b>${esc(w.name)}</b></div>`;
+        out.innerHTML = `<div style="padding:12px;border-radius:14px;background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.4);color:#6ee7b7">✅ Boleto <b>#${code}</b> pertenece a <b>${esc(w.display_name)}</b></div>`;
       } else {
         out.innerHTML = `<div style="padding:12px;border-radius:14px;background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.4);color:#fde68a">⏳ Boleto <b>#${code}</b> reservado (pago en revisión)</div>`;
       }
@@ -2140,7 +2140,7 @@ function bindBody() {
       if (s.picked.includes(n)) return msg(`Ya agregaste el #${fmtNum(n, L.total)}.`);
       if (s.picked.length >= L.maxNow) return msg(`Máximo ${nf(L.maxNow)} boletos.`);
       pn.disabled = true; msg('Verificando disponibilidad…');
-      const {data} = await sb.rpc('ticket_owner', {r: rf.id, n});
+      const {data} = await sb.rpc('ticket_owner_public', {r: rf.id, n});
       pn.disabled = false;
       if (rf !== R) return;
       if ((data || [])[0]) { takenSet.add(n); renderGrid(); return msg(`El #${fmtNum(n, L.total)} ya está ocupado.`); }
