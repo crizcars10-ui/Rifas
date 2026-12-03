@@ -1428,7 +1428,7 @@ const all = allRes.data;
         ]);
         rf.sold = soldVal || 0;
         if (tkRes && Array.isArray(tkRes.data)) {
-          TAKEN_CACHE[rf.id] = new Set(tkRes.data.map(x => Number(x.num)));
+          TAKEN_CACHE[rf.id] = new Set(tkRes.data.map(x => Number(x)));
         }
       }));
 
