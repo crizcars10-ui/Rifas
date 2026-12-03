@@ -1158,7 +1158,7 @@ async function orders(r) {
   const ids = rows.map(o => o.id);
   const raffleIds = [...new Set(rows.map(o => o.raffle_id))];
   const [tr, rr] = await Promise.all([
-    ids.length ? sb.from('tickets').select('order_id,num').in('order_id', ids) : Promise.resolve({data:[],error:null}),
+    ids.length ? sb.from('tickets').select('raffle_id,order_id,num').in('raffle_id', raffleIds).in('order_id', ids) : Promise.resolve({data:[],error:null}),
     raffleIds.length ? sb.from('raffles').select('id,title,total').in('id', raffleIds) : Promise.resolve({data:[],error:null})
   ]);
   if (tr.error || rr.error) {
