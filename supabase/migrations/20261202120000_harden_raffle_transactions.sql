@@ -370,6 +370,8 @@ end;
 $$;
 
 -- 7) RPC de auditoría con la forma JSON que consume el panel de administración.
+drop function if exists public.ticket_status(uuid,integer);
+
 create or replace function public.ticket_status(r uuid,n integer)
 returns jsonb
 language plpgsql
@@ -531,8 +533,12 @@ as $$
   select coalesce(array_agg(t.num order by t.num),'{}'::integer[])
   from public.tickets t
   join public.orders o on o.id=t.order_id
-  where t.raffle_id=r and o.status in ('pendiente','aprobado');
-$$;
+  where t.raffle_id=r and o.status in ('pendiente','aprobado')
+    and exists (
+      select 1 from public.raffles rf
+      where rf.id=r and rf.pick_mode='choose' and rf.total<=10000
+    );
+$;
 
 -- 14) El cliente solo puede preguntar si una referencia está usada.
 -- 14) El cliente solo puede preguntar si una referencia está usada.
