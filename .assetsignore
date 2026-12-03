@@ -1,4 +1,7 @@
-# Never publish internal source, database migrations, or test tooling as public assets.
+# Never publish internal source, database migrations, test tooling, or dependencies as public assets.
+# Wrangler installs its own dependencies during CI; never upload them as site assets.
+/node_modules/
+**/node_modules/
 /supabase/
 /scripts/
 /tests/
