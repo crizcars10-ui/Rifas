@@ -1839,17 +1839,47 @@ async function cancelOrder(orderId,r,trigger){
 exportCsv = async function(r){
   const btn=$('#expcsv');if(btn)setBusy(btn,true,'Preparando…');
   try{
-    let all=[],from=0,batch=1000;
+    const all=[];let from=0;const batch=1000;
     while(true){
-      const {data,error}=await sb.from('orders').select('*,tickets(num)').eq('raffle_id',r.id).order('created_at',{ascending:false}).range(from,from+batch-1);
-      if(error)throw error;const part=data||[];all.push(...part);if(part.length<batch)break;from+=batch;
+      const {data,error}=await sb.from('orders').select('*')
+        .eq('raffle_id',r.id).order('created_at',{ascending:false}).order('id',{ascending:false})
+        .range(from,from+batch-1);
+      if(error)throw error;
+      const part=data||[];all.push(...part);
+      if(part.length<batch)break;
+      from+=batch;
     }
     if(!all.length){toast('No hay pedidos para exportar.');return;}
+
+    const ticketsByOrder=new Map();
+    for(let offset=0;offset<all.length;offset+=200){
+      const ids=all.slice(offset,offset+200).map(o=>o.id);
+      let ticketFrom=0;
+      while(true){
+        const {data,error}=await sb.from('tickets').select('raffle_id,order_id,num')
+          .eq('raffle_id',r.id).in('order_id',ids).order('num',{ascending:true})
+          .range(ticketFrom,ticketFrom+batch-1);
+        if(error)throw error;
+        const part=data||[];
+        part.forEach(t=>{
+          if(!ticketsByOrder.has(t.order_id))ticketsByOrder.set(t.order_id,[]);
+          ticketsByOrder.get(t.order_id).push(t);
+        });
+        if(part.length<batch)break;
+        ticketFrom+=batch;
+      }
+    }
+
     const csv=[['Fecha','Estado','Nombre','Cedula','Telefono','Correo','Cantidad','Metodo','Moneda','Monto_Moneda','Monto_Bs','Referencia','Boletos'].map(safeCsvCell).join(',')];
-    all.forEach(o=>csv.push([new Date(o.created_at).toISOString(),o.status,o.name,o.cedula,o.phone,o.email,o.qty,o.method,o.currency||'VES',o.amount_currency??'',o.amount_bs,o.ref,(o.tickets||[]).map(t=>fmtNum(t.num,r.total)).sort().join(' ')].map(safeCsvCell).join(',')));
+    all.forEach(o=>csv.push([
+      new Date(o.created_at).toISOString(),o.status,o.name,o.cedula,o.phone,o.email,o.qty,o.method,
+      o.currency||'VES',o.amount_currency??'',o.amount_bs,o.ref,
+      (ticketsByOrder.get(o.id)||[]).map(t=>fmtNum(t.num,r.total)).sort().join(' ')
+    ].map(safeCsvCell).join(',')));
     const blob=new Blob(['\uFEFF'+csv.join('\r\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
     a.href=url;a.download=`rifa-${String(r.title).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/gi,'_').toLowerCase()}.csv`;
-    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);toast(`CSV exportado · ${all.length.toLocaleString('es-VE')} pedidos`);
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+    toast(`CSV exportado · ${all.length.toLocaleString('es-VE')} pedidos`);
   }catch(e){console.error('CSV export:',e);toast(humanError(e,'No se pudo generar el CSV.'),'error');}
   finally{if(btn&&document.body.contains(btn))setBusy(btn,false);}
 };
