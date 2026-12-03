@@ -983,7 +983,7 @@ function renderRaffles(list) {
   <div class="card">
     <div class="row">
       <select id="sel" style="flex:1;margin:0;padding:14px">${list.length ? list.map(x => `<option value="${x.id}" ${x.id == RID ? 'selected' : ''}>${x.status == 'activa' ? (x.paused ? '⏸️' : '🟢') : '🔴'} ${esc(x.title)}</option>`).join('') : '<option>Sin rifas aún</option>'}</select>
-      <button class="ac" id="nw" style="padding:14px 20px;border-radius:14px">+ Nueva</button>
+      <button class="ac" id="nw" data-permission="raffles.manage" style="padding:14px 20px;border-radius:14px">+ Nueva</button>
     </div>
     <div id="ed" style="margin-top:16px"></div>
   </div>
