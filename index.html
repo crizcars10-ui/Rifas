@@ -1728,7 +1728,7 @@ const logoHtml = logoSrc
 
   if (!R) {
     app.innerHTML = `${topBar}<div class="card"><h2>Sin sorteos activos</h2><p class="mu">Vuelve pronto o consulta tus boletos y sorteos anteriores.</p></div><div id="searchbox"></div>${histHtml(PAST)}${footerHtml()}`;
-    $('#bot').classList.add('hid'); renderSearch(); bindStatic(); return;
+    $('#bot').classList.add('hid'); renderSearch(); bindStatic(); preparePushButton(); return;
   }
     app.innerHTML = `${topBar}${marqueeHtml}<div id="herobox">${heroHtml()}</div><div id="rbody"></div><div id="searchbox"></div>${histHtml(PAST)}${footerHtml()}`;
   $('#bot').classList.remove('hid'); renderBody(); renderSearch(); bindStatic(); bindHero(); startCarousel(); preparePushButton();
@@ -1890,7 +1890,7 @@ async function enablePushNotifications() {
   try {
     const permission = await Notification.requestPermission();
     if (permission !== 'granted') {
-      if (button) button.textContent = '♧';
+      if (button) button.textContent = '🔔';
       return;
     }
     const { data: config, error: configError } = await sb.functions.invoke('push-dispatch', { body: { action: 'config' } });
@@ -1928,7 +1928,7 @@ async function preparePushButton() {
     if (sub || Notification.permission === 'granted') {
       button.textContent = '🔔'; button.title = 'Notificaciones activadas';
     } else {
-      button.textContent = '♧'; button.title = 'Activar notificaciones';
+      button.textContent = '🔔'; button.title = 'Activar notificaciones';
     }
   } catch (_) {}
 }
