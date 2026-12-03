@@ -1344,6 +1344,14 @@ function form(r) {
   </div>
   <p class="mu" id="er" style="color:#fda4af;font-weight:700"></p>`;
 
+  if (!window.__RIFAS_THEME_PREVIEW_LISTENER) {
+    window.addEventListener('message',event=>{
+      if(event.origin!==window.location.origin||event.data?.type!=='rifas:theme-preview-ready')return;
+      const frame=[...document.querySelectorAll('iframe[data-theme-preview]')].find(item=>item.contentWindow===event.source);
+      if(frame&&window.__RIFAS_THEME_PREVIEW_PAYLOAD)event.source.postMessage(window.__RIFAS_THEME_PREVIEW_PAYLOAD,window.location.origin);
+    });
+    window.__RIFAS_THEME_PREVIEW_LISTENER=true;
+  }
   const refreshDesignPreview = () => {
     const controls = readThemeControls();
     const cfg = {...SETTINGS,theme:$('#th').value,
@@ -1352,6 +1360,8 @@ function form(r) {
     applyThemeAndFx(cfg);
     const tag=$('#prev-font-tag'); if(tag) tag.textContent=FONT_PRESETS[cfg.font_preset]?.label || 'Manrope';
     const title=$('#prev-title'); if(title) title.style.fontFamily=FONT_PRESETS[cfg.font_preset]?.display || "'Manrope',sans-serif";
+    window.__RIFAS_THEME_PREVIEW_PAYLOAD={type:'rifas:theme-preview',theme:cfg.theme,profile:controls};
+    document.querySelectorAll('iframe[data-theme-preview]').forEach(frame=>frame.contentWindow?.postMessage(window.__RIFAS_THEME_PREVIEW_PAYLOAD,window.location.origin));
   };
   const themeSelect=$('#th');
   if(themeSelect) themeSelect.addEventListener('change',()=>{
@@ -1844,6 +1854,16 @@ async function settingsView() {
           <div class="theme-preview-line"><i></i><i></i><i></i></div>
           <div class="theme-preview-table"><span>Actividad reciente</span><b>Pedido aprobado</b><b>Reserva confirmada</b></div>
         </div>
+      </div>
+      <div class="theme-live-previews">
+        <details class="theme-live-preview">
+          <summary>🌐 Vista previa real de la página pública</summary>
+          <iframe data-theme-preview title="Vista previa real de la página pública" src="/?theme_preview=1" loading="lazy"></iframe>
+        </details>
+        <details class="theme-live-preview">
+          <summary>🛠️ Vista previa real del panel administrativo</summary>
+          <iframe data-theme-preview title="Vista previa real del panel administrativo" src="/x7k9m2p4q8w1n5v3.html?theme_preview=1" loading="lazy"></iframe>
+        </details>
       </div>
     </div>
 
