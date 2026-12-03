@@ -1361,13 +1361,17 @@ async function loadSettings() {
 
 function limits(rf) {
   const total = Math.max(0, Number(rf?.total) || 0);
-  const avail = Math.max(0, total - (Number(rf?.sold) || 0));
+  const sold = Math.max(0, Number(rf?.sold) || 0);
+  const reserved = Math.max(0, Number(rf?.reserved_count) || 0);
+  const avail = Math.max(0, total - sold - reserved);
   const min = Math.max(1, Math.floor(Number(rf?.min_qty)) || 1);
-  const cfg = Math.floor(Number(rf?.max_qty)) || 100;
-  const max = Math.max(min, Math.min(cfg, total || cfg));
-  const maxNow = Math.min(max, avail);
-  const lo = avail > 0 ? Math.min(min, avail) : 0;
-  return {min, max, maxNow, lo, avail, total, digits: ticketDigits(total)};
+  const cfg = Math.max(1, Math.floor(Number(rf?.max_qty)) || 100);
+  const max = Math.min(cfg, total);
+  const valid = total > 0 && min <= max;
+  const canBuy = valid && avail >= min;
+  const maxNow = canBuy ? Math.min(max, avail) : 0;
+  const lo = canBuy ? min : 0;
+  return {min, max, maxNow, lo, avail, reserved, valid, canBuy, total, digits: ticketDigits(total)};
 }
 
 function presetsFor(rf) {
@@ -1705,7 +1709,7 @@ function renderBody() {
   const rf = R, L = limits(rf), s = S(rf), choose = rf.pick_mode == 'choose';
   const pct = Math.min(100, (rf.sold || 0) / rf.total * 100).toFixed(1);
   const popular = Array.isArray(rf.popular_qtys) ? rf.popular_qtys.map(Number) : [];
-  const limTxt = L.avail <= 0 ? 'Agotada' : `Mín ${nf(L.lo)} · Máx ${nf(L.maxNow)}`;
+  const limTxt = L.avail <= 0 ? 'Agotada' : !L.valid ? 'Configuración de compra inválida' : !L.canBuy ? `Quedan ${nf(L.avail)} · mínimo ${nf(L.min)}` : `Mín ${nf(L.lo)} · Máx ${nf(L.maxNow)}`;
 
   const progress = rf.show_pct !== false
     ? `<div class="row" style="margin-bottom:10px"><span class="mu" style="flex:1;font-weight:600">Progreso del sorteo (${nf(L.avail)} disp.)</span><b style="color:var(--ac);font-size:1.1rem;text-shadow:0 0 10px var(--glow)">${pct}%</b></div><div class="bar"><i style="width:${pct}%"></i></div>`
@@ -1714,6 +1718,10 @@ function renderBody() {
   let selector;
   if (L.avail <= 0) {
     selector = `<h2>😔 Esta rifa está agotada</h2><p class="mu">Revisa las otras rifas activas.</p>`;
+  } else if (!L.valid) {
+    selector = `<h2>⚠️ Configuración de compra inválida</h2><p class="mu">El mínimo y máximo de boletos de esta rifa deben ser compatibles con su inventario. Contacta al organizador.</p>`;
+  } else if (!L.canBuy) {
+    selector = `<h2>⏳ Quedan pocos boletos</h2><p class="mu">Quedan ${nf(L.avail)} disponibles, pero la compra mínima es de ${nf(L.min)}. No es posible realizar otra compra en este momento.</p>`;
   } else if (choose) {
     const hasGrid = L.total <= 10000;
     selector = `<h2>🎯 Escoge tus números</h2>
@@ -1981,6 +1989,10 @@ function upd() {
   const L = limits(R), n = cnt(), goBtn = $('#go');
   $('#botp').innerHTML = L.avail <= 0
   ? `<div style="font-weight:800">Rifa agotada</div>`
+  : !L.valid
+    ? `<div style="font-weight:800">Compra no disponible</div>`
+    : !L.canBuy
+      ? `<div style="font-weight:800">No alcanza para la compra mínima</div>`
   : n ? `<div style="display:flex; flex-direction:column; justify-content:center; line-height:1.2;">
            <div style="font-size:.82rem;color:var(--mu);font-weight:600;letter-spacing:.02em;margin-bottom:2px;">${nf(n)} boleto(s) · $${(n * R.price_usd).toFixed(2)}</div>
            <div style="font-weight:900;font-size:1.25rem;color:var(--ac);text-shadow:0 0 15px var(--glow)">${bs(n * R.price_usd * R.rate)}</div>
@@ -2001,6 +2013,8 @@ function goAction(e) {
   const rf = R; if (!rf) return;
   const L = limits(rf), s = S(rf);
   if (L.avail <= 0) return showErr('Esta rifa no tiene boletos disponibles.');
+  if (!L.valid) return showErr('La configuración de cantidades de esta rifa no es válida. Contacta al organizador.');
+  if (!L.canBuy) return showErr(`Quedan ${nf(L.avail)} boletos, pero el mínimo por compra es ${nf(L.min)}.`);
 
   if (rf.pick_mode !== 'choose') {
     const raw = Number.parseInt($('#q-input')?.value, 10);
