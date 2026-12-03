@@ -1364,23 +1364,29 @@ function applyThemeAndFx() {
 }
 
 async function loadSettings() {
+  let cached = {};
+  try {
+    const value = JSON.parse(localStorage.getItem('app_settings_cache') || '{}');
+    if (value && typeof value === 'object' && !Array.isArray(value)) cached = value;
+  } catch (_) {}
+  let remote = null;
   try {
     const query = sb.from('app_settings').select('*').eq('id', 1).maybeSingle();
-    const timeout = new Promise(resolve => setTimeout(() => resolve({ data: null }), 3500));
-    const { data } = await Promise.race([query, timeout]);
-
-    SETTINGS = {
-      brand_name: BRAND || 'Rifas',
-      theme: 'default',
-      animated_bg: true,
-      payment_methods: [],
-      ...(data || {})
-    };
-  } catch (e) {
-    SETTINGS = { brand_name: BRAND || 'Rifas', theme: 'default', animated_bg: true, payment_methods: [] };
-  }
-
-  try { localStorage.setItem('app_settings_cache', JSON.stringify(SETTINGS)); } catch (e) {}
+    const timeout = new Promise(resolve => setTimeout(() => resolve({ data: null, timedOut: true }), 3500));
+    const result = await Promise.race([query, timeout]);
+    remote = result?.data || null;
+  } catch (_) {}
+  SETTINGS = {
+    brand_name: BRAND || 'Rifas',
+    theme: 'default',
+    animated_bg: true,
+    payment_methods: [],
+    ...cached,
+    ...(remote || {})
+  };
+  // No reemplazar una configuración local válida por valores predeterminados
+  // cuando el dispositivo está sin conexión o Supabase aún no responde.
+  try { localStorage.setItem('app_settings_cache', JSON.stringify(SETTINGS)); } catch (_) {}
   applyThemeAndFx();
   const wa = $('#wafloat');
   if (wa) {
