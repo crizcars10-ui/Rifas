@@ -878,7 +878,7 @@ body[data-interface="admin"].theme-cards-elevated .card,body[data-interface="pub
 body[data-interface="admin"].theme-cards-glass .card,body[data-interface="public"].theme-cards-glass .card{backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);background:color-mix(in srgb,var(--card) 82%,transparent);}
 
 /* FIX DE CAPAS PÚBLICAS · pie y barra inferior no transparentan el contenido */
-html:has(body[data-interface="public"]){min-height:100%;background-color:var(--bg,#060b16)!important}
+html,html:has(body[data-interface="public"]){min-height:100%;background-color:var(--bg,#060b16)!important}
 body[data-interface="public"]{
   background-color:var(--bg,#060b16)!important;
   isolation:isolate;
