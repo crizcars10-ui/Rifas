@@ -33,9 +33,9 @@ self.addEventListener('fetch',event=>{
    catch(_){const hit=await cache.match(req)||await cache.match(u.pathname);if(hit)return hit;throw _;}
   }
   const hit=await cache.match(req)||await cache.match(u.href);
-  const refresh=fetch(req).then(res=>{if(res&&(res.ok||res.type==='opaque'))cache.put(req,res.clone()).catch(()=>{});return res;}).catch(()=>null);
-  if(hit){event.waitUntil(refresh.then(()=>{}));return hit;}
-  const fresh=await refresh;if(fresh)return fresh;
-  throw new Error('Recurso temporalmente no disponible');
+  if(hit)return hit;
+  const fresh=await fetch(req);
+  if(fresh&&(fresh.ok||fresh.type==='opaque'))cache.put(req,fresh.clone()).catch(()=>{});
+  return fresh;
  })());
 });
