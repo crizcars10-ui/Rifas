@@ -1,0 +1,62 @@
+# Pruebas de concurrencia — Rifas
+
+Este paquete contiene una prueba k6 del RPC real `create_order`. Está preparada para ejecutarse **solo contra un proyecto Supabase de staging**, nunca contra producción.
+
+## Protecciones obligatorias
+
+El script se detiene antes de enviar tráfico si no se cumplen todas estas condiciones:
+
+- `LOAD_TEST_ENV=staging`
+- `LOAD_TEST_CONFIRM=YES`
+- Variables `SUPABASE_URL`, `SUPABASE_ANON_KEY` y `LOAD_TEST_RAFFLE_ID`
+- Rechazo explícito de la URL de producción y del ID del proyecto Supabase de producción conocidos
+
+No guardes claves en el repositorio. Usa variables de entorno o un gestor de secretos.
+
+## Preparación del entorno
+
+1. Crea un proyecto Supabase separado para staging, con el mismo esquema, migraciones, políticas y funciones que producción.
+2. Crea una rifa exclusiva de pruebas, con inventario suficiente, estado activo, precio simbólico y cantidad mínima compatible con `LOAD_TEST_QTY`.
+3. Configura un tiempo de reserva corto. El RPC crea órdenes pendientes reales en staging y consume reservas; no adjunta comprobantes ni aprueba pagos.
+4. Asegúrate de que el proyecto de staging no contenga datos personales reales.
+5. Ejecuta primero con baja concurrencia y escala progresivamente.
+
+## Ejecución
+
+```bash
+k6 run scripts/load/k6-create-order.js
+```
+
+Variables necesarias:
+
+```bash
+export LOAD_TEST_ENV=staging
+export LOAD_TEST_CONFIRM=YES
+export SUPABASE_URL=https://YOUR-STAGING-PROJECT.supabase.co
+export SUPABASE_ANON_KEY=YOUR_STAGING_ANON_KEY
+export LOAD_TEST_RAFFLE_ID=YOUR_STAGING_RAFFLE_UUID
+export LOAD_TEST_QTY=1
+```
+
+El escenario escala de 10 a 500 usuarios virtuales. Mide tasa de error, latencias p95/p99, órdenes creadas y rechazadas.
+
+## Criterios iniciales
+
+- Errores HTTP inferiores al 2%.
+- p95 inferior a 2 segundos.
+- p99 inferior a 5 segundos.
+- Éxito de creación superior al 98%.
+
+Estos umbrales son objetivos iniciales, no resultados garantizados ni una certificación de capacidad.
+
+## Validación posterior obligatoria
+
+Después de la ejecución, comprueba en staging:
+
+- No existen boletos duplicados por rifa.
+- La cantidad de reservas coincide con órdenes pendientes no vencidas.
+- No hay órdenes huérfanas ni asignaciones parciales.
+- Los contadores de vendidos/reservados coinciden con el detalle transaccional.
+- La limpieza de órdenes vencidas libera inventario correctamente.
+
+La prueba no marca automáticamente la carga como aprobada. Conserva el resumen de k6 y los resultados de las consultas SQL de integridad como evidencia.
