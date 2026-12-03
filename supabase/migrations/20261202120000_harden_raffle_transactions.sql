@@ -19,7 +19,7 @@ create index if not exists payment_reference_claims_order_idx
 alter table public.payment_reference_claims enable row level security;
 revoke all on public.payment_reference_claims from public,anon,authenticated;
 
-$$
+do $$
 begin
   if exists (
     select 1 from public.orders
