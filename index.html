@@ -909,6 +909,17 @@ body[data-interface="public"] .bot{
 /* Centro de notificaciones push y comunidad */
 .push-optin{width:42px;height:42px;flex:0 0 42px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--tx);display:grid;place-items:center;font-size:1.05rem;cursor:pointer}
 .push-optin[hidden]{display:none!important}
+.push-consent-backdrop{position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(3,8,20,.68);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);animation:pushConsentFade .22s ease}
+.push-consent-card{width:min(100%,390px);padding:25px 22px 20px;border:1px solid var(--line);border-radius:25px;background:var(--bg2,var(--card));color:var(--tx);box-shadow:0 24px 80px rgba(0,0,0,.38);text-align:center;animation:pushConsentUp .28s cubic-bezier(.2,.8,.2,1)}
+.push-consent-icon{width:58px;height:58px;margin:0 auto 13px;border-radius:19px;display:grid;place-items:center;background:var(--ambient-glow);font-size:1.7rem}
+.push-consent-card h2{font-size:1.2rem;line-height:1.25;margin:0 0 9px}
+.push-consent-card p{color:var(--mu);font-size:.9rem;line-height:1.55;margin:0 0 18px}
+.push-consent-actions{display:grid;gap:9px}
+.push-consent-accept{width:100%;min-height:48px;border:0;border-radius:15px;background:var(--ac);color:#fff;font-weight:800;font-size:.94rem;cursor:pointer}
+.push-consent-later{min-height:42px;border:0;background:transparent;color:var(--mu);font-weight:650;cursor:pointer}
+@keyframes pushConsentFade{from{opacity:0}to{opacity:1}}
+@keyframes pushConsentUp{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.push-consent-backdrop,.push-consent-card{animation:none}}
 .community-card{display:flex;align-items:center;gap:12px;padding:15px 16px;margin:14px 0;border:1px solid var(--rim-light);border-radius:18px;background:var(--card);text-decoration:none;color:var(--tx);box-shadow:0 8px 24px rgba(0,0,0,.16)}
 .community-card .community-icon{width:42px;height:42px;flex:0 0 42px;border-radius:14px;display:grid;place-items:center;background:var(--ambient-glow);font-size:1.3rem}
 .community-card .community-copy{min-width:0;flex:1}
@@ -1882,38 +1893,79 @@ function renderMaintenance() {
   initGame();
 }
 
+function closePushConsent() {
+  const prompt = document.getElementById('push-consent');
+  if (prompt) prompt.remove();
+}
+function showPushConsent() {
+  if (window.__rifasPushPromptShown || document.getElementById('push-consent')) return;
+  window.__rifasPushPromptShown = true;
+  const blocked = Notification.permission === 'denied';
+  const layer = document.createElement('div');
+  layer.id = 'push-consent';
+  layer.className = 'push-consent-backdrop';
+  layer.innerHTML = `
+    <section class="push-consent-card" role="dialog" aria-modal="true" aria-labelledby="push-consent-title" aria-describedby="push-consent-copy">
+      <div class="push-consent-icon" aria-hidden="true">🔔</div>
+      <h2 id="push-consent-title">${blocked ? 'Activa las notificaciones' : 'No te pierdas las próximas novedades'}</h2>
+      <p id="push-consent-copy">${blocked ? 'Las notificaciones están bloqueadas en tu navegador. Puedes habilitarlas desde los ajustes del sitio para recibir avisos de nuevas rifas y noticias.' : 'Recibe avisos de nuevas rifas, eventos y noticias importantes directamente en tu dispositivo. Tú decides si quieres activarlos.'}</p>
+      <div class="push-consent-actions">
+        <button class="push-consent-accept" id="push-consent-accept" type="button">${blocked ? 'Cómo habilitarlas' : 'Aceptar y activar'}</button>
+        <button class="push-consent-later" id="push-consent-later" type="button">Ahora no</button>
+      </div>
+    </section>`;
+  document.body.appendChild(layer);
+  layer.addEventListener('click',event=>{if(event.target===layer)closePushConsent();});
+  layer.querySelector('#push-consent-later').addEventListener('click',closePushConsent);
+  layer.querySelector('#push-consent-accept').addEventListener('click',async()=>{
+    if(blocked){
+      alert('Abre los ajustes del navegador, entra en Configuración del sitio → Notificaciones y permite las notificaciones para esta página. Después vuelve a visitarnos.');
+      closePushConsent();
+      return;
+    }
+    const button=layer.querySelector('#push-consent-accept');
+    button.disabled=true;button.textContent='Activando…';
+    const ok=await enablePushNotifications();
+    if(ok)closePushConsent();
+    else {button.disabled=false;button.textContent='Intentar de nuevo';}
+  });
+  layer.querySelector('#push-consent-accept').focus({preventScroll:true});
+}
 async function enablePushNotifications() {
   const button = document.getElementById('push-optin');
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-    alert('Este navegador no admite notificaciones push. Puedes instalar la web como aplicación y probar con un navegador compatible.');
-    return;
+    alert('Este navegador no admite notificaciones push. Prueba con un navegador compatible.');
+    return false;
   }
   if (!window.isSecureContext) {
     alert('Las notificaciones necesitan una conexión segura HTTPS.');
-    return;
+    return false;
   }
   try {
-    const permission = await Notification.requestPermission();
+    const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
     if (permission !== 'granted') {
-      if (button) button.textContent = '🔔';
-      return;
+      if (button) button.title = 'Permite las notificaciones en los ajustes del navegador';
+      return false;
     }
     const { data: config, error: configError } = await sb.functions.invoke('push-dispatch', { body: { action: 'config' } });
     if (configError || !config?.enabled || !config.publicKey) throw new Error(config?.error || 'El servicio de notificaciones todavía no está configurado.');
-    const registration = await navigator.serviceWorker.register('/service-worker.js');
+    await navigator.serviceWorker.register('/service-worker.js');
     const ready = await navigator.serviceWorker.ready;
     const existing = await ready.pushManager.getSubscription();
     const subscription = existing || await ready.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: urlBase64ToUint8Array(config.publicKey)
     });
-    const { error } = await sb.functions.invoke('push-dispatch', { body: { action: 'subscribe', subscription: subscription.toJSON() } });
-    if (error) throw error;
+    const { data, error } = await sb.functions.invoke('push-dispatch', { body: { action: 'subscribe', subscription: subscription.toJSON() } });
+    if (error || !data?.ok) throw error || new Error(data?.error || 'No se pudo guardar la suscripción.');
     if (button) { button.textContent = '🔔'; button.title = 'Notificaciones activadas'; button.setAttribute('aria-label','Notificaciones activadas'); }
     if (typeof toast === 'function') toast('¡Notificaciones activadas!');
+    window.__rifasPushPromptShown = true;
+    return true;
   } catch (error) {
     console.error('[push]', error);
     alert(error?.message || 'No se pudieron activar las notificaciones. Inténtalo de nuevo.');
+    return false;
   }
 }
 function urlBase64ToUint8Array(value) {
@@ -1930,10 +1982,18 @@ async function preparePushButton() {
     button.hidden = false;
     const reg = await navigator.serviceWorker.ready;
     const sub = await reg.pushManager.getSubscription();
-    if (sub || Notification.permission === 'granted') {
+    if (sub) {
       button.textContent = '🔔'; button.title = 'Notificaciones activadas';
-    } else {
-      button.textContent = '🔔'; button.title = 'Activar notificaciones';
+      window.__rifasPushPromptShown = true;
+      closePushConsent();
+      return;
+    }
+    button.textContent = '🔔'; button.title = 'Activar notificaciones';
+    if (!window.__rifasPushPromptTimer && !window.__rifasPushPromptShown) {
+      window.__rifasPushPromptTimer = window.setTimeout(() => {
+        window.__rifasPushPromptTimer = null;
+        showPushConsent();
+      }, 10000);
     }
   } catch (_) {}
 }
