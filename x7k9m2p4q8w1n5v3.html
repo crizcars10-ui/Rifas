@@ -387,6 +387,33 @@ body[data-interface="admin"]{
 body[data-interface="admin"]>#fx-layer{z-index:0;background:linear-gradient(160deg,var(--bg,#07131b) 0%,var(--bg2,#0b1d2a) 100%);}
 body[data-interface="admin"]>main#app{position:relative;z-index:2;}
 body[data-interface="admin"] .theme-live-previews iframe{display:none!important;}
+
+/* FIX VISUAL AISLAMIENTO ADMIN · evita transparencias que dejan ver la vista pública */
+html:has(body[data-interface="admin"]){min-height:100%;background-color:var(--bg,#060b16)!important}
+body[data-interface="admin"]{
+  min-height:100vh;min-height:100dvh;isolation:isolate;
+  background-color:var(--bg,#060b16)!important;
+  background-image:linear-gradient(180deg,var(--bg,#060b16) 0%,var(--bg2,#0b1324) 100%)!important;
+  background-attachment:fixed;
+}
+body[data-interface="admin"] #fx-layer{z-index:0}
+body[data-interface="admin"] main,
+body[data-interface="admin"] #app{position:relative;z-index:1;isolation:isolate}
+body[data-interface="admin"] #app{min-height:calc(100vh - 24px);min-height:calc(100dvh - 24px)}
+body[data-interface="admin"] .admin-workspace{
+  position:relative;isolation:isolate;background:var(--bg2,#0b1324);
+  border:1px solid var(--line);border-radius:22px;padding:12px;
+}
+body[data-interface="admin"] .admin-nav,
+body[data-interface="admin"] .card,
+body[data-interface="admin"] .ops-stat,
+body[data-interface="admin"] .ops-panel{
+  background:var(--card-solid,var(--bg2))!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+body[data-interface="admin"] .admin-nav{border:1px solid var(--line)}
+body[data-interface="admin"] .ops-stat{box-shadow:0 8px 22px rgba(0,0,0,.18)}
+
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bungee&family=Cinzel:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&family=Playfair+Display:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="brand-system.css">
