@@ -7,7 +7,7 @@
 <title>Panel Organizador</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Syne:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Bungee&family=Cinzel:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800;900&family=Manrope:wght@400;500;600;700;800&family=Orbitron:wght@500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&family=Playfair+Display:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" media="print" onload="this.media='all'">
    
 <style>
@@ -311,6 +311,25 @@ input,select,textarea{font-variant-numeric:tabular-nums}
   .ac::after{display:none}
   .santa-walker, .ghost-floater, .balloon-floater { display: none; }
 }
+
+/* SISTEMA DE DISEÑO COMPARTIDO: interfaz, branding, tipografía y motion */
+:root{--font-body:'Manrope',sans-serif;--font-display:'Manrope',sans-serif;--font-oversized:'Syne',sans-serif;--font-mono:'JetBrains Mono',monospace}
+body{font-family:var(--font-body)!important}
+h1,h2,h3,.brand,.car-title,.card-title{font-family:var(--font-display)!important}
+.dp-mono,.qty-input,.tcell,.cd b,.car-count{font-family:var(--font-mono)!important;font-variant-numeric:tabular-nums}
+body.dp-style-minimal .card,body.dp-style-minimal .stat,body.dp-style-minimal .order-card,body.dp-style-minimal .pay-card,body.dp-style-minimal .preview-banner,body.dp-style-minimal .car-slide{border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.08);backdrop-filter:none;-webkit-backdrop-filter:none}
+body.dp-style-editorial .card,body.dp-style-editorial .stat,body.dp-style-editorial .order-card,body.dp-style-editorial .pay-card{border:1px solid var(--line);border-radius:10px;box-shadow:none}
+body.dp-style-editorial h1,body.dp-style-editorial h2{letter-spacing:-.045em}
+body.dp-style-bento .card,body.dp-style-bento .stat,body.dp-style-bento .order-card,body.dp-style-bento .pay-card,body.dp-style-bento .preview-banner,body.dp-style-bento .car-slide{border-radius:26px;border:1px solid color-mix(in srgb,var(--ac) 22%,var(--line));box-shadow:0 14px 36px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.08)}
+body.dp-style-aurora .card,body.dp-style-aurora .stat,body.dp-style-aurora .order-card,body.dp-style-aurora .pay-card{background:color-mix(in srgb,var(--card-solid) 78%,var(--ac) 7%);border:1px solid color-mix(in srgb,var(--ac) 30%,var(--line));box-shadow:0 12px 40px color-mix(in srgb,var(--ac) 12%,transparent)}
+body.dp-style-soft .card,body.dp-style-soft .stat,body.dp-style-soft .order-card,body.dp-style-soft .pay-card{border-radius:24px;box-shadow:0 12px 30px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.1)}
+body.dp-motion-off *,body.dp-motion-off *::before,body.dp-motion-off *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+body.dp-motion-subtle .card,body.dp-motion-subtle button,body.dp-motion-subtle a{transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+body.dp-motion-cinematic .card,body.dp-motion-cinematic button,body.dp-motion-cinematic a{transition:transform .55s cubic-bezier(.16,1,.3,1),box-shadow .55s ease,border-color .35s ease}
+body.dp-motion-cinematic .car-title{animation-duration:12s}
+body.dp-motion-playful button:active,body.dp-motion-playful .cta:active{transform:scale(.965)}
+@media(prefers-reduced-motion:reduce){body.dp-motion-subtle *,body.dp-motion-cinematic *,body.dp-motion-playful *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Syne:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="brand-system.css">
@@ -433,6 +452,36 @@ const THEME_PRESETS = {
   custom:        { ac: '#ffb703', ac2: '#fb8500', label: '🖼️ Personalizado (Imagen / GIF)' }
 };
 
+const FONT_PRESETS = {
+  manrope:{label:'Manrope · Premium geométrica',body:"'Manrope',sans-serif",display:"'Manrope',sans-serif"},
+  inter:{label:'Inter · Producto moderno',body:"'Inter',sans-serif",display:"'Inter',sans-serif"},
+  jakarta:{label:'Plus Jakarta Sans · Suave',body:"'Plus Jakarta Sans',sans-serif",display:"'Plus Jakarta Sans',sans-serif"},
+  syne:{label:'Syne · Branding expresivo',body:"'Manrope',sans-serif",display:"'Syne',sans-serif"},
+  space:{label:'Space Grotesk · Tech',body:"'Inter',sans-serif",display:"'Space Grotesk',sans-serif"},
+  playfair:{label:'Playfair Display · Editorial',body:"'Manrope',sans-serif",display:"'Playfair Display',serif"},
+  outfit:{label:'Outfit · Contemporánea',body:"'Outfit',sans-serif",display:"'Outfit',sans-serif"},
+  'dm-sans':{label:'DM Sans · Minimal',body:"'DM Sans',sans-serif",display:"'DM Sans',sans-serif"},
+  bebas:{label:'Bebas Neue · Titulares de marca',body:"'Manrope',sans-serif",display:"'Bebas Neue',sans-serif"},
+  cinzel:{label:'Cinzel · Lujo clásico',body:"'Manrope',sans-serif",display:"'Cinzel',serif"},
+  orbitron:{label:'Orbitron · Futurista',body:"'Inter',sans-serif",display:"'Orbitron',sans-serif"},
+  anton:{label:'Anton · Impacto',body:"'Manrope',sans-serif",display:"'Anton',sans-serif"},
+  bungee:{label:'Bungee · Display contundente',body:"'Manrope',sans-serif",display:"'Bungee',sans-serif"}
+};
+function applyAdminDesignTokens(cfg = SETTINGS || {}) {
+  const style = cfg.visual_style || 'glass', motion = cfg.motion_preset || 'subtle';
+  const font = FONT_PRESETS[cfg.font_preset] || FONT_PRESETS.manrope;
+  document.body.className = document.body.className.replace(/\bdp-style-[a-z0-9-]+\b/g,'').replace(/\bdp-motion-[a-z0-9-]+\b/g,'').trim();
+  if (style && style !== 'glass') document.body.classList.add('dp-style-' + style);
+  document.body.classList.add('dp-motion-' + motion);
+  ['--font-body','--font-display','--font-oversized','--font-mono'].forEach((key) => {
+    const value = key === '--font-body' ? font.body :
+      key === '--font-display' || key === '--font-oversized' ? font.display :
+      "'JetBrains Mono',ui-monospace,monospace";
+    document.documentElement.style.setProperty(key,value);
+    document.body.style.setProperty(key,value);
+  });
+}
+
 const PAYMENT_TYPES = [
   {code: 'pago_movil', label: 'Pago Móvil (Venezuela)', currency: 'VES'},
   {code: 'transferencia', label: 'Transferencia Bancaria', currency: 'VES'},
@@ -446,6 +495,7 @@ let FX_TIMER = null, CHAR_TIMER = null;
 
 function applyThemeAndFx(override = null) {
   const cfg = override ? {...SETTINGS, ...override} : SETTINGS;
+  applyAdminDesignTokens(cfg);
   const theme = cfg?.theme || 'default';
   const animBg = cfg?.animated_bg !== false;
 
@@ -527,6 +577,7 @@ async function loadSettings() {
   } catch (_) {
     SETTINGS = SETTINGS || { brand_name: BRAND || 'Rifas', theme: 'default', animated_bg: true, payment_methods: [] };
   }
+  try { localStorage.setItem('app_settings_cache', JSON.stringify(SETTINGS)); } catch (_) {}
   applyThemeAndFx();
   document.title = (SETTINGS.brand_name || BRAND || 'Rifas') + ' · Admin';
 }
@@ -1059,6 +1110,14 @@ function form(r) {
   </div>
   <p class="mu" id="er" style="color:#fda4af;font-weight:700"></p>`;
 
+  const refreshDesignPreview = () => {
+    const cfg = {...SETTINGS,theme:$('#th').value,visual_style:$('#vstyle').value,font_preset:$('#fontp').value,motion_preset:$('#motionp').value,sound_profile:$('#soundp').value,primary_color:$('#pc').value,secondary_color:$('#sc').value};
+    applyThemeAndFx(cfg);
+    const tag=$('#prev-font-tag'); if(tag) tag.textContent=FONT_PRESETS[cfg.font_preset]?.label || 'Manrope';
+    const title=$('#prev-title'); if(title) title.style.fontFamily=FONT_PRESETS[cfg.font_preset]?.display || "'Manrope',sans-serif";
+  };
+  ['th','vstyle','fontp','motionp','soundp','pc','sc'].forEach(id=>{const el=$('#'+id);if(el)el.addEventListener('change',refreshDesignPreview);});
+
   $('#back').onclick = () => {
   if (RID === 'ALL' || !RAFFLES_CACHE.some(x => x.id == RID)) {
     RID = (RAFFLES_CACHE[0] && RAFFLES_CACHE[0].id) || null;
@@ -1339,6 +1398,25 @@ async function settingsView() {
       ${Object.entries(THEME_PRESETS).map(([key, val]) => `<option value="${key}" ${s.theme == key ? 'selected' : ''}>${val.label}</option>`).join('')}
     </select>
 
+
+    <label>Tipografía de interfaz y titulares</label>
+    <select id="fontp">
+      ${Object.entries(FONT_PRESETS).map(([key,val]) => `<option value="${key}" ${(s.font_preset || 'manrope') === key ? 'selected' : ''}>${val.label}</option>`).join('')}
+    </select>
+    <label>Lenguaje de movimiento</label>
+    <select id="motionp">
+      <option value="off" ${s.motion_preset === 'off' ? 'selected' : ''}>Sin movimiento · Accesible</option>
+      <option value="subtle" ${(s.motion_preset || 'subtle') === 'subtle' ? 'selected' : ''}>Sutil · Premium</option>
+      <option value="cinematic" ${s.motion_preset === 'cinematic' ? 'selected' : ''}>Cinemático · Transiciones fluidas</option>
+      <option value="playful" ${s.motion_preset === 'playful' ? 'selected' : ''}>Expresivo · Microinteracciones</option>
+    </select>
+    <label>Perfil de sonidos de interfaz</label>
+    <select id="soundp">
+      <option value="soft" ${(s.sound_profile || 'soft') === 'soft' ? 'selected' : ''}>Soft · Toques discretos</option>
+      <option value="crystal" ${s.sound_profile === 'crystal' ? 'selected' : ''}>Crystal · Cristal y confirmaciones</option>
+      <option value="tactile" ${s.sound_profile === 'tactile' ? 'selected' : ''}>Tactile · Respuesta física suave</option>
+      <option value="off" ${s.sound_profile === 'off' ? 'selected' : ''}>Silencioso</option>
+    </select>
     <label class="chk-row"><input type="checkbox" id="abg" ${s.animated_bg !== false ? 'checked' : ''}><span>Fondo animado, partículas y destellos</span></label>
         <label>Estilo visual Dopamine (11–20)</label>
     <select id="vstyle">
@@ -1346,7 +1424,13 @@ async function settingsView() {
       <option value="clay" ${s.visual_style === 'clay' ? 'selected' : ''}>🧸 Claymorphism (Relieve 3D suave)</option>
       <option value="neo" ${s.visual_style === 'neo' ? 'selected' : ''}>📐 Neo-Brutalismo suave</option>
       <option value="chrome" ${s.visual_style === 'chrome' ? 'selected' : ''}>🪙 Y2K / Cromo metálico</option>
+
       <option value="oled" ${s.visual_style === 'oled' ? 'selected' : ''}>🌑 OLED Deep Dark</option>
+      <option value="minimal" ${s.visual_style === 'minimal' ? 'selected' : ''}>◻️ Minimal · Limpio y preciso</option>
+      <option value="editorial" ${s.visual_style === 'editorial' ? 'selected' : ''}>📰 Editorial · Tipografía protagonista</option>
+      <option value="bento" ${s.visual_style === 'bento' ? 'selected' : ''}>▦ Bento · Composición modular</option>
+      <option value="aurora" ${s.visual_style === 'aurora' ? 'selected' : ''}>🌌 Aurora · Gradientes ambientales</option>
+      <option value="soft" ${s.visual_style === 'soft' ? 'selected' : ''}>☁️ Soft UI · Profundidad suave</option>
     </select>
     <label class="chk-row"><input type="checkbox" id="sfx" ${s.sound_fx !== false ? 'checked' : ''}><span>🔊 Micro-sonidos de interfaz (ASMR digital)</span></label>
     <label class="chk-row"><input type="checkbox" id="cfx" ${s.cursor_fx !== false ? 'checked' : ''}><span>🖱️ Cursor reactivo y botones magnéticos (escritorio)</span></label>
@@ -1456,7 +1540,10 @@ if (bf) {
       footer_text: $('#ft').value,
       theme: $('#th').value,
       animated_bg: $('#abg').checked,
-             visual_style: $('#vstyle').value,
+      visual_style: $('#vstyle').value,
+      font_preset: $('#fontp').value,
+      motion_preset: $('#motionp').value,
+      sound_profile: $('#soundp').value,
       sound_fx: $('#sfx').checked,
       cursor_fx: $('#cfx').checked,
       marquee_fx: $('#mqfx').checked,
@@ -1475,6 +1562,7 @@ if (bf) {
         saveBtn.style.transform = 'scale(0.96)';
         setTimeout(() => { if (saveBtn.isConnected) saveBtn.style.transform = ''; }, 180);
       }
+      playAdminUiSound('success');
       if (typeof toast === 'function') toast('Configuración guardada');
       SETTINGS = {...SETTINGS, ...row}; 
              try { localStorage.setItem('app_settings_cache', JSON.stringify(SETTINGS)); } catch (_) {}
