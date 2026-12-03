@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" media="print" onload="this.media='all'">
    
 <style>
+[hidden]{display:none!important;}
 /* ==========================================================================
    DOPAMINE ADMIN 2027 - CORE VARIABLES & THEMES
    ========================================================================== */
@@ -545,7 +546,7 @@ const PAYMENT_TYPES = [
 
 let RID = null, FLT = 'pendiente', METHOD_FLT = 'ALL', VIEW = 'home', SETTINGS = null, RAFFLES_CACHE = [];
 let ADMIN_PERMISSIONS = new Set();
-function applyAdminPermissions(){document.querySelectorAll('[data-permission]').forEach(el=>{el.hidden=!ADMIN_PERMISSIONS.has(el.dataset.permission);});}
+function applyAdminPermissions(){document.querySelectorAll('[data-permission]').forEach(el=>{const allowed=ADMIN_PERMISSIONS.has(el.dataset.permission);el.hidden=!allowed;el.setAttribute('aria-hidden',String(!allowed));});}
 let FX_TIMER = null, CHAR_TIMER = null;
 
 function applyThemeAndFx(override = null) {
@@ -1572,6 +1573,10 @@ async function openProof(path, ref = '', amt = '') {
 }
 
 async function settingsView() {
+  if (!ADMIN_PERMISSIONS.has('settings.manage')) {
+    toast('No tienes permiso para administrar la configuración.', 'error');
+    return;
+  }
   VIEW = 'settings';
   await loadSettings();
   const s = SETTINGS;
@@ -1810,6 +1815,10 @@ async function settingsView() {
   };
 
   $('#save').onclick = async (e) => {
+    if (!ADMIN_PERMISSIONS.has('settings.manage')) {
+      toast('No tienes permiso para guardar la configuración.', 'error');
+      return;
+    }
     let logo = s.logo_url, bg = themeLibrary[editingThemeKey]?.custom_bg_url ?? (editingThemeKey === s.theme ? s.custom_bg_url : null);
 const lf = $('#logo').files[0];
 if (lf) {
