@@ -211,6 +211,7 @@ as $$
 declare
   v_order public.orders%rowtype;
   v_actor uuid := auth.uid();
+  v_ticket_count integer;
 begin
   if coalesce(auth.role(),'postgres') not in ('service_role','postgres') and not public.is_admin() then
     raise exception 'No autorizado' using errcode='42501';
@@ -227,6 +228,16 @@ begin
   end if;
   if v_order.status not in ('pendiente','aprobado') then
     raise exception 'Transición de estado no permitida';
+  end if;
+
+  if v_order.status='pendiente' and st='aprobado' then
+    select count(*)::integer into v_ticket_count
+    from public.tickets t
+    where t.raffle_id=v_order.raffle_id and t.order_id=oid;
+    if v_ticket_count <> v_order.qty then
+      raise exception 'No se puede aprobar: el pedido tiene % de % boletos reservados',
+        v_ticket_count,v_order.qty;
+    end if;
   end if;
 
   if st='cancelado' then
