@@ -5,6 +5,37 @@
 
 begin;
 
+
+-- Registro global de referencias de pago. orders está particionada por fecha,
+-- por lo que un UNIQUE global sobre ref no es posible en esa tabla.
+create table if not exists public.payment_reference_claims (
+  ref_key text primary key,
+  order_id uuid not null,
+  raffle_id uuid not null,
+  created_at timestamptz not null default clock_timestamp()
+);
+create index if not exists payment_reference_claims_order_idx
+  on public.payment_reference_claims(order_id);
+alter table public.payment_reference_claims enable row level security;
+revoke all on public.payment_reference_claims from public,anon,authenticated;
+
+do $
+begin
+  if exists (
+    select 1 from public.orders
+    where ref is not null and btrim(ref)<>'' and status<>'cancelado'
+    group by lower(btrim(ref)) having count(*)>1
+  ) then
+    raise exception 'ABORTADO: hay referencias de pago repetidas en pedidos activos.';
+  end if;
+end $;
+
+insert into public.payment_reference_claims(ref_key,order_id,raffle_id,created_at)
+select lower(btrim(o.ref)),o.id,o.raffle_id,o.created_at
+from public.orders o
+where o.ref is not null and btrim(o.ref)<>'' and o.status<>'cancelado'
+on conflict(ref_key) do nothing;
+
 -- 1) Preflight: no crear el índice único si los datos ya están duplicados.
 do $$
 begin
@@ -198,6 +229,10 @@ begin
     raise exception 'Transición de estado no permitida';
   end if;
 
+  if st='cancelado' then
+    delete from public.payment_reference_claims where order_id=oid;
+  end if;
+
   update public.orders
   set status=st,
       cancel_reason=case when st='cancelado' then left(coalesce(reason,'Cancelado por administrador'),500) else null end,
@@ -296,7 +331,7 @@ language plpgsql
 security definer
 set search_path = pg_catalog, public
 as $$
-declare v_order public.orders%rowtype;
+declare v_order public.orders%rowtype; v_claimed integer;
 begin
   if oid is null or nullif(btrim(rf),'') is null or length(btrim(rf)) > 120 then
     raise exception 'Referencia o pedido inválido' using errcode='22023';
@@ -313,10 +348,13 @@ begin
   if split_part(url,'/',1) <> v_order.raffle_id::text then
     raise exception 'El comprobante no corresponde a esta rifa';
   end if;
-  if exists(select 1 from public.orders o
-            where lower(o.ref)=lower(btrim(rf)) and o.status<>'cancelado' and o.id<>oid) then
-    raise exception 'Referencia duplicada';
-  end if;
+  insert into public.payment_reference_claims(ref_key,order_id,raffle_id)
+  values(lower(btrim(rf)),oid,v_order.raffle_id)
+  on conflict(ref_key) do update
+    set order_id=excluded.order_id, raffle_id=excluded.raffle_id
+    where public.payment_reference_claims.order_id=excluded.order_id;
+  get diagnostics v_claimed = row_count;
+  if v_claimed=0 then raise exception 'Referencia duplicada'; end if;
 
   update public.orders
   set ref=btrim(rf),proof_url=url,updated_at=clock_timestamp()
@@ -436,9 +474,8 @@ security definer
 set search_path = pg_catalog, public
 as $
   select exists(
-    select 1 from public.orders o
-    where lower(o.ref)=lower(btrim(p_ref))
-      and o.status <> 'cancelado'
+    select 1 from public.payment_reference_claims c
+    where c.ref_key=lower(btrim(p_ref))
   );
 $;
 
@@ -472,7 +509,7 @@ as $
     select array_agg(h.ticket_num order by h.ticket_num) nums
     from public.ticket_history h
     where h.raffle_id=o.raffle_id and h.order_id=o.id
-      and h.action in ('reserved','approved','cancelled')
+      and h.action in ('reserved','approved','cancelled','regenerated')
   ) history on true
   where length(btrim(coalesce(ced,''))) between 4 and 40
     and regexp_replace(o.cedula,'[^[:alnum:]]','','g')
