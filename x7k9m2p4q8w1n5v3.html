@@ -701,30 +701,51 @@ async function loadSettings() {
 
 
 async function start() {
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session) return login();
-  const {data:canEnter,error:permissionError}=await sb.rpc('has_admin_permission',{p_permission:'dashboard.view'});
-  if(permissionError||!canEnter){await sb.auth.signOut();return login('Esta cuenta no tiene permisos para acceder al panel.');}
-  const {data:permissionRows,error:permissionsError}=await sb.rpc('admin_my_permissions');
-  if(permissionsError){await sb.auth.signOut();return login('No se pudieron verificar tus permisos.');}
-  ADMIN_PERMISSIONS=new Set(Array.isArray(permissionRows)?permissionRows:[]);
-  if(!window.__rifasPermissionObserver){window.__rifasPermissionObserver=new MutationObserver(()=>applyAdminPermissions());window.__rifasPermissionObserver.observe(document.body,{childList:true,subtree:true});}
-  await loadSettings();
-  await home();
+  const app = $('#app');
+  if (app) app.innerHTML = '<section class="card" role="status" aria-live="polite" style="max-width:520px;margin:10vh auto;text-align:center"><h2 style="justify-content:center">Cargando panel administrativo</h2><p class="mu">Verificando sesión y permisos de acceso…</p><div class="skeleton" style="height:8px;border-radius:99px;margin-top:18px"></div></section>';
+  try {
+    const { data: authData, error: sessionError } = await sb.auth.getSession();
+    if (sessionError) throw sessionError;
+    const session = authData?.session;
+    if (!session) return login();
 
-  // 🔥 ACTUALIZACIÓN EN VIVO (REALTIME)
-  sb.channel('admin-live-orders')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, payload => {
-      console.log('¡Nuevo movimiento de pedido!', payload);
-      // Si estás viendo la lista de pedidos, la refresca al instante
-      if (VIEW === 'home' && $('#od')) {
-        const cur = RAFFLES_CACHE.find(x => x.id == RID);
-        orders(cur || null);
-      } else if (VIEW === 'operations' && $('#main')) {
-        renderOperationsCenter();
-      }
-    })
-    .subscribe();
+    const { data: canEnter, error: permissionError } = await sb.rpc('has_admin_permission', { p_permission: 'dashboard.view' });
+    if (permissionError) throw permissionError;
+    if (canEnter !== true) {
+      await sb.auth.signOut();
+      return login('Esta cuenta no tiene permisos para acceder al panel.');
+    }
+
+    const { data: permissionRows, error: permissionsError } = await sb.rpc('admin_my_permissions');
+    if (permissionsError) throw permissionsError;
+    ADMIN_PERMISSIONS = new Set(Array.isArray(permissionRows) ? permissionRows : []);
+
+    if (!window.__rifasPermissionObserver) {
+      window.__rifasPermissionObserver = new MutationObserver(() => applyAdminPermissions());
+      window.__rifasPermissionObserver.observe(document.body, { childList: true, subtree: true });
+    }
+
+    await loadSettings();
+    await home();
+
+    // Un único canal en vivo evita suscripciones duplicadas al reintentar el inicio.
+    if (!window.__rifasAdminRealtime) {
+      window.__rifasAdminRealtime = sb.channel('admin-live-orders')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, payload => {
+          if (VIEW === 'home' && $('#od')) {
+            const cur = RAFFLES_CACHE.find(x => x.id == RID);
+            orders(cur || null);
+          } else if (VIEW === 'operations' && $('#main')) {
+            renderOperationsCenter();
+          }
+        })
+        .subscribe();
+    }
+  } catch (error) {
+    console.error('[Rifas Admin] No se pudo iniciar el panel:', error);
+    const message = humanError(error, 'No se pudo cargar el panel. Revisa la conexión y vuelve a intentarlo.');
+    login(message);
+  }
 }
 
 function login(errMsg = '') {
@@ -845,8 +866,9 @@ async function home() {
   HOME_BUSY = true;
   try {
     VIEW = 'home';
-    const { data: rs } = await sb.from('raffles').select('*').order('created_at', { ascending: false });
-    RAFFLES_CACHE = rs || [];
+    const { data: rs, error: raffleError } = await sb.from('raffles').select('*').order('created_at', { ascending: false });
+    if (raffleError) throw raffleError;
+    RAFFLES_CACHE = Array.isArray(rs) ? rs : [];
     RID = (RID === 'ALL' || RAFFLES_CACHE.some(x => x.id == RID) ? RID : (RAFFLES_CACHE[0] && RAFFLES_CACHE[0].id)) || null;
     const activeCount = RAFFLES_CACHE.filter(x => x.status == 'activa' && !x.paused).length;
 
