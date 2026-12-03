@@ -8,6 +8,6 @@
  window.RIFAS_THEME_CATALOG=catalog;
  window.applyRifasThemeBundle=function(cfg){
   const preset=catalog[cfg&&cfg.theme];
-  return preset?{...cfg,...preset,theme:preset.theme}:cfg;
+  return preset?{...preset,...cfg,theme:preset.theme}:cfg;
  };
 })();
