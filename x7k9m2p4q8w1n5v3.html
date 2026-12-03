@@ -1679,7 +1679,7 @@ orders = async function(r){
   const allMode = !r;
   host.innerHTML = '<div class="card"><div class="skeleton" style="height:18px;width:40%;margin-bottom:14px;border-radius:10px"></div><div class="skeleton" style="height:72px;margin-bottom:10px;border-radius:16px"></div><div class="skeleton" style="height:72px;margin-bottom:10px;border-radius:16px"></div><div class="skeleton" style="height:72px;border-radius:16px"></div></div>';
 
-  let q = sb.from('orders').select('*,tickets(num),raffles(title,total,status)').eq('status', FLT).order('created_at', {ascending: false}).limit(250);
+  let q = sb.from('orders').select('*').eq('status', FLT).order('created_at', {ascending: false}).limit(250);
   if (!allMode) q = q.eq('raffle_id', r.id);
 
   const {data, error} = await q;
@@ -1693,6 +1693,27 @@ orders = async function(r){
   if (allMode && RID !== 'ALL') return;
 
   const rows = data || [];
+  const ids = rows.map(function(o){ return o.id; });
+  const raffleIds = [...new Set(rows.map(function(o){ return o.raffle_id; }))];
+  const [ticketResult, raffleResult] = await Promise.all([
+    ids.length ? sb.from('tickets').select('raffle_id,order_id,num').in('raffle_id',raffleIds).in('order_id',ids) : Promise.resolve({data:[],error:null}),
+    raffleIds.length ? sb.from('raffles').select('id,title,total,status').in('id',raffleIds) : Promise.resolve({data:[],error:null})
+  ]);
+  if (ticketResult.error || raffleResult.error) {
+    host.innerHTML = '<div class="card"><p class="mu" role="alert">' + esc(humanError(ticketResult.error || raffleResult.error,'No se pudieron cargar los boletos del pedido.')) + '</p></div>';
+    return;
+  }
+  const ticketsByOrder = new Map();
+  (ticketResult.data || []).forEach(function(t){
+    if (!ticketsByOrder.has(t.order_id)) ticketsByOrder.set(t.order_id, []);
+    ticketsByOrder.get(t.order_id).push(t);
+  });
+  const raffleById = new Map((raffleResult.data || []).map(function(x){ return [x.id,x]; }));
+  rows.forEach(function(o){
+    o.tickets = ticketsByOrder.get(o.id) || [];
+    o.raffles = raffleById.get(o.raffle_id) || null;
+  });
+
   const methods = [...new Set(rows.map(x => x.method).filter(Boolean))].sort();
   const currencies = [...new Set(rows.map(x => x.currency || 'VES').filter(Boolean))].sort();
   const titleOf = function(o){ return (o.raffles && o.raffles.title) || (RAFFLES_CACHE.find(x => x.id === o.raffle_id) || {}).title || 'Rifa'; };
