@@ -2,7 +2,6 @@ name = "rifas"
 compatibility_date = "2026-11-29"
 workers_dev = true
 
-# Publica el sitio estático completo desde la raíz del repositorio.
-# .assetsignore excluye migraciones, pruebas, configuración interna y archivos SQL.
+# CI builds a clean public directory from tracked site files before deployment.
 [assets]
-directory = "."
+directory = "./public"
