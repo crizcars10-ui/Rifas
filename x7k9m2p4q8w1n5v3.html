@@ -1313,12 +1313,13 @@ function form(r) {
   applyThemeControls(s.theme||'default');
 
   $('#back').onclick = () => {
+  applyThemeAndFx();
   if (RID === 'ALL' || !RAFFLES_CACHE.some(x => x.id == RID)) {
     RID = (RAFFLES_CACHE[0] && RAFFLES_CACHE[0].id) || null;
   }
   home();
 };
-  $('#cn') && ($('#cn').onclick = () => home());
+  $('#cn') && ($('#cn').onclick = () => { applyThemeAndFx(); home(); });
 
   const totalNow = () => r ? r.total : Math.floor(+$('#tt').value) || 0;
   const tokens = id => $(id).value.split(/[\s,;]+/).filter(Boolean);
