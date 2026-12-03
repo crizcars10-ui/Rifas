@@ -286,7 +286,7 @@ begin
     from public.tickets t where t.raffle_id=v_order.raffle_id and t.order_id=oid;
 
     insert into public.ticket_events(raffle_id,num,order_id,buyer_name,buyer_cedula,buyer_phone,event_type,reason,actor_id)
-    select v_order.raffle_id,t.num,oid,v_order.name,v_order.cedula,v_order.phone,'cancelled',
+    select v_order.raffle_id,t.num,oid,v_order.name,v_order.cedula,v_order.phone,'cancelado',
            coalesce(reason,'Cancelado por administrador'),v_actor
     from public.tickets t where t.raffle_id=v_order.raffle_id and t.order_id=oid;
 
