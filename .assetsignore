@@ -7,4 +7,11 @@
 /vercel.json
 /.gitignore
 /.assetsignore
+/wrangler.jsonc
+/wrangler.toml
+/wrangler.json
+/.wrangler/
+/.git/
+/.env
+/.env.*
 *.sql
