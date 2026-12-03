@@ -798,23 +798,38 @@ function renderRaffles(list) {
 
 async function exportCsv(r) {
   toast('Generando archivo CSV…');
-  const {data} = await sb.from('orders').select('*,tickets(num)').eq('raffle_id', r.id).order('created_at', {ascending: false});
-  if (!data || !data.length) return toast('No hay pedidos para exportar.');
-  const lines = [['Fecha', 'Estado', 'Nombre', 'Cedula', 'Telefono', 'Correo', 'Cantidad', 'Metodo', 'Moneda', 'Monto_Moneda', 'Monto_Bs', 'Referencia', 'Boletos'].join(',')];
-  data.forEach(o => {
-    const nums = (o.tickets || []).map(t => fmtNum(t.num, r.total)).sort().join(' ');
+  const {data: ordersData,error: ordersError} = await sb.from('orders')
+    .select('*').eq('raffle_id',r.id).order('created_at',{ascending:false}).limit(5000);
+  if (ordersError) return toast('No se pudieron consultar los pedidos: ' + ordersError.message);
+  if (!ordersData || !ordersData.length) return toast('No hay pedidos para exportar.');
+
+  const ids = ordersData.map(o => o.id);
+  const {data: ticketData,error: ticketError} = await sb.from('tickets')
+    .select('raffle_id,order_id,num').eq('raffle_id',r.id).in('order_id',ids);
+  if (ticketError) return toast('No se pudieron consultar los boletos: ' + ticketError.message);
+
+  const byOrder = new Map();
+  (ticketData || []).forEach(t => {
+    if (!byOrder.has(t.order_id)) byOrder.set(t.order_id, []);
+    byOrder.get(t.order_id).push(t);
+  });
+
+  const lines = [['Fecha','Estado','Nombre','Cedula','Telefono','Correo','Cantidad','Metodo','Moneda','Monto_Moneda','Monto_Bs','Referencia','Boletos'].join(',')];
+  ordersData.forEach(o => {
+    const nums = (byOrder.get(o.id) || []).map(t => fmtNum(t.num,r.total)).sort().join(' ');
     const cols = [
       new Date(o.created_at).toLocaleString('es-VE'),
-      o.status, o.name, o.cedula, o.phone, o.email || '', o.qty, o.method,
-      o.currency || 'VES', o.amount_currency || o.amount_bs, o.amount_bs, o.ref || '', nums
-    ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`);
+      o.status,o.name,o.cedula,o.phone,o.email || '',o.qty,o.method,
+      o.currency || 'VES',o.amount_currency || o.amount_bs,o.amount_bs,o.ref || '',nums
+    ].map(v => '"' + String(v ?? '').replace(/"/g,'""') + '"');
     lines.push(cols.join(','));
   });
-  const blob = new Blob(['\uFEFF' + lines.join('\n')], {type: 'text/csv;charset=utf-8;'});
+  const blob = new Blob(['\uFEFF' + lines.join('\n')], {type:'text/csv;charset=utf-8;'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `rifa-${r.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.csv`;
+  a.download = 'rifa-' + r.title.replace(/[^a-z0-9]/gi,'_').toLowerCase() + '.csv';
   a.click();
+  URL.revokeObjectURL(a.href);
 }
 
 function closeRaffle(r) {
