@@ -1324,7 +1324,10 @@ function form(r) {
   <p class="mu" id="er" style="color:#fda4af;font-weight:700"></p>`;
 
   const refreshDesignPreview = () => {
-    const cfg = {...SETTINGS,theme:$('#th').value,...readThemeControls()};
+    const controls = readThemeControls();
+    const cfg = {...SETTINGS,theme:$('#th').value,
+      theme_library:{...themeLibrary,[editingThemeKey]:{...(themeLibrary[editingThemeKey]||{}),...controls}},
+      ...controls};
     applyThemeAndFx(cfg);
     const tag=$('#prev-font-tag'); if(tag) tag.textContent=FONT_PRESETS[cfg.font_preset]?.label || 'Manrope';
     const title=$('#prev-title'); if(title) title.style.fontFamily=FONT_PRESETS[cfg.font_preset]?.display || "'Manrope',sans-serif";
@@ -1341,7 +1344,7 @@ function form(r) {
     }
     applyThemeControls(nextKey);
   });
-  ['vstyle','fontp','motionp','soundp','pc','sc','abg','sfx','vibfx','cfx','mqfx','soundvol','hapticstrength','particledensity','transitionspeed','buttonstyle','cardstyle','backgroundstyle'].forEach(id=>{
+  ['vstyle','fontp','motionp','soundp','pc','sc','abg','sfx','vibfx','cfx','mqfx','soundvol','hapticstrength','particledensity','transitionspeed','buttonstyle','cardstyle','backgroundstyle','adminlayout','adminshell','publiclayout','publicraffle','iconpack','iconstyle','typescale','density','navstyle','tablest','chartstyle'].forEach(id=>{
     const el=$('#'+id);if(el)el.addEventListener('change',()=>{refreshDesignPreview();});
   });
   applyThemeControls(s.theme||'default');
@@ -1583,13 +1586,16 @@ async function settingsView() {
   const methods = Array.isArray(s.payment_methods) ? JSON.parse(JSON.stringify(s.payment_methods)) : [];
   const themeLibrary = (s.theme_library && typeof s.theme_library === 'object' && !Array.isArray(s.theme_library)) ? JSON.parse(JSON.stringify(s.theme_library)) : {};
   let editingThemeKey = s.theme || 'default';
-  const themeFields = ['visual_style','font_preset','motion_preset','sound_profile','sound_fx','vibration_fx','animated_bg','cursor_fx','marquee_fx','primary_color','secondary_color','custom_bg_url','sound_volume','haptic_strength','particle_density','transition_speed','button_style','card_style','background_style'];
+  const themeFields = ['visual_style','font_preset','motion_preset','sound_profile','sound_fx','vibration_fx','animated_bg','cursor_fx','marquee_fx','primary_color','secondary_color','custom_bg_url','sound_volume','haptic_strength','particle_density','transition_speed','button_style','card_style','background_style','admin_layout','admin_shell','public_layout','public_raffle_layout','icon_pack','icon_style','type_scale','dashboard_density','navigation_style','table_style','chart_style'];
   const themeBase = {
     visual_style:'glass',font_preset:'manrope',motion_preset:'subtle',sound_profile:'soft',
     sound_fx:true,vibration_fx:true,animated_bg:true,cursor_fx:true,marquee_fx:true,
     primary_color:'#ffb703',secondary_color:'#fb8500',
     custom_bg_url:null,sound_volume:0.18,haptic_strength:'soft',particle_density:'medium',
-    transition_speed:'normal',button_style:'theme',card_style:'theme',background_style:'ambient'
+    transition_speed:'normal',button_style:'theme',card_style:'theme',background_style:'ambient',
+    admin_layout:'bento',admin_shell:'sidebar',public_layout:'product',public_raffle_layout:'grid',
+    icon_pack:'lucide',icon_style:'outline',type_scale:'balanced',dashboard_density:'comfortable',
+    navigation_style:'segmented',table_style:'clean',chart_style:'minimal'
   };
   if (!themeLibrary[s.theme]) {
     const legacyProfile = {};
@@ -1607,7 +1613,13 @@ async function settingsView() {
     particle_density:$('#particledensity')?.value||'medium',
     transition_speed:$('#transitionspeed')?.value||'normal',
     button_style:$('#buttonstyle')?.value||'theme',card_style:$('#cardstyle')?.value||'theme',
-    background_style:$('#backgroundstyle')?.value||'ambient'
+    background_style:$('#backgroundstyle')?.value||'ambient',
+    admin_layout:$('#adminlayout')?.value||'bento',admin_shell:$('#adminshell')?.value||'sidebar',
+    public_layout:$('#publiclayout')?.value||'product',public_raffle_layout:$('#publicraffle')?.value||'grid',
+    icon_pack:$('#iconpack')?.value||'lucide',icon_style:$('#iconstyle')?.value||'outline',
+    type_scale:$('#typescale')?.value||'balanced',dashboard_density:$('#density')?.value||'comfortable',
+    navigation_style:$('#navstyle')?.value||'segmented',table_style:$('#tablest')?.value||'clean',
+    chart_style:$('#chartstyle')?.value||'minimal'
   });
   const applyThemeControls = (key) => {
     const preset=window.RIFAS_THEME_CATALOG?.[key]||{};
@@ -1625,6 +1637,17 @@ async function settingsView() {
     if($('#buttonstyle'))$('#buttonstyle').value=profile.button_style||'theme';
     if($('#cardstyle'))$('#cardstyle').value=profile.card_style||'theme';
     if($('#backgroundstyle'))$('#backgroundstyle').value=profile.background_style||'ambient';
+    if($('#adminlayout'))$('#adminlayout').value=profile.admin_layout||'bento';
+    if($('#adminshell'))$('#adminshell').value=profile.admin_shell||'sidebar';
+    if($('#publiclayout'))$('#publiclayout').value=profile.public_layout||'product';
+    if($('#publicraffle'))$('#publicraffle').value=profile.public_raffle_layout||'grid';
+    if($('#iconpack'))$('#iconpack').value=profile.icon_pack||'lucide';
+    if($('#iconstyle'))$('#iconstyle').value=profile.icon_style||'outline';
+    if($('#typescale'))$('#typescale').value=profile.type_scale||'balanced';
+    if($('#density'))$('#density').value=profile.dashboard_density||'comfortable';
+    if($('#navstyle'))$('#navstyle').value=profile.navigation_style||'segmented';
+    if($('#tablest'))$('#tablest').value=profile.table_style||'clean';
+    if($('#chartstyle'))$('#chartstyle').value=profile.chart_style||'minimal';
     refreshDesignPreview();
   };
 
@@ -1732,6 +1755,42 @@ async function settingsView() {
       <option value="aurora" ${s.visual_style === 'aurora' ? 'selected' : ''}>🌌 Aurora · Gradientes ambientales</option>
       <option value="soft" ${s.visual_style === 'soft' ? 'selected' : ''}>☁️ Soft UI · Profundidad suave</option>
     </select>
+    <h3 class="theme-subheading">Estructura y navegación</h3>
+    <div class="g2">
+      <div><label>Dashboard administrativo</label><select id="adminlayout">
+        <option value="linear">Linear · Producto</option><option value="industrial">Industrial</option><option value="bento">Bento modular</option><option value="editorial">Editorial</option><option value="luxury">Lujo</option><option value="fintech">Fintech</option><option value="motion">Motion Lab</option><option value="clinical">Clínico</option><option value="organic">Orgánico</option><option value="immersive">Inmersivo</option><option value="gallery">Galería</option><option value="console">Consola</option><option value="calm">Sereno</option>
+      </select></div>
+      <div><label>Estructura de navegación</label><select id="adminshell">
+        <option value="sidebar">Barra lateral</option><option value="sidebar-floating">Lateral flotante</option><option value="sidebar-compact">Lateral compacta</option><option value="topbar">Barra superior</option><option value="command">Consola de comandos</option>
+      </select></div>
+      <div><label>Diseño de página pública</label><select id="publiclayout">
+        <option value="product">Producto moderno</option><option value="bold">Impacto</option><option value="immersive">Inmersivo</option><option value="editorial">Editorial</option><option value="cinematic">Cinemático</option><option value="trust">Confianza</option><option value="playful">Expresivo</option><option value="organic">Orgánico</option><option value="portfolio">Galería</option><option value="utility">Funcional</option><option value="calm">Sereno</option>
+      </select></div>
+      <div><label>Tarjetas de rifas públicas</label><select id="publicraffle">
+        <option value="grid">Cuadrícula</option><option value="poster">Póster</option><option value="gallery">Galería</option><option value="catalog">Catálogo</option><option value="showcase">Protagonista</option><option value="data">Datos</option><option value="carousel">Carrusel</option><option value="cards">Tarjetas</option>
+      </select></div>
+      <div><label>Familia de iconos</label><select id="iconpack">
+        <option value="lucide">Lucide</option><option value="tabler">Tabler</option><option value="phosphor">Phosphor</option><option value="solar">Solar</option>
+      </select></div>
+      <div><label>Tratamiento de iconos</label><select id="iconstyle">
+        <option value="outline">Contorno</option><option value="duotone">Dúo tono</option><option value="rounded">Redondeado</option><option value="thin">Fino</option>
+      </select></div>
+      <div><label>Escala tipográfica</label><select id="typescale">
+        <option value="compact">Compacta</option><option value="balanced">Equilibrada</option><option value="expressive">Expresiva</option><option value="editorial">Editorial</option><option value="relaxed">Amplia</option>
+      </select></div>
+      <div><label>Densidad del dashboard</label><select id="density">
+        <option value="compact">Compacta</option><option value="comfortable">Cómoda</option><option value="relaxed">Espaciosa</option>
+      </select></div>
+      <div><label>Estilo de tablas</label><select id="tablest">
+        <option value="clean">Limpias</option><option value="dense">Densas</option><option value="ruled">Con divisiones</option><option value="editorial">Editoriales</option><option value="cards">Filas en tarjetas</option>
+      </select></div>
+      <div><label>Estilo de gráficos</label><select id="chartstyle">
+        <option value="minimal">Minimal</option><option value="line">Líneas</option><option value="bar">Barras</option><option value="area">Áreas</option>
+      </select></div>
+      <div><label>Estilo de navegación</label><select id="navstyle">
+        <option value="segmented">Segmentada</option><option value="topbar">Superior</option><option value="sidebar">Lateral</option><option value="command">Comandos</option>
+      </select></div>
+    </div>
     <label class="chk-row"><input type="checkbox" id="sfx" ${s.sound_fx !== false ? 'checked' : ''}><span>🔊 Micro-sonidos de interfaz (ASMR digital)</span></label>
     <label class="chk-row"><input type="checkbox" id="vibfx" ${s.vibration_fx !== false ? 'checked' : ''}><span>📳 Vibraciones hápticas suaves en toques, selección y confirmaciones</span></label>
     <label class="chk-row"><input type="checkbox" id="cfx" ${s.cursor_fx !== false ? 'checked' : ''}><span>🖱️ Cursor reactivo y botones magnéticos (escritorio)</span></label>
@@ -1771,8 +1830,8 @@ async function settingsView() {
       <div><label>Intensidad háptica</label><select id="hapticstrength"><option value="soft">Suave</option><option value="medium">Media</option><option value="strong">Firme</option></select></div>
       <div><label>Densidad de partículas</label><select id="particledensity"><option value="low">Baja</option><option value="medium" selected>Media</option><option value="high">Alta</option></select></div>
       <div><label>Velocidad de transición</label><select id="transitionspeed"><option value="slow">Lenta</option><option value="normal" selected>Normal</option><option value="fast">Rápida</option></select></div>
-      <div><label>Estilo de botones</label><select id="buttonstyle"><option value="theme">Propio del tema</option><option value="soft">Suave</option><option value="solid">Sólido</option><option value="outline">Contorno</option></select></div>
-      <div><label>Estilo de tarjetas</label><select id="cardstyle"><option value="theme">Propio del tema</option><option value="glass">Cristal</option><option value="flat">Plano</option><option value="elevated">Elevado</option></select></div>
+      <div><label>Estilo de botones</label><select id="buttonstyle"><option value="theme">Propio del tema</option><option value="gradient">Degradado</option><option value="soft">Suave</option><option value="solid">Sólido</option><option value="outline">Contorno</option></select></div>
+      <div><label>Estilo de tarjetas</label><select id="cardstyle"><option value="theme">Propio del tema</option><option value="layered">Capas</option><option value="outlined">Contorno</option><option value="glass">Cristal</option><option value="flat">Plano</option><option value="elevated">Elevado</option></select></div>
       <div><label>Atmósfera de fondo</label><select id="backgroundstyle"><option value="ambient">Gradientes ambientales</option><option value="particles">Partículas</option><option value="aurora">Aurora</option><option value="static">Estático</option></select></div>
     </div>
     <label style="margin-top:16px">Fondo personalizado (imagen o GIF)</label>
