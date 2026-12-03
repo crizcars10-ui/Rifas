@@ -1122,8 +1122,14 @@ function form(r) {
   };
   const themeSelect=$('#th');
   if(themeSelect) themeSelect.addEventListener('change',()=>{
-    themeLibrary[themeSelect.value]={...(themeLibrary[themeSelect.value]||{}),...themeBase,...(window.RIFAS_THEME_CATALOG?.[themeSelect.value]||{})};
-    applyThemeControls(themeSelect.value);
+    const previousKey = s.theme || 'default';
+    themeLibrary[previousKey] = {...(themeLibrary[previousKey]||{}), ...readThemeControls()};
+    const nextKey = themeSelect.value;
+    if (!themeLibrary[nextKey]) {
+      const preset = window.RIFAS_THEME_CATALOG?.[nextKey] || {};
+      themeLibrary[nextKey] = {...themeBase, ...preset};
+    }
+    applyThemeControls(nextKey);
   });
   ['vstyle','fontp','motionp','soundp','pc','sc','abg','sfx','vibfx','cfx','mqfx','soundvol','hapticstrength','particledensity','transitionspeed','buttonstyle','cardstyle','backgroundstyle'].forEach(id=>{
     const el=$('#'+id);if(el)el.addEventListener('change',()=>{refreshDesignPreview();});
@@ -1369,6 +1375,11 @@ async function settingsView() {
     custom_bg_url:null,sound_volume:0.18,haptic_strength:'soft',particle_density:'medium',
     transition_speed:'normal',button_style:'theme',card_style:'theme',background_style:'ambient'
   };
+  if (!themeLibrary[s.theme]) {
+    const legacyProfile = {};
+    themeFields.forEach(key => { if (s[key] !== undefined && s[key] !== null) legacyProfile[key] = s[key]; });
+    themeLibrary[s.theme] = {...themeBase, ...legacyProfile};
+  }
   const readThemeControls = () => ({
     visual_style:$('#vstyle').value,font_preset:$('#fontp').value,motion_preset:$('#motionp').value,
     sound_profile:$('#soundp').value,sound_fx:$('#sfx').checked,vibration_fx:$('#vibfx').checked,
@@ -1627,7 +1638,7 @@ if (bf) {
       font_preset: $('#fontp').value,
       motion_preset: $('#motionp').value,
       sound_profile: $('#soundp').value,
-      theme_library: {...themeLibrary, [$('#th').value]: {...(themeLibrary[$('#th').value]||{}), ...readThemeControls()}},
+      theme_library: {...themeLibrary, [$('#th').value]: {...(themeLibrary[$('#th').value]||{}), ...readThemeControls(), custom_bg_url: bg}},
       sound_fx: $('#sfx').checked,
       vibration_fx: $('#vibfx').checked,
       cursor_fx: $('#cfx').checked,
