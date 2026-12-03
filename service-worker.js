@@ -1,11 +1,39 @@
 /* Rifas — shell rápido: HTML actualizado y recursos estáticos servidos desde caché. */
 'use strict';
-const CACHE_NAME='rifas-shell-v21';
+const CACHE_NAME='rifas-shell-v22';
 const HTML_PATHS=new Set(['/','/index.html','/x7k9m2p4q8w1n5v3.html']);
 const ASSET_PATHS=new Set(['/config.js','/brand-system.css','/brand-interactions.js','/theme-catalog.js']);
 const SDK_HOST='cdn.jsdelivr.net';
 const SDK_PATH='/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
 const SHELL=['/','/index.html','/config.js','/brand-system.css','/brand-interactions.js','/theme-catalog.js','/x7k9m2p4q8w1n5v3.html','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'];
+
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (_) {}
+  const title = String(data.title || 'Novedades de la rifa').slice(0, 80);
+  const options = {
+    body: String(data.body || 'Hay novedades en nuestra plataforma.').slice(0, 240),
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
+    data: { url: data.url || '/' },
+    tag: data.campaignId ? 'rifas-' + data.campaignId : 'rifas-update',
+    renotify: false
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || '/', self.location.origin);
+  if (target.origin !== self.location.origin) return;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of windows) {
+      if ('focus' in client) { await client.navigate(target.href); return client.focus(); }
+    }
+    return self.clients.openWindow(target.href);
+  })());
+});
+
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE_NAME);
  await Promise.all(SHELL.map(async url=>{try{
