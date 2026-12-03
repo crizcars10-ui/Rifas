@@ -13,7 +13,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Bungee&family=Cinzel:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800;900&family=Manrope:wght@400;500;600;700;800&family=Orbitron:wght@500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&family=Playfair+Display:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-<script src="https://unpkg.com/@lottiefiles/dotlottie-wc@0.6.2/dist/dotlottie-wc.js" type="module"></script>
  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" media="print" onload="this.media='all'">
 <style>
 /* ==========================================================================
@@ -902,7 +901,6 @@ body[data-interface="public"] .bot{
 }
 
 </style>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bungee&family=Cinzel:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&family=Playfair+Display:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="brand-system.css">
 <script src="/theme-catalog.js"></script>
 
@@ -2081,7 +2079,7 @@ function histHtml(p) {
   return `<h2 style="margin-top:30px">🏁 Sorteos finalizados</h2>${p.map(r => {
     const soldOutText = esc(r.sold_out_label || SETTINGS?.sold_out_label || 'AGOTADA');
     return `<div class="card past-card" data-id="${r.id}" style="padding:0;overflow:hidden;cursor:pointer">
-      ${r.image_url ? `<img src="${esc(mediaUrl(r.image_url))}" alt="" style="width:100%;height:160px;object-fit:cover;display:block">` : ''}
+      ${r.image_url ? `<img src="${esc(mediaUrl(r.image_url))}" alt="" loading="lazy" decoding="async" style="width:100%;height:160px;object-fit:cover;display:block">` : ''}
       <div style="padding:16px">
         <div class="row" style="justify-content:space-between;align-items:center;gap:8px"><b style="font-size:1.1rem">${esc(r.title)}</b><span class="badge-sold">${soldOutText}</span></div>
         <div style="margin-top:8px;font-weight:800;color:var(--ac)">${bs((r.price_usd || 0) * (r.rate || 1))} <span class="mu" style="font-weight:500">/ $${r.price_usd || 0}</span></div>
@@ -2676,8 +2674,8 @@ function setupAdminHold() {
 
 load().catch(() => { if (!R) restoreOfflineSnapshot(); });
 sb.channel('r').on('postgres_changes', {event: '*', schema: 'public', table: 'raffles'}, () => { clearTimeout(RT); RT = setTimeout(() => load().catch(() => {}), 1500); }).subscribe();
-setInterval(() => load().catch(() => {}), 30000);
-setInterval(() => { if (PENDING && !busy()) load().catch(() => {}); }, 2000);
+setInterval(() => { if (!document.hidden) load().catch(() => {}); }, 30000);
+setInterval(() => { if (PENDING && !document.hidden && !busy()) load().catch(() => {}); }, 8000);
 $('#dlg').addEventListener('close', () => {
   if (DRAFT.url) { URL.revokeObjectURL(DRAFT.url); DRAFT.url = null; }
   if (R) { fixState(R); renderBody(); }
