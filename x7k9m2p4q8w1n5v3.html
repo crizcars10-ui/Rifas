@@ -1085,7 +1085,7 @@ function closeRaffle(r) {
     <label class="chk-row"><input type="checkbox" id="sh" ${r.show_public_history !== false ? 'checked' : ''}><span>Mostrar esta rifa en el historial público</span></label>
     <div class="row" style="margin-top:20px">
       <button id="cx" style="flex:1;padding:14px;border-radius:14px">Cancelar</button>
-      <button class="no" id="ok" data-permission="raffles.manage" style="flex:1;padding:14px;border-radius:14px">Finalizar ahora</button>
+      <button class="no" id="ok" data-permission="draws.manage" style="flex:1;padding:14px;border-radius:14px">Finalizar ahora</button>
     </div>
   </div>`;
   document.body.appendChild(modal);
@@ -1141,7 +1141,7 @@ function confirmDelete(r) {
     <input id="conf" placeholder="BORRAR" autocomplete="off" style="text-align:center;font-size:1.2rem;font-weight:900;letter-spacing:.1em">
     <div class="row" style="margin-top:20px">
       <button id="cx" style="flex:1;padding:14px;border-radius:14px">Cancelar</button>
-      <button class="no" id="ok" style="flex:1;padding:14px;border-radius:14px" disabled>Eliminar para siempre</button>
+      <button class="no" id="ok" data-permission="raffles.manage" style="flex:1;padding:14px;border-radius:14px" disabled>Eliminar para siempre</button>
     </div>
   </div>`;
   document.body.appendChild(modal);
