@@ -339,6 +339,8 @@ body.dp-motion-playful button:active,body.dp-motion-playful .cta:active{transfor
 @media(max-width:760px){.ops-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ops-columns{grid-template-columns:1fr}}@media(max-width:420px){.ops-intro{align-items:flex-start}.ops-stat{padding:13px 11px}.ops-stat strong{font-size:1.35rem}.ops-activity{align-items:flex-start}}
 
 .theme-preview-admin{display:grid;grid-template-columns:112px minmax(0,1fr);gap:10px;margin-top:16px;padding:10px;border:1px solid var(--rim-light);border-radius:16px;background:color-mix(in srgb,var(--card-solid) 78%,transparent);text-align:left;overflow:hidden}.theme-preview-sidebar{display:flex;flex-direction:column;gap:8px;padding:9px 7px;border-right:1px solid var(--line);font-size:.68rem;color:var(--mu)}.theme-preview-sidebar>b{color:var(--tx);font-size:.7rem}.theme-preview-sidebar small{color:var(--ac);font-size:.55rem}.theme-preview-sidebar span{padding:6px;border-radius:7px}.theme-preview-sidebar .is-active{background:color-mix(in srgb,var(--ac) 18%,transparent);color:var(--ac)}.theme-preview-workspace{min-width:0}.theme-preview-workspace>div:first-child{font-size:.75rem}.theme-preview-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}.theme-preview-kpis span{padding:8px 5px;border:1px solid var(--line);border-radius:9px;background:var(--card);min-width:0}.theme-preview-kpis small,.theme-preview-kpis b{display:block}.theme-preview-kpis small{font-size:.56rem;color:var(--mu)}.theme-preview-kpis b{font-size:.85rem;color:var(--ac)}.theme-preview-line{display:flex;align-items:end;gap:5px;height:32px;padding:0 4px;border-bottom:1px solid var(--line)}.theme-preview-line i{display:block;flex:1;height:35%;border-radius:4px 4px 0 0;background:var(--ac);opacity:.8}.theme-preview-line i:nth-child(2){height:85%;background:var(--ac2)}.theme-preview-line i:nth-child(3){height:60%}.theme-preview-table{display:grid;grid-template-columns:1fr;gap:5px;margin-top:8px;font-size:.58rem}.theme-preview-table span{color:var(--mu);font-weight:800}.theme-preview-table b{padding:5px 7px;border-radius:6px;background:color-mix(in srgb,var(--card) 80%,transparent);font-weight:600}@media(max-width:420px){.theme-preview-admin{grid-template-columns:86px minmax(0,1fr);gap:6px;padding:7px}.theme-preview-sidebar{font-size:.6rem}}
+
+.finance-filter{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:12px;margin:14px 0}.finance-filter label{margin-top:0}.finance-filter input{margin-bottom:0}.finance-filter button{height:46px}.finance-grid{margin-top:12px}.finance-bars{display:grid;gap:9px;margin-top:12px}.finance-bar-row{display:grid;grid-template-columns:54px minmax(30px,1fr) auto;align-items:center;gap:8px;font-size:.7rem}.finance-bar-row>span{color:var(--mu)}.finance-bar-row>div{height:9px;background:color-mix(in srgb,var(--ac) 12%,transparent);border-radius:99px;overflow:hidden}.finance-bar-row i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2));border-radius:99px}.finance-bar-row>b{font-size:.68rem;white-space:nowrap}.finance-method{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:.82rem}.finance-method b{color:var(--ac)}@media(max-width:520px){.finance-filter{grid-template-columns:1fr 1fr}.finance-filter button{grid-column:1/-1;width:100%}.finance-bar-row{grid-template-columns:46px minmax(20px,1fr) auto;gap:6px}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bungee&family=Cinzel:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&family=Playfair+Display:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="brand-system.css">
@@ -701,6 +703,47 @@ async function renderOperationsCenter() {
   }
 }
 
+async function renderFinanceCenter(fromDate=null,toDate=null) {
+  VIEW='finance';const host=$('#main');if(!host)return;
+  const pad=n=>String(n).padStart(2,'0');
+  const localDate=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  const today=new Date(),startDefault=new Date(today);startDefault.setDate(today.getDate()-29);
+  const from=fromDate||localDate(startDefault),to=toDate||localDate(today);
+  const renderError=msg=>{host.innerHTML='<div class="card"><h2>No se pudo cargar el informe</h2><p class="mu">'+esc(msg)+'</p><button class="mini-btn" id="finance-retry">Reintentar</button></div>';$('#finance-retry')?.addEventListener('click',()=>renderFinanceCenter(from,to));};
+  host.innerHTML='<div class="card"><p class="mu">Calculando métricas financieras…</p></div>';
+  const fromTs=new Date(from+'T00:00:00'),toExclusive=new Date(to+'T00:00:00');toExclusive.setDate(toExclusive.getDate()+1);
+  if(!Number.isFinite(fromTs.getTime())||!Number.isFinite(toExclusive.getTime())||fromTs>=toExclusive){renderError('Selecciona un rango de fechas válido.');return;}
+  if(toExclusive-fromTs>366*24*60*60*1000){renderError('El rango máximo permitido es de 366 días.');return;}
+  try{
+    const {data,error}=await sb.rpc('admin_metrics_snapshot',{p_from:fromTs.toISOString(),p_to:toExclusive.toISOString()});
+    if(error)throw error;
+    const m=data||{},daily=Array.isArray(m.daily)?m.daily:[],methods=m.by_method&&typeof m.by_method==='object'?m.by_method:{};
+    const maxGross=Math.max(1,...daily.map(d=>Number(d.gross_bs)||0));
+    const methodRows=Object.entries(methods).sort((a,b)=>Number(b[1])-Number(a[1]));
+    host.innerHTML=`
+      <section class="ops-intro"><div><span class="ops-eyebrow">CONTROL FINANCIERO</span><h2>Finanzas y recaudación</h2><p class="mu">Solo incluye pedidos aprobados para calcular ingresos.</p></div><button class="mini-btn" id="finance-refresh">↻ Actualizar</button></section>
+      <div class="card finance-filter"><div><label for="finance-from">Desde</label><input type="date" id="finance-from" value="${esc(from)}"></div><div><label for="finance-to">Hasta</label><input type="date" id="finance-to" value="${esc(to)}"></div><button class="ac" id="finance-apply">Aplicar período</button></div>
+      <div class="ops-grid finance-grid">
+        <article class="ops-stat"><span>Recaudación aprobada</span><strong>${bs(m.gross_bs||0)}</strong><small>En bolívares registrados</small></article>
+        <article class="ops-stat"><span>Pedidos aprobados</span><strong>${Number(m.orders_approved||0).toLocaleString('es-VE')}</strong><small>${Number(m.orders_pending||0)} pendientes · ${Number(m.orders_cancelled||0)} cancelados</small></article>
+        <article class="ops-stat"><span>Boletos confirmados</span><strong>${Number(m.approved_tickets||0).toLocaleString('es-VE')}</strong><small>Solo pedidos aprobados</small></article>
+        <article class="ops-stat"><span>Compradores</span><strong>${Number(m.buyers_approved||0).toLocaleString('es-VE')}</strong><small>Identidades únicas con compra aprobada</small></article>
+        <article class="ops-stat"><span>Pedidos totales</span><strong>${Number(m.orders_total||0).toLocaleString('es-VE')}</strong><small>Dentro del período seleccionado</small></article>
+      </div>
+      <div class="ops-columns">
+        <section class="card ops-panel"><h2>Recaudación diaria</h2><p class="mu">Monto aprobado por día · Bs</p>
+          ${daily.length?'<div class="finance-bars">'+daily.map(d=>'<div class="finance-bar-row"><span>'+new Date(d.date+'T12:00:00').toLocaleDateString('es-VE',{day:'2-digit',month:'short'})+'</span><div><i style="width:'+Math.max(2,Math.min(100,(Number(d.gross_bs||0)/maxGross)*100))+'%"></i></div><b>'+bs(d.gross_bs||0)+'</b></div>').join('')+'</div>':'<p class="mu">No hay operaciones en este período.</p>'}
+        </section>
+        <section class="card ops-panel"><h2>Pagos por método</h2><p class="mu">Pedidos aprobados agrupados por método</p>
+          ${methodRows.length?methodRows.map(([name,total])=>'<div class="finance-method"><span>'+esc(name)+'</span><b>'+Number(total).toLocaleString('es-VE')+'</b></div>').join(''):'<p class="mu">Sin pagos aprobados en el período.</p>'}
+        </section>
+      </div>
+      <p class="ops-footnote">Informe de lectura protegido por la autorización administrativa de Supabase. Los importes se suman desde amount_bs; no se convierten divisas ni se estiman comisiones.</p>`;
+    const apply=()=>renderFinanceCenter($('#finance-from').value,$('#finance-to').value);
+    $('#finance-apply')?.addEventListener('click',apply);$('#finance-refresh')?.addEventListener('click',apply);
+  }catch(error){renderError(error?.message||'Error de consulta financiera.');}
+}
+
 async function home() {
   if (HOME_BUSY) return;
   HOME_BUSY = true;
@@ -725,6 +768,7 @@ async function home() {
     <div class="tabs">
       <button class="on" data-tab="operaciones">Centro</button><button data-tab="rifas">Rifas</button>
       <button data-tab="pedidos">Pedidos</button>
+      <button data-tab="finanzas">Finanzas</button>
       <button data-tab="buscar">Compradores</button>
     </div>
 
@@ -765,6 +809,8 @@ async function home() {
         };
         $('#ord-raffle').onchange = goOrd;
         goOrd();
+      } else if (b.dataset.tab === 'finanzas') {
+        renderFinanceCenter();
       } else if (b.dataset.tab === 'buscar') {
         renderBuyerSearch();
       }
