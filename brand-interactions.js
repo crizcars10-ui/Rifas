@@ -1,60 +1,55 @@
-/* RIFAS — audio de interfaz del panel privado.
-   Perfiles compartidos con la vista pública; Web Audio sin archivos externos. */
+/* RIFAS — sonidos ASMR digitales y respuesta háptica ligera, compartidos por ambas interfaces. */
 (() => {
   'use strict';
-  let context = null;
-  let lastPlayed = 0;
+  let context = null, lastPlayed = 0, lastBuzz = 0;
   const readSettings = () => {
     try { return JSON.parse(localStorage.getItem('app_settings_cache') || '{}'); }
     catch (_) { return {}; }
   };
-  const enabled = () => {
-    const settings = readSettings();
-    const control = document.querySelector('#sfx');
-    if (control) return control.checked && settings.sound_profile !== 'off';
-    return settings.sound_fx !== false && settings.sound_profile !== 'off';
+  const soundEnabled = () => {
+    const s = readSettings(), control = document.querySelector('#sfx');
+    return control ? control.checked && s.sound_profile !== 'off' : s.sound_fx !== false && s.sound_profile !== 'off';
   };
-  const play = (kind) => {
-    if (!enabled()) return;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    const nowMs = performance.now();
-    if (nowMs - lastPlayed < 75) return;
-    lastPlayed = nowMs;
+  const vibrationEnabled = () => {
+    const s = readSettings(), control = document.querySelector('#vibfx');
+    return control ? control.checked : s.vibration_fx !== false;
+  };
+  const buzz = kind => {
+    if (!vibrationEnabled() || !navigator.vibrate) return;
+    const now = performance.now(); if (now - lastBuzz < 65) return; lastBuzz = now;
+    const patterns = {tap:8,pick:12,success:[18,28,18],error:[24,35,24]};
+    try { navigator.vibrate(patterns[kind] || 8); } catch (_) {}
+  };
+  const play = kind => {
+    if (!soundEnabled()) return;
+    const nowMs = performance.now(); if (nowMs - lastPlayed < 65) return; lastPlayed = nowMs;
     try {
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass) return;
-      if (!context) context = new AudioContextClass();
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      if (!context) context = new AC();
       if (context.state === 'suspended') context.resume().catch(() => {});
-      const now = context.currentTime;
-      const oscillator = context.createOscillator();
-      const gain = context.createGain();
-      const settings = readSettings();
-      const profile = settings.sound_profile || 'soft';
-      const success = kind === 'success';
-      oscillator.type = profile === 'tactile' ? 'triangle' : 'sine';
-      const start = success ? (profile === 'crystal' ? 880 : 660) : (profile === 'crystal' ? 560 : 390);
-      const end = success ? (profile === 'crystal' ? 1320 : 990) : (profile === 'tactile' ? 300 : 310);
-      const duration = success ? .16 : .06;
-      oscillator.frequency.setValueAtTime(start, now);
-      oscillator.frequency.exponentialRampToValueAtTime(end, now + duration);
-      gain.gain.setValueAtTime(success ? (profile === 'tactile' ? .03 : .035) : .018, now);
-      gain.gain.exponentialRampToValueAtTime(.0001, now + duration + .025);
-      oscillator.connect(gain);
-      gain.connect(context.destination);
-      oscillator.start(now);
-      oscillator.stop(now + duration + .03);
-    } catch (_) { /* Audio opcional: nunca bloquea las acciones. */ }
+      const profile = readSettings().sound_profile || 'soft';
+      const notes = kind === 'success' ? (profile === 'crystal' ? [784,1174,1568] : [523,784,1046])
+        : kind === 'error' ? [260,190] : kind === 'pick' ? [660,880] : [profile === 'tactile' ? 420 : 540];
+      const duration = kind === 'success' ? .12 : .065;
+      notes.forEach((hz,i) => {
+        const at=context.currentTime+i*duration*.72, osc=context.createOscillator(), gain=context.createGain();
+        osc.type=profile==='tactile'?'triangle':'sine'; osc.frequency.setValueAtTime(hz,at);
+        osc.frequency.exponentialRampToValueAtTime(hz*(kind==='error'?.82:1.035),at+duration);
+        gain.gain.setValueAtTime(profile==='tactile'?.018:profile==='crystal'?.025:.016,at);
+        gain.gain.exponentialRampToValueAtTime(.0001,at+duration+.025);
+        osc.connect(gain);gain.connect(context.destination);osc.start(at);osc.stop(at+duration+.03);
+      });
+    } catch (_) {}
   };
-  document.addEventListener('pointerdown', (event) => {
-    const button = event.target.closest('button,[role="button"]');
-    if (!button || button.disabled || button.getAttribute('aria-disabled') === 'true') return;
-    if (button.matches('[type="checkbox"],[type="radio"]')) return;
-    play(button.classList.contains('ok') || button.classList.contains('ac') ? 'success' : 'tap');
-  }, {capture:true,passive:true});
-  document.addEventListener('change', (event) => {
-    if (event.target.matches('#sfx')) {
-      try { localStorage.setItem('rifas_sound_fx', event.target.checked ? 'on' : 'off'); } catch (_) {}
-      if (event.target.checked) play('success');
-    }
+  document.addEventListener('pointerdown', event => {
+    const button=event.target.closest('button,[role="button"],a.action');
+    if(!button||button.disabled||button.getAttribute('aria-disabled')==='true')return;
+    const kind=button.matches('.ok,.ac,[data-feedback="success"]')?'success':button.matches('[data-feedback="pick"]')?'pick':'tap';
+    buzz(kind); play(kind);
+  },{capture:true,passive:true});
+  document.addEventListener('change',event=>{
+    if(event.target.matches('#sfx')) { try{localStorage.setItem('rifas_sound_fx',event.target.checked?'on':'off')}catch(_){} if(event.target.checked)play('success'); }
+    if(event.target.matches('#vibfx') && event.target.checked) buzz('success');
   });
+  window.RifasFeedback = {play,buzz};
 })();
