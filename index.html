@@ -873,6 +873,7 @@ body.dp-motion-playful button:active,body.dp-motion-playful .cta:active{transfor
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Syne:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="brand-system.css">
+<script src="/theme-catalog.js"></script>
 
 </head>
 <body data-interface="public">
@@ -1287,6 +1288,7 @@ function saveBuyerProfile() {
 // FX Y TEMAS DINÁMICOS (CON CONTROL DE ANIMACIÓN, FONDO CUSTOM Y PARTÍCULAS)
 // ==========================================================================
 function applyThemeAndFx() {
+  if (window.applyRifasThemeBundle && SETTINGS) SETTINGS = window.applyRifasThemeBundle(SETTINGS);
   const theme = SETTINGS?.theme || 'default';
   const animBg = SETTINGS?.animated_bg !== false;
   const isLightTheme = theme === 'blanco' || theme === 'arena';
