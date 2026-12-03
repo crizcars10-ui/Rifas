@@ -426,6 +426,83 @@ set sold_count = coalesce((
       where t.raffle_id=r.id and o.status='pendiente'
     ),0);
 
+
+-- 11) RPC de comprobación de referencia: evita SELECT público sobre órdenes/PII.
+create or replace function public.order_reference_exists(p_ref text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog, public
+as $
+  select exists(
+    select 1 from public.orders o
+    where lower(o.ref)=lower(btrim(p_ref))
+      and o.status <> 'cancelado'
+  );
+$;
+
+-- 12) Consulta de compras por cédula sin exponer acceso directo a orders.
+-- La salida no incluye cédula, teléfono ni correo; los números se leen del inventario
+-- activo o de la bitácora si el pedido fue cancelado.
+drop function if exists public.my_orders(text);
+create function public.my_orders(ced text)
+returns table(
+  id uuid, raffle text, raffle_id uuid, qty integer, status text,
+  amount_bs numeric, amount_currency numeric, currency text,
+  nums integer[], total integer, created_at timestamptz
+)
+language sql
+stable
+security definer
+set search_path = pg_catalog, public
+as $
+  select o.id, r.title, o.raffle_id, o.qty, o.status,
+         o.amount_bs, o.amount_currency, o.currency,
+         coalesce(active.nums, history.nums, '{}'::integer[]),
+         r.total, o.created_at
+  from public.orders o
+  join public.raffles r on r.id=o.raffle_id
+  left join lateral (
+    select array_agg(t.num order by t.num) nums
+    from public.tickets t
+    where t.raffle_id=o.raffle_id and t.order_id=o.id
+  ) active on true
+  left join lateral (
+    select array_agg(h.ticket_num order by h.ticket_num) nums
+    from public.ticket_history h
+    where h.raffle_id=o.raffle_id and h.order_id=o.id
+      and h.action in ('reserved','approved','cancelled')
+  ) history on true
+  where length(btrim(coalesce(ced,''))) between 4 and 40
+    and regexp_replace(o.cedula,'[^[:alnum:]]','','g')
+        = regexp_replace(btrim(ced),'[^[:alnum:]]','','g')
+  order by o.created_at desc
+  limit 50;
+$;
+
+-- 13) Inventario ocupado real, no vista materializada antigua.
+create or replace function public.get_taken_tickets(r uuid)
+returns integer[]
+language sql
+stable
+security definer
+set search_path = pg_catalog, public
+as $
+  select coalesce(array_agg(t.num order by t.num),'{}'::integer[])
+  from public.tickets t
+  join public.orders o on o.id=t.order_id
+  where t.raffle_id=r and o.status in ('pendiente','aprobado');
+$;
+
+-- 14) El cliente solo puede preguntar si una referencia está usada.
+revoke all on function public.order_reference_exists(text) from public;
+grant execute on function public.order_reference_exists(text) to anon,authenticated;
+revoke all on function public.my_orders(text) from public;
+grant execute on function public.my_orders(text) to anon,authenticated;
+revoke all on function public.get_taken_tickets(uuid) from public;
+grant execute on function public.get_taken_tickets(uuid) to anon,authenticated;
+
 -- 9) RLS: datos personales y pedidos solo visibles por administradores.
 alter table public.orders enable row level security;
 alter table public.tickets enable row level security;
