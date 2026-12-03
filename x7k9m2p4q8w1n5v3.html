@@ -1354,6 +1354,7 @@ function form(r) {
     const el=$('#'+id);if(el)el.addEventListener('change',()=>{refreshDesignPreview();});
   });
   applyThemeControls(s.theme||'default');
+  $('#bgf')?.addEventListener('change',()=>{if($('#bgf').files?.length){$('#backgroundstyle').value='custom';refreshDesignPreview();}});
 
   $('#back').onclick = () => {
   applyThemeAndFx();
@@ -1838,7 +1839,7 @@ async function settingsView() {
       <div><label>Velocidad de transición</label><select id="transitionspeed"><option value="slow">Lenta</option><option value="normal" selected>Normal</option><option value="fast">Rápida</option></select></div>
       <div><label>Estilo de botones</label><select id="buttonstyle"><option value="theme">Propio del tema</option><option value="gradient">Degradado</option><option value="soft">Suave</option><option value="solid">Sólido</option><option value="outline">Contorno</option></select></div>
       <div><label>Estilo de tarjetas</label><select id="cardstyle"><option value="theme">Propio del tema</option><option value="layered">Capas</option><option value="outlined">Contorno</option><option value="glass">Cristal</option><option value="flat">Plano</option><option value="elevated">Elevado</option></select></div>
-      <div><label>Atmósfera de fondo</label><select id="backgroundstyle"><option value="ambient">Gradientes ambientales</option><option value="particles">Partículas</option><option value="aurora">Aurora</option><option value="static">Estático</option></select></div>
+      <div><label>Atmósfera de fondo</label><select id="backgroundstyle"><option value="ambient">Gradientes ambientales</option><option value="particles">Partículas</option><option value="aurora">Aurora</option><option value="static">Estático</option><option value="custom">Imagen o GIF propio</option></select></div>
     </div>
     <label style="margin-top:16px">Fondo personalizado (imagen o GIF)</label>
     <input id="bgf" type="file" accept="image/*" style="padding:10px">
