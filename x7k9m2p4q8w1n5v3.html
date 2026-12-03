@@ -2145,7 +2145,7 @@ orders = async function(r){
           (wa ? '<a href="https://wa.me/' + wa + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener noreferrer"><button type="button" style="border-radius:10px">WhatsApp</button></a>' : '') +
           (o.status === 'pendiente' ? '<button type="button" class="ok" data-permission="payments.review" data-approve="' + o.id + '" style="border-radius:10px">Aprobar</button><button type="button" class="no" data-permission="payments.review" data-cancel="' + o.id + '" style="border-radius:10px">Cancelar</button>' : '') +
          (o.status === 'aprobado' ? '<button type="button" class="no" data-permission="payments.review" data-cancel="' + o.id + '" style="border-radius:10px">Cancelar</button>' : '') +
-          (o.status === 'cancelado' ? '<button type="button" class="ac" data-regen="' + o.id + '" style="border-radius:10px">Regenerar</button>' : '') +
+          (o.status === 'cancelado' ? '<button type="button" class="ac" data-permission="tickets.manage" data-regen="' + o.id + '" style="border-radius:10px">Regenerar</button>' : '') +
         '</div></article>';
     }).join('') || '<div class="card"><p class="mu" style="text-align:center;padding:20px">No hay pedidos que coincidan.</p></div>';
 
