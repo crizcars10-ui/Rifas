@@ -693,7 +693,7 @@ returns integer
 language plpgsql
 security definer
 set search_path = pg_catalog, public
-as $
+as $$
 declare v_id uuid; v_qty integer; v_released integer := 0;
 begin
   for v_id,v_qty in
@@ -709,7 +709,7 @@ begin
   end loop;
   return v_released;
 end;
-$;
+$$;
 
 -- 17) Cerrar RPCs internas obsoletas que podían forzar escaneos masivos.
 revoke all on function public.tickets_available(uuid) from public,anon,authenticated;
