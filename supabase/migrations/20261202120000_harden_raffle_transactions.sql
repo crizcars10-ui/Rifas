@@ -1,0 +1,466 @@
+-- Rifas: integridad transaccional, permisos y auditoría
+-- Proyecto: dyzlprijwoxyxvynlkai
+-- Esta migración se ejecuta SOLO después de revisar el preflight.
+-- No elimina tablas antiguas ni vistas materializadas.
+
+begin;
+
+-- 1) Preflight: no crear el índice único si los datos ya están duplicados.
+do $$
+begin
+  if exists (
+    select 1 from public.tickets
+    group by raffle_id, num having count(*) > 1
+  ) then
+    raise exception 'ABORTADO: existen boletos duplicados por (raffle_id,num). Resolver duplicados antes de continuar.';
+  end if;
+
+  if exists (
+    select 1 from public.tickets t
+    left join public.raffles r on r.id=t.raffle_id
+    where r.id is null or t.num < 0 or t.num >= r.total
+  ) then
+    raise exception 'ABORTADO: existen boletos huérfanos o fuera del rango de su rifa.';
+  end if;
+
+  if exists (
+    select 1 from public.tickets t
+    left join public.orders o on o.id=t.order_id
+    where o.id is null
+  ) then
+    raise exception 'ABORTADO: existen boletos cuyo pedido no existe.';
+  end if;
+end $$;
+
+-- 2) Garantía física contra dos compras del mismo número.
+create unique index if not exists tickets_raffle_num_uq
+  on public.tickets (raffle_id, num);
+
+create index if not exists tickets_order_id_idx
+  on public.tickets (order_id);
+
+create index if not exists ticket_history_raffle_num_time_idx
+  on public.ticket_history (raffle_id, ticket_num, created_at desc);
+
+create index if not exists orders_raffle_status_created_idx
+  on public.orders (raffle_id, status, created_at desc);
+
+-- 3) Reserva de boletos: la restricción UNIQUE arbitra las carreras concurrentes.
+-- No recorre generate_series(0,total-1) para cada compra.
+create or replace function public.create_order(
+  r uuid, ced text, nm text, ph text, st text,
+  q integer, mth text, pick integer[] default null
+) returns uuid
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  v_raffle public.raffles%rowtype;
+  v_order_id uuid;
+  v_nums integer[] := '{}'::integer[];
+  v_added integer;
+  v_attempt integer := 0;
+  v_currency_amount numeric;
+begin
+  if r is null or q is null or q < 1 then
+    raise exception 'Datos de compra inválidos' using errcode='22023';
+  end if;
+  if nullif(btrim(ced),'') is null or length(btrim(ced)) > 40
+     or nullif(btrim(nm),'') is null or length(btrim(nm)) > 160
+     or nullif(btrim(ph),'') is null or length(btrim(ph)) > 40
+     or nullif(btrim(mth),'') is null or length(btrim(mth)) > 80 then
+    raise exception 'Completa correctamente los datos del comprador' using errcode='22023';
+  end if;
+
+  select * into v_raffle
+  from public.raffles
+  where id=r
+  for share;
+
+  if not found then raise exception 'Rifa no encontrada' using errcode='P0001'; end if;
+  if v_raffle.status <> 'activa' or v_raffle.paused then
+    raise exception 'Rifa no disponible' using errcode='P0002';
+  end if;
+  if q < v_raffle.min_qty or q > v_raffle.max_qty then
+    raise exception 'Cantidad fuera de límites para esta rifa (% - %)', v_raffle.min_qty, v_raffle.max_qty using errcode='22023';
+  end if;
+  if q > v_raffle.total then raise exception 'Cantidad superior al total de boletos'; end if;
+
+  if v_raffle.pick_mode='choose' then
+    if pick is null or cardinality(pick) <> q
+       or (select count(distinct x) from unnest(pick) x) <> q
+       or exists(select 1 from unnest(pick) x where x is null or x < 0 or x >= v_raffle.total) then
+      raise exception 'Selección duplicada, incompleta o fuera de rango' using errcode='22023';
+    end if;
+  elsif pick is not null then
+    raise exception 'Esta rifa asigna los boletos automáticamente';
+  end if;
+
+  v_currency_amount := q * v_raffle.price_usd * v_raffle.rate;
+
+  insert into public.orders (
+    raffle_id, cedula, name, phone, state, qty, method, status,
+    amount_bs, amount_currency, currency, fx_rate_snapshot,
+    requested_nums, expires_at, created_at, updated_at
+  ) values (
+    r, btrim(ced), btrim(nm), btrim(ph), coalesce(nullif(btrim(st),''),'—'),
+    q, btrim(mth), 'pendiente', v_currency_amount,
+    q * v_raffle.price_usd, 'VES', v_raffle.rate,
+    pick, clock_timestamp() + interval '30 minutes', clock_timestamp(), clock_timestamp()
+  ) returning id into v_order_id;
+
+  if v_raffle.pick_mode='choose' then
+    insert into public.tickets(raffle_id,order_id,num)
+    select r,v_order_id,x from unnest(pick) x
+    on conflict (raffle_id,num) do nothing
+    returning num;
+    select coalesce(array_agg(t.num order by t.num),'{}'::integer[])
+      into v_nums from public.tickets t where t.raffle_id=r and t.order_id=v_order_id;
+  else
+    -- Muestreo acotado con reintentos; cada inserción compite mediante UNIQUE.
+    while cardinality(v_nums) < q and v_attempt < 6 loop
+      v_attempt := v_attempt + 1;
+      insert into public.tickets(raffle_id,order_id,num)
+      select r,v_order_id,c.num
+      from (
+        select distinct floor(random()*v_raffle.total)::integer as num
+        from generate_series(1, greatest((q-cardinality(v_nums))*40, 200)) g
+      ) c
+      where not exists (
+        select 1 from public.tickets t
+        where t.raffle_id=r and t.num=c.num
+      )
+      order by random()
+      limit (q-cardinality(v_nums))
+      on conflict (raffle_id,num) do nothing;
+
+      select count(*) into v_added
+      from public.tickets t where t.raffle_id=r and t.order_id=v_order_id;
+      select coalesce(array_agg(t.num order by t.num),'{}'::integer[])
+        into v_nums from public.tickets t
+        where t.raffle_id=r and t.order_id=v_order_id;
+    end loop;
+  end if;
+
+  if cardinality(v_nums) <> q then
+    raise exception 'No se pudieron reservar todos los boletos. Intenta nuevamente.' using errcode='P0005';
+  end if;
+
+  update public.raffles
+  set reserved_count = reserved_count + q
+  where id=r;
+
+  insert into public.ticket_history(
+    raffle_id,ticket_num,action,order_id,buyer_name,buyer_cedula,buyer_phone,metadata
+  )
+  select r,t.num,'reserved',v_order_id,btrim(nm),btrim(ced),btrim(ph),
+         jsonb_build_object('method',btrim(mth))
+  from public.tickets t where t.raffle_id=r and t.order_id=v_order_id;
+
+  insert into public.ticket_events(
+    raffle_id,num,order_id,buyer_name,buyer_cedula,buyer_phone,event_type,reason
+  )
+  select r,t.num,v_order_id,btrim(nm),btrim(ced),btrim(ph),'reserved','Reserva creada'
+  from public.tickets t where t.raffle_id=r and t.order_id=v_order_id;
+
+  return v_order_id;
+end;
+$$;
+
+-- 4) Cambios de estado seguros: solo administradores; no se intenta asignar NULL
+-- a tickets.order_id (columna NOT NULL). Al cancelar se registra y luego se libera.
+create or replace function public.set_order_status(
+  oid uuid, st text, reason text default null
+) returns void
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  v_order public.orders%rowtype;
+  v_actor uuid := auth.uid();
+begin
+  if auth.role() <> 'service_role' and not public.is_admin() then
+    raise exception 'No autorizado' using errcode='42501';
+  end if;
+  if st not in ('aprobado','cancelado') then
+    raise exception 'Estado no permitido' using errcode='22023';
+  end if;
+
+  select * into v_order from public.orders where id=oid for update;
+  if not found then raise exception 'Pedido no encontrado' using errcode='P0006'; end if;
+  if v_order.status=st then return; end if;
+  if v_order.status='cancelado' then
+    raise exception 'Un pedido cancelado no puede reactivarse; debe regenerarse';
+  end if;
+  if v_order.status not in ('pendiente','aprobado') then
+    raise exception 'Transición de estado no permitida';
+  end if;
+
+  update public.orders
+  set status=st,
+      cancel_reason=case when st='cancelado' then left(coalesce(reason,'Cancelado por administrador'),500) else null end,
+      approved_at=case when st='aprobado' then clock_timestamp() else approved_at end,
+      approved_by=case when st='aprobado' then v_actor else approved_by end,
+      updated_at=clock_timestamp()
+  where created_at=v_order.created_at and id=oid;
+
+  if v_order.status='pendiente' and st='aprobado' then
+    update public.raffles
+    set reserved_count=greatest(reserved_count-v_order.qty,0),
+        sold_count=sold_count+v_order.qty,
+        sold=sold+v_order.qty
+    where id=v_order.raffle_id;
+
+    insert into public.ticket_history(raffle_id,ticket_num,action,order_id,buyer_name,buyer_cedula,buyer_phone,metadata)
+    select v_order.raffle_id,t.num,'approved',oid,v_order.name,v_order.cedula,v_order.phone,
+           jsonb_build_object('approved_by',v_actor)
+    from public.tickets t where t.raffle_id=v_order.raffle_id and t.order_id=oid;
+
+    insert into public.ticket_events(raffle_id,num,order_id,buyer_name,buyer_cedula,buyer_phone,event_type,actor_id)
+    select v_order.raffle_id,t.num,oid,v_order.name,v_order.cedula,v_order.phone,'approved',v_actor
+    from public.tickets t where t.raffle_id=v_order.raffle_id and t.order_id=oid;
+
+  elsif v_order.status='pendiente' and st='cancelado' then
+    update public.raffles
+    set reserved_count=greatest(reserved_count-v_order.qty,0)
+    where id=v_order.raffle_id;
+
+    insert into public.ticket_history(raffle_id,ticket_num,action,order_id,buyer_name,buyer_cedula,buyer_phone,metadata)
+    select v_order.raffle_id,t.num,'cancelled',oid,v_order.name,v_order.cedula,v_order.phone,
+           jsonb_build_object('reason',coalesce(reason,'Cancelado por administrador'))
+    from public.tickets t where t.raffle_id=v_order.raffle_id and t.order_id=oid;
+
+    insert into public.ticket_events(raffle_id,num,order_id,buyer_name,buyer_cedula,buyer_phone,event_type,reason,actor_id)
+    select v_order.raffle_id,t.num,oid,v_order.name,v_order.cedula,v_order.phone,'cancelled',
+           coalesce(reason,'Cancelado por administrador'),v_actor
+    from public.tickets t where t.raffle_id=v_order.raffle_id and t.order_id=oid;
+
+    delete from public.tickets where raffle_id=v_order.raffle_id and order_id=oid;
+
+  elsif v_order.status='aprobado' and st='cancelado' then
+    update public.raffles
+    set sold_count=greatest(sold_count-v_order.qty,0),
+        sold=greatest(sold-v_order.qty,0)
+    where id=v_order.raffle_id;
+
+    insert into public.ticket_history(raffle_id,ticket_num,action,order_id,buyer_name,buyer_cedula,buyer_phone,metadata)
+    select v_order.raffle_id,t.num,'cancelled',oid,v_order.name,v_order.cedula,v_order.phone,
+           jsonb_build_object('reason',coalesce(reason,'Cancelado por administrador'))
+    from public.tickets t where t.raffle_id=v_order.raffle_id and t.order_id=oid;
+
+    insert into public.ticket_events(raffle_id,num,order_id,buyer_name,buyer_cedula,buyer_phone,event_type,reason,actor_id)
+    select v_order.raffle_id,t.num,oid,v_order.name,v_order.cedula,v_order.phone,'cancelled',
+           coalesce(reason,'Cancelado por administrador'),v_actor
+    from public.tickets t where t.raffle_id=v_order.raffle_id and t.order_id=oid;
+
+    delete from public.tickets where raffle_id=v_order.raffle_id and order_id=oid;
+  end if;
+end;
+$$;
+
+-- 5) Expiración en lotes, sin advisory lock de sesión ni UPDATE inválido.
+create or replace function public.clean_expired_orders()
+returns integer
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  v_id uuid;
+  v_count integer := 0;
+begin
+  if auth.role() <> 'service_role' and not public.is_admin() then
+    raise exception 'No autorizado' using errcode='42501';
+  end if;
+
+  for v_id in
+    select id from public.orders
+    where status='pendiente' and expires_at < clock_timestamp()
+    order by expires_at
+    for update skip locked
+    limit 500
+  loop
+    perform public.set_order_status(v_id,'cancelado','Expiró sin comprobante');
+    v_count := v_count + 1;
+  end loop;
+  return v_count;
+end;
+$$;
+
+-- 6) Adjuntar comprobante mediante RPC. No se concede UPDATE directo de orders.
+create or replace function public.attach_proof(oid uuid, rf text, url text)
+returns void
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare v_order public.orders%rowtype;
+begin
+  if oid is null or nullif(btrim(rf),'') is null or length(btrim(rf)) > 120 then
+    raise exception 'Referencia o pedido inválido' using errcode='22023';
+  end if;
+  if url is null or length(url)>300 or url !~ '^[0-9a-fA-F-]{36}/[A-Za-z0-9._-]{1,180}$' then
+    raise exception 'Ruta de comprobante inválida' using errcode='22023';
+  end if;
+
+  select * into v_order from public.orders where id=oid for update;
+  if not found or v_order.status <> 'pendiente'
+     or v_order.expires_at < clock_timestamp() then
+    raise exception 'Pedido no encontrado, vencido o no editable';
+  end if;
+  if split_part(url,'/',1) <> v_order.raffle_id::text then
+    raise exception 'El comprobante no corresponde a esta rifa';
+  end if;
+  if exists(select 1 from public.orders o
+            where lower(o.ref)=lower(btrim(rf)) and o.status<>'cancelado' and o.id<>oid) then
+    raise exception 'Referencia duplicada';
+  end if;
+
+  update public.orders
+  set ref=btrim(rf),proof_url=url,updated_at=clock_timestamp()
+  where created_at=v_order.created_at and id=oid;
+
+  insert into public.ticket_history(raffle_id,ticket_num,action,order_id,buyer_name,buyer_cedula,metadata)
+  select v_order.raffle_id,t.num,'proof_attached',oid,v_order.name,v_order.cedula,
+         jsonb_build_object('ref',btrim(rf))
+  from public.tickets t where t.raffle_id=v_order.raffle_id and t.order_id=oid;
+end;
+$$;
+
+-- 7) RPC de auditoría con la forma JSON que consume el panel de administración.
+create or replace function public.ticket_status(r uuid,n integer)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  v_total integer;
+  v_active record;
+  v_last record;
+  v_history jsonb;
+  v_free boolean;
+begin
+  if not public.is_admin() then raise exception 'No autorizado' using errcode='42501'; end if;
+  select total into v_total from public.raffles where id=r;
+  if not found or n is null or n<0 or n>=v_total then
+    raise exception 'Rifa o número inválido' using errcode='22023';
+  end if;
+
+  select t.order_id,o.status,o.name,o.cedula,o.phone,o.cancel_reason,o.ref
+  into v_active
+  from public.tickets t join public.orders o on o.id=t.order_id
+  where t.raffle_id=r and t.num=n and o.status in ('pendiente','aprobado')
+  limit 1;
+  v_free := not found;
+
+  select h.order_id,h.action,h.buyer_name,h.buyer_cedula,h.buyer_phone,h.created_at,
+         o.cancel_reason,o.ref
+  into v_last
+  from public.ticket_history h
+  left join public.orders o on o.id=h.order_id
+  where h.raffle_id=r and h.ticket_num=n
+  order by h.created_at desc limit 1;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'name',coalesce(h.buyer_name,o.name,'—'),
+    'status',case h.action when 'reserved' then 'pendiente'
+                           when 'approved' then 'aprobado'
+                           when 'cancelled' then 'cancelado'
+                           else h.action end,
+    'cedula',coalesce(h.buyer_cedula,o.cedula),
+    'phone',coalesce(h.buyer_phone,o.phone),
+    'created_at',h.created_at,
+    'cancel_reason',o.cancel_reason,
+    'ref',o.ref
+  ) order by h.created_at desc),'[]'::jsonb)
+  into v_history
+  from public.ticket_history h
+  left join public.orders o on o.id=h.order_id
+  where h.raffle_id=r and h.ticket_num=n;
+
+  return jsonb_build_object(
+    'free',v_free,
+    'status',case when v_free then coalesce(v_last.action,'libre') else v_active.status end,
+    'order_id',case when not v_free then v_active.order_id else v_last.order_id end,
+    'name',case when not v_free then v_active.name else v_last.buyer_name end,
+    'cedula',case when not v_free then v_active.cedula else v_last.buyer_cedula end,
+    'phone',case when not v_free then v_active.phone else v_last.buyer_phone end,
+    'cancel_reason',v_last.cancel_reason,
+    'ref',case when not v_free then v_active.ref else v_last.ref end,
+    'message',case when v_free then 'El boleto no tiene una reserva o venta activa.' else null end,
+    'history',v_history
+  );
+end;
+$$;
+
+-- 8) Contador real desde inventario activo; no depende de vistas materializadas antiguas.
+create or replace function public.raffle_sold(r uuid)
+returns integer
+language sql
+stable
+security definer
+set search_path = pg_catalog, public
+as $$
+  select count(*)::integer
+  from public.tickets t
+  join public.orders o on o.id=t.order_id
+  where t.raffle_id=r and o.status='aprobado';
+$$;
+
+-- 9) RLS: datos personales y pedidos solo visibles por administradores.
+alter table public.orders enable row level security;
+alter table public.tickets enable row level security;
+alter table public.ticket_history enable row level security;
+alter table public.ticket_events enable row level security;
+
+drop policy if exists orders_admin_select on public.orders;
+create policy orders_admin_select on public.orders
+  for select to authenticated using ((select public.is_admin()));
+
+drop policy if exists tickets_admin_select on public.tickets;
+create policy tickets_admin_select on public.tickets
+  for select to authenticated using ((select public.is_admin()));
+
+drop policy if exists ticket_history_admin_select on public.ticket_history;
+create policy ticket_history_admin_select on public.ticket_history
+  for select to authenticated using ((select public.is_admin()));
+
+drop policy if exists ticket_events_admin_select on public.ticket_events;
+create policy ticket_events_admin_select on public.ticket_events
+  for select to authenticated using ((select public.is_admin()));
+
+revoke all on public.orders,public.tickets,public.ticket_history,public.ticket_events from anon,authenticated;
+grant select on public.orders,public.tickets to authenticated;
+grant select on public.ticket_history,public.ticket_events to authenticated;
+
+-- 10) RPC grants mínimos.
+revoke all on function public.create_order(uuid,text,text,text,text,integer,text,integer[]) from public;
+grant execute on function public.create_order(uuid,text,text,text,text,integer,text,integer[]) to anon,authenticated;
+
+revoke all on function public.set_order_status(uuid,text,text) from public,anon;
+grant execute on function public.set_order_status(uuid,text,text) to authenticated,service_role;
+
+revoke all on function public.clean_expired_orders() from public,anon;
+grant execute on function public.clean_expired_orders() to authenticated,service_role;
+
+revoke all on function public.attach_proof(uuid,text,text) from public;
+grant execute on function public.attach_proof(uuid,text,text) to anon,authenticated;
+
+revoke all on function public.ticket_status(uuid,integer) from public,anon;
+grant execute on function public.ticket_status(uuid,integer) to authenticated;
+
+revoke all on function public.raffle_sold(uuid) from public;
+grant execute on function public.raffle_sold(uuid) to anon,authenticated;
+
+commit;
+
+-- POSTCHECKS (ejecutar después de aplicar):
+-- select count(*) from (select raffle_id,num from public.tickets group by 1,2 having count(*)>1) d;
+-- select p.proname,p.prosecdef,p.proconfig,p.proacl from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+-- where n.nspname='public' and p.proname in ('create_order','set_order_status','clean_expired_orders','attach_proof','ticket_status');
+-- select relname,relrowsecurity from pg_class where oid in
+-- ('public.orders'::regclass,'public.tickets'::regclass,'public.ticket_history'::regclass,'public.ticket_events'::regclass);
