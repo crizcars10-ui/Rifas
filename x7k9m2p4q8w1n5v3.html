@@ -520,6 +520,7 @@ const FONT_PRESETS = {
 function applyAdminDesignTokens(cfg = SETTINGS || {}) {
   const style = cfg.visual_style || 'glass', motion = cfg.motion_preset || 'subtle';
   const font = FONT_PRESETS[cfg.font_preset] || FONT_PRESETS.manrope;
+  const displayFont = FONT_PRESETS[cfg.font_display] || font;
   document.body.className = document.body.className.replace(/\bdp-style-[a-z0-9-]+\b/g,'').replace(/\bdp-motion-[a-z0-9-]+\b/g,'').replace(/\btheme-(motion|buttons|cards|background|tables|charts)-[a-z0-9-]+\b/g,'').trim();
   if (style && style !== 'glass') document.body.classList.add('dp-style-' + style);
   document.body.classList.add('dp-motion-' + motion);
@@ -531,7 +532,7 @@ function applyAdminDesignTokens(cfg = SETTINGS || {}) {
   document.body.classList.add('theme-charts-' + (cfg.chart_style || 'minimal'));
   ['--font-body','--font-display','--font-oversized','--font-mono'].forEach((key) => {
     const value = key === '--font-body' ? font.body :
-      key === '--font-display' || key === '--font-oversized' ? font.display :
+      key === '--font-display' || key === '--font-oversized' ? displayFont.display :
       "'JetBrains Mono',ui-monospace,monospace";
     document.documentElement.style.setProperty(key,value);
     document.body.style.setProperty(key,value);
@@ -1359,7 +1360,7 @@ function form(r) {
       ...controls};
     applyThemeAndFx(cfg);
     const tag=$('#prev-font-tag'); if(tag) tag.textContent=FONT_PRESETS[cfg.font_preset]?.label || 'Manrope';
-    const title=$('#prev-title'); if(title) title.style.fontFamily=FONT_PRESETS[cfg.font_preset]?.display || "'Manrope',sans-serif";
+    const title=$('#prev-title'); if(title) title.style.fontFamily=FONT_PRESETS[cfg.font_display||cfg.font_preset]?.display || "'Manrope',sans-serif";
     window.__RIFAS_THEME_PREVIEW_PAYLOAD={type:'rifas:theme-preview',theme:cfg.theme,profile:controls};
     document.querySelectorAll('iframe[data-theme-preview]').forEach(frame=>frame.contentWindow?.postMessage(window.__RIFAS_THEME_PREVIEW_PAYLOAD,window.location.origin));
   };
@@ -1375,7 +1376,7 @@ function form(r) {
     }
     applyThemeControls(nextKey);
   });
-  ['vstyle','fontp','motionp','soundp','pc','sc','abg','sfx','vibfx','cfx','mqfx','soundvol','hapticstrength','particledensity','transitionspeed','buttonstyle','cardstyle','backgroundstyle','adminlayout','adminshell','publiclayout','publicraffle','iconpack','iconstyle','typescale','density','navstyle','tablest','chartstyle'].forEach(id=>{
+  ['vstyle','fontp','fontd','motionp','soundp','pc','sc','abg','sfx','vibfx','cfx','mqfx','soundvol','hapticstrength','particledensity','transitionspeed','buttonstyle','cardstyle','backgroundstyle','adminlayout','adminshell','publiclayout','publicraffle','iconpack','iconstyle','typescale','density','navstyle','tablest','chartstyle'].forEach(id=>{
     const el=$('#'+id);if(el)el.addEventListener('change',()=>{refreshDesignPreview();});
   });
   applyThemeControls(s.theme||'default');
@@ -1618,9 +1619,9 @@ async function settingsView() {
   const methods = Array.isArray(s.payment_methods) ? JSON.parse(JSON.stringify(s.payment_methods)) : [];
   const themeLibrary = (s.theme_library && typeof s.theme_library === 'object' && !Array.isArray(s.theme_library)) ? JSON.parse(JSON.stringify(s.theme_library)) : {};
   let editingThemeKey = s.theme || 'default';
-  const themeFields = ['visual_style','font_preset','motion_preset','sound_profile','sound_fx','vibration_fx','animated_bg','cursor_fx','marquee_fx','primary_color','secondary_color','custom_bg_url','sound_volume','haptic_strength','particle_density','transition_speed','button_style','card_style','background_style','admin_layout','admin_shell','public_layout','public_raffle_layout','icon_pack','icon_style','type_scale','dashboard_density','navigation_style','table_style','chart_style'];
+  const themeFields = ['visual_style','font_preset','font_display','font_interface','motion_preset','sound_profile','sound_fx','vibration_fx','animated_bg','cursor_fx','marquee_fx','primary_color','secondary_color','custom_bg_url','sound_volume','haptic_strength','particle_density','transition_speed','button_style','card_style','background_style','admin_layout','admin_shell','public_layout','public_raffle_layout','icon_pack','icon_style','type_scale','dashboard_density','navigation_style','table_style','chart_style'];
   const themeBase = {
-    visual_style:'glass',font_preset:'manrope',motion_preset:'subtle',sound_profile:'soft',
+    visual_style:'glass',font_preset:'manrope',font_display:'manrope',font_interface:'manrope',motion_preset:'subtle',sound_profile:'soft',
     sound_fx:true,vibration_fx:true,animated_bg:true,cursor_fx:true,marquee_fx:true,
     primary_color:'#ffb703',secondary_color:'#fb8500',
     custom_bg_url:null,sound_volume:0.18,haptic_strength:'soft',particle_density:'medium',
@@ -1635,7 +1636,7 @@ async function settingsView() {
     themeLibrary[s.theme] = {...themeBase, ...legacyProfile};
   }
   const readThemeControls = () => ({
-    visual_style:$('#vstyle').value,font_preset:$('#fontp').value,motion_preset:$('#motionp').value,
+    visual_style:$('#vstyle').value,font_preset:$('#fontp').value,font_interface:$('#fontp').value,font_display:$('#fontd')?.value||$('#fontp').value,motion_preset:$('#motionp').value,
     sound_profile:$('#soundp').value,sound_fx:$('#sfx').checked,vibration_fx:$('#vibfx').checked,
     animated_bg:$('#abg').checked,cursor_fx:$('#cfx').checked,marquee_fx:$('#mqfx').checked,
     primary_color:$('#pc').value,secondary_color:$('#sc').value,
@@ -1656,7 +1657,8 @@ async function settingsView() {
   const applyThemeControls = (key) => {
     const preset=window.RIFAS_THEME_CATALOG?.[key]||{};
     const profile={...themeBase,...preset,...(themeLibrary[key]||{})};
-    $('#vstyle').value=profile.visual_style;$('#fontp').value=profile.font_preset;
+    $('#vstyle').value=profile.visual_style;$('#fontp').value=profile.font_interface||profile.font_preset;
+    if($('#fontd'))$('#fontd').value=profile.font_display||profile.font_preset;
     $('#motionp').value=profile.motion_preset;$('#soundp').value=profile.sound_profile;
     $('#sfx').checked=profile.sound_fx!==false;$('#vibfx').checked=profile.vibration_fx!==false;
     $('#abg').checked=profile.animated_bg!==false;$('#cfx').checked=profile.cursor_fx!==false;
@@ -1754,9 +1756,13 @@ async function settingsView() {
 
     <details class="theme-advanced"><summary>⚙️ Personalizar este tema · Diseño, sonido y efectos</summary>
     <div class="theme-advanced-inner">
-    <label>Tipografía de interfaz y titulares</label>
+    <label>Tipografía de interfaz</label>
     <select id="fontp">
       ${Object.entries(FONT_PRESETS).map(([key,val]) => `<option value="${key}" ${(s.font_preset || 'manrope') === key ? 'selected' : ''}>${val.label}</option>`).join('')}
+    </select>
+    <label>Tipografía de titulares</label>
+    <select id="fontd">
+      ${Object.entries(FONT_PRESETS).map(([key,val]) => `<option value="${key}" ${(s.font_display || s.font_preset || 'manrope') === key ? 'selected' : ''}>${val.label}</option>`).join('')}
     </select>
     <label>Lenguaje de movimiento</label>
     <select id="motionp">
