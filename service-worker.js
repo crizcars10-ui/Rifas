@@ -13,8 +13,6 @@ self.addEventListener('push', event => {
   const title = String(data.title || 'Novedades de la rifa').slice(0, 80);
   const options = {
     body: String(data.body || 'Hay novedades en nuestra plataforma.').slice(0, 240),
-    icon: '/icon-192.png',
-    badge: '/icon-192.png',
     data: { url: data.url || '/' },
     tag: data.campaignId ? 'rifas-' + data.campaignId : 'rifas-update',
     renotify: false
