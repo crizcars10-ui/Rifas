@@ -7,6 +7,7 @@ Este test usa k6 contra el RPC público create_order. Ejecutarlo **solo en un pr
 - SUPABASE_URL del proyecto de staging.
 - SUPABASE_ANON_KEY (nunca service_role).
 - RAFFLE_ID de una rifa activa de pruebas.
+- `LOAD_TEST_ENV=staging` y `LOAD_TEST_CONFIRM=YES` (bloqueo obligatorio).
 - QTY debe estar dentro de min_qty/max_qty de esa rifa. La rifa debe tener capacidad suficiente.
 
 ## Ejecución gradual

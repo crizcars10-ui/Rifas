@@ -1,6 +1,6 @@
 /* Rifas — shell rápido: HTML actualizado y recursos estáticos servidos desde caché. */
 'use strict';
-const CACHE_NAME='rifas-shell-v20';
+const CACHE_NAME='rifas-shell-v21';
 const HTML_PATHS=new Set(['/','/index.html','/x7k9m2p4q8w1n5v3.html']);
 const ASSET_PATHS=new Set(['/config.js','/brand-system.css','/brand-interactions.js','/theme-catalog.js']);
 const SDK_HOST='cdn.jsdelivr.net';

@@ -7,6 +7,25 @@ const RAFFLE_ID = __ENV.RAFFLE_ID || '';
 const QTY = Number(__ENV.QTY || 1);
 const VUS = Number(__ENV.VUS || 25);
 const DURATION = __ENV.DURATION || '2m';
+const LOAD_TEST_ENV = (__ENV.LOAD_TEST_ENV || '').toLowerCase();
+const LOAD_TEST_CONFIRM = __ENV.LOAD_TEST_CONFIRM === 'YES';
+
+// Bloqueo preventivo: este test nunca debe generar tráfico contra producción.
+if (LOAD_TEST_ENV !== 'staging' || !LOAD_TEST_CONFIRM) {
+  throw new Error('Bloqueado: exige LOAD_TEST_ENV=staging y LOAD_TEST_CONFIRM=YES.');
+}
+if (/dyzlprijwoxyxvynlkai/i.test(BASE_URL)) {
+  throw new Error('Bloqueado: el proyecto Supabase de producción no puede usarse para carga.');
+}
+if (!BASE_URL || !ANON_KEY || !RAFFLE_ID) {
+  throw new Error('Faltan SUPABASE_URL, SUPABASE_ANON_KEY o RAFFLE_ID.');
+}
+if (!Number.isInteger(QTY) || QTY < 1 || QTY > 100) {
+  throw new Error('QTY debe ser un entero entre 1 y 100.');
+}
+if (!Number.isInteger(VUS) || VUS < 1 || VUS > 500) {
+  throw new Error('VUS debe ser un entero entre 1 y 500.');
+}
 
 export const options = {
   scenarios: {
