@@ -1508,6 +1508,20 @@ function restoreOfflineSnapshot() {
   return true;
 }
 let LOADING_R = false;
+function receiveThemePreview(event) {
+  if (window.parent === window || event.source !== window.parent || event.origin !== window.location.origin) return;
+  const payload = event.data;
+  if (!payload || payload.type !== 'rifas:theme-preview' || typeof payload.theme !== 'string' || !payload.profile || typeof payload.profile !== 'object') return;
+  if (!SETTINGS) { window.__RIFAS_THEME_PREVIEW_PENDING = payload; return; }
+  const theme_library = {...(SETTINGS.theme_library || {}), [payload.theme]: payload.profile};
+  SETTINGS = window.applyRifasThemeBundle({...SETTINGS, theme: payload.theme, theme_library});
+  applyThemeAndFx(SETTINGS);
+}
+function sendThemePreviewReady() {
+  if (window.parent !== window) window.parent.postMessage({type:'rifas:theme-preview-ready'}, window.location.origin);
+}
+window.addEventListener('message', receiveThemePreview);
+
 async function load(more) {
   if (!more && navigator.onLine === false) { restoreOfflineSnapshot(); return; }
   if (!more) {
@@ -1517,7 +1531,9 @@ async function load(more) {
     try {
       await loadSettings();
       if (SETTINGS && SETTINGS.maintenance_mode === true) {
-        return renderMaintenance();
+        const result = renderMaintenance();
+        sendThemePreviewReady();
+        return result;
       }
             const [allRes, h0] = await Promise.all([
   sb.from('raffles').select('*').order('created_at', { ascending: false }),
@@ -1562,7 +1578,9 @@ const all = allRes.data;
       OFF = 12;
       MORE = PAST.length == 12;
 
-      return render();
+      const rendered = render();
+      sendThemePreviewReady();
+      return rendered;
     } finally {
       LOADING_R = false;
     }
