@@ -3,8 +3,6 @@
 -- Esta migración se ejecuta SOLO después de revisar el preflight.
 -- No elimina tablas antiguas ni vistas materializadas.
 
-begin;
-
 -- Evitar esperas prolongadas si hay escrituras concurrentes en producción.
 set local lock_timeout = '3s';
 set local statement_timeout = '60s';
@@ -864,7 +862,6 @@ grant execute on function public.raffle_sold(uuid) to anon,authenticated;
 -- Refrescar PostgREST para publicar las nuevas RPC y permisos sin esperar al ciclo automático.
 notify pgrst, 'reload schema';
 
-commit;
 
 -- POSTCHECKS (ejecutar después de aplicar):
 -- select count(*) from (select raffle_id,num from public.tickets group by 1,2 having count(*)>1) d;
