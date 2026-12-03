@@ -5,6 +5,9 @@
 
 begin;
 
+-- Evitar esperas prolongadas si hay escrituras concurrentes en producción.
+set local lock_timeout = '3s';
+set local statement_timeout = '60s';
 
 -- Registro global de referencias de pago. orders está particionada por fecha,
 -- por lo que un UNIQUE global sobre ref no es posible en esa tabla.
