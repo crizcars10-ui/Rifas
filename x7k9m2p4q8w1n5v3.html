@@ -1983,12 +1983,13 @@ async function settingsView() {
 
   <div class="card" data-permission="settings.manage">
     <h2>📣 Novedades y comunidad</h2>
-    <p class="mu">Configura la franja superior y el acceso a tu comunidad. La actividad se muestra de forma agregada, sin nombres ni datos de compradores.</p>
-    <label class="chk-row"><input id="ticker-enabled" type="checkbox" ${engagement.ticker_enabled !== false ? 'checked' : ''}><span>Mostrar franja animada superior</span></label>
+    <p class="mu">Configura el carrusel superior y el acceso a tu comunidad. La actividad se muestra de forma agregada, sin nombres ni datos de compradores.</p>
+    <label class="chk-row"><input id="ticker-enabled" type="checkbox" ${engagement.ticker_enabled !== false ? 'checked' : ''}><span>Mostrar carrusel animado superior</span></label>
     <label>Contenido de la franja</label>
     <select id="ticker-mode">
       <option value="activity" ${(engagement.ticker_mode || 'activity') === 'activity' ? 'selected' : ''}>Actividad general: boletos confirmados</option>
       <option value="payments" ${engagement.ticker_mode === 'payments' ? 'selected' : ''}>Métodos de pago disponibles</option>
+      <option value="raffle" ${engagement.ticker_mode === 'raffle' ? 'selected' : ''}>Rifa destacada</option>
       <option value="custom" ${engagement.ticker_mode === 'custom' ? 'selected' : ''}>Texto personalizado</option>
     </select>
     <label>Texto personalizado</label>
