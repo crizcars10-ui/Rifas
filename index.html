@@ -2348,12 +2348,7 @@ function openCheckout(rf) {
 
         if (!D.oid) {
           working('Verificando referencia…');
-          const { data: refCheck, error: refErr } = await sb
-            .from('orders')
-            .select('id')
-            .eq('ref', ref)
-            .neq('status', 'cancelado')
-            .maybeSingle();
+          const { data: refCheck, error: refErr } = await sb.rpc('order_reference_exists', {p_ref: ref});
           if (refErr) throw new Error('No se pudo verificar la referencia. Reintenta.');
           if (refCheck) throw new Error('Esta referencia ya fue utilizada en otra compra. Revisa tu comprobante.');
 
