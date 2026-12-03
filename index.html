@@ -11,8 +11,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
  <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=Playfair+Display:wght@800;900&family=Plus+Jakarta+Sans:wght@600;800&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
- <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Syne:wght@700;800&family=Unbounded:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Bungee&family=Cinzel:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800;900&family=Manrope:wght@400;500;600;700;800&family=Orbitron:wght@500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&family=Playfair+Display:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@formkit/auto-animate/dist/auto-animate.min.css" media="print" onload="this.media='all'">
 <script src="https://unpkg.com/@lottiefiles/dotlottie-wc@0.6.2/dist/dotlottie-wc.js" type="module"></script>
  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" media="print" onload="this.media='all'">
@@ -852,6 +851,25 @@ body.no-anim #dp-cursor{
   border: 1px solid var(--rim-light); transition: all 0.2s;
 }
 .maint-socials a:active { transform: scale(0.95); background: var(--ac); color: #000; }
+
+/* SISTEMA DE DISEÑO COMPARTIDO: interfaz, branding, tipografía y motion */
+:root{--font-body:'Manrope',sans-serif;--font-display:'Manrope',sans-serif;--font-oversized:'Syne',sans-serif;--font-mono:'JetBrains Mono',monospace}
+body{font-family:var(--font-body)!important}
+h1,h2,h3,.brand,.car-title,.card-title{font-family:var(--font-display)!important}
+.dp-mono,.qty-input,.tcell,.cd b,.car-count{font-family:var(--font-mono)!important;font-variant-numeric:tabular-nums}
+body.dp-style-minimal .card,body.dp-style-minimal .stat,body.dp-style-minimal .order-card,body.dp-style-minimal .pay-card,body.dp-style-minimal .preview-banner,body.dp-style-minimal .car-slide{border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.08);backdrop-filter:none;-webkit-backdrop-filter:none}
+body.dp-style-editorial .card,body.dp-style-editorial .stat,body.dp-style-editorial .order-card,body.dp-style-editorial .pay-card{border:1px solid var(--line);border-radius:10px;box-shadow:none}
+body.dp-style-editorial h1,body.dp-style-editorial h2{letter-spacing:-.045em}
+body.dp-style-bento .card,body.dp-style-bento .stat,body.dp-style-bento .order-card,body.dp-style-bento .pay-card,body.dp-style-bento .preview-banner,body.dp-style-bento .car-slide{border-radius:26px;border:1px solid color-mix(in srgb,var(--ac) 22%,var(--line));box-shadow:0 14px 36px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.08)}
+body.dp-style-aurora .card,body.dp-style-aurora .stat,body.dp-style-aurora .order-card,body.dp-style-aurora .pay-card{background:color-mix(in srgb,var(--card-solid) 78%,var(--ac) 7%);border:1px solid color-mix(in srgb,var(--ac) 30%,var(--line));box-shadow:0 12px 40px color-mix(in srgb,var(--ac) 12%,transparent)}
+body.dp-style-soft .card,body.dp-style-soft .stat,body.dp-style-soft .order-card,body.dp-style-soft .pay-card{border-radius:24px;box-shadow:0 12px 30px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.1)}
+body.dp-motion-off *,body.dp-motion-off *::before,body.dp-motion-off *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+body.dp-motion-subtle .card,body.dp-motion-subtle button,body.dp-motion-subtle a{transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+body.dp-motion-cinematic .card,body.dp-motion-cinematic button,body.dp-motion-cinematic a{transition:transform .55s cubic-bezier(.16,1,.3,1),box-shadow .55s ease,border-color .35s ease}
+body.dp-motion-cinematic .car-title{animation-duration:12s}
+body.dp-motion-playful button:active,body.dp-motion-playful .cta:active{transform:scale(.965)}
+@media(prefers-reduced-motion:reduce){body.dp-motion-subtle *,body.dp-motion-cinematic *,body.dp-motion-playful *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Syne:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="brand-system.css">
@@ -973,6 +991,7 @@ function mediaUrl(u, bucket = 'rifas') {
 let DP_AUDIO_CTX = null;
 function isSoundEnabled() {
   if (SETTINGS && SETTINGS.sound_fx === false) return false;
+  if (SETTINGS?.sound_profile === 'off') return false;
   try { return localStorage.getItem('rifas_sound_fx') !== 'off'; } catch (_) { return true; }
 }
 function playUiSound(kind = 'tap') {
@@ -986,6 +1005,8 @@ function playUiSound(kind = 'tap') {
     const now = DP_AUDIO_CTX.currentTime;
     const osc = DP_AUDIO_CTX.createOscillator();
     const gain = DP_AUDIO_CTX.createGain();
+    const profile=SETTINGS?.sound_profile||'soft';
+    osc.type=profile==='crystal'?'sine':profile==='tactile'?'triangle':'sine';
     if (kind === 'success') {
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(523.25, now);
@@ -1074,13 +1095,17 @@ function burstConfetti(x = window.innerWidth * 0.5, y = window.innerHeight * 0.5
 })();
  
 function applyDopamineStyles() {
-  const styleMode = SETTINGS?.visual_style || 'glass';
-  document.body.classList.remove('dp-style-clay', 'dp-style-neo', 'dp-style-chrome', 'dp-style-oled');
-  if (['clay', 'neo', 'chrome', 'oled'].includes(styleMode)) {
-    document.body.classList.add('dp-style-' + styleMode);
-  }
-  const cursorEnabled = SETTINGS?.cursor_fx !== false;
-  document.body.classList.toggle('dp-cursor-on', cursorEnabled);
+  const styleMode=SETTINGS?.visual_style||'glass',motionMode=SETTINGS?.motion_preset||'subtle';
+  const fonts={manrope:{body:"'Manrope',sans-serif",display:"'Manrope',sans-serif"},inter:{body:"'Inter',sans-serif",display:"'Inter',sans-serif"},jakarta:{body:"'Plus Jakarta Sans',sans-serif",display:"'Plus Jakarta Sans',sans-serif"},syne:{body:"'Manrope',sans-serif",display:"'Syne',sans-serif"},space:{body:"'Inter',sans-serif",display:"'Space Grotesk',sans-serif"},playfair:{body:"'Manrope',sans-serif",display:"'Playfair Display',serif"},outfit:{body:"'Outfit',sans-serif",display:"'Outfit',sans-serif"},'dm-sans':{body:"'DM Sans',sans-serif",display:"'DM Sans',sans-serif"},bebas:{body:"'Manrope',sans-serif",display:"'Bebas Neue',sans-serif"},cinzel:{body:"'Manrope',sans-serif",display:"'Cinzel',serif"},orbitron:{body:"'Inter',sans-serif",display:"'Orbitron',sans-serif"},anton:{body:"'Manrope',sans-serif",display:"'Anton',sans-serif"},bungee:{body:"'Manrope',sans-serif",display:"'Bungee',sans-serif"}};
+  const font=fonts[SETTINGS?.font_preset]||fonts.manrope;
+  document.body.className=document.body.className.replace(/\\bdp-style-[a-z0-9-]+\\b/g,'').replace(/\\bdp-motion-[a-z0-9-]+\\b/g,'').trim();
+  if(styleMode&&styleMode!=='glass')document.body.classList.add('dp-style-'+styleMode);
+  document.body.classList.add('dp-motion-'+motionMode);
+  document.documentElement.style.setProperty('--font-body',font.body);
+  document.documentElement.style.setProperty('--font-display',font.display);
+  document.documentElement.style.setProperty('--font-oversized',font.display);
+  document.documentElement.style.setProperty('--font-mono',"'JetBrains Mono',ui-monospace,monospace");
+  document.body.classList.toggle('dp-cursor-on',SETTINGS?.cursor_fx!==false);
 }
 
 (function initDopamineInteractions() {
@@ -1269,6 +1294,7 @@ function applyThemeAndFx() {
 
   if (SETTINGS?.primary_color) document.documentElement.style.setProperty('--ac', SETTINGS.primary_color);
   if (SETTINGS?.secondary_color) document.documentElement.style.setProperty('--ac2', SETTINGS.secondary_color);
+  applyDopamineStyles();
 
   clearInterval(FX_TIMER);
   clearInterval(CHAR_TIMER);
