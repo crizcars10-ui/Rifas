@@ -1637,7 +1637,7 @@ function topHtml(rf) {
 
 function go(i) {
   if (!ACTIVES.length) return; haptic(10);
-  IDX = (i + ACTIVES.length) % ACTIVES.length; R = ACTIVES[IDX]; CUR_ID = R.id;
+  IDX = (i + ACTIVES.length) % ACTIVES.length; R = ACTIVES[IDX]; fixState(R); CUR_ID = R.id;
   const tr = $('#ctrack'); if (tr) tr.style.transform = `translateX(-${IDX * 100}%)`;
   document.querySelectorAll('[data-dot]').forEach((d, k) => d.classList.toggle('on', k === IDX));
   if ($('#ccount')) $('#ccount').textContent = `${IDX + 1}/${ACTIVES.length}`;
