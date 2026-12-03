@@ -83,6 +83,7 @@
 
   const catalog = Object.fromEntries(bundles.map(bundle => [bundle.id, bundle]));
   const FONT_KEYS = {'Inter':'inter','Plus Jakarta Sans':'jakarta','Playfair Display':'playfair','Space Grotesk':'space','Cinzel':'cinzel','Syne':'syne','Bungee':'bungee','Outfit':'outfit','Orbitron':'orbitron','DM Sans':'dm-sans','Manrope':'manrope','JetBrains Mono':'mono'};
+  const FONT_FAMILIES = {inter:'Inter',jakarta:'Plus Jakarta Sans',playfair:'Playfair Display',space:'Space Grotesk',cinzel:'Cinzel',syne:'Syne',bungee:'Bungee',outfit:'Outfit',orbitron:'Orbitron','dm-sans':'DM Sans',manrope:'Manrope',bebas:'Bebas Neue',anton:'Anton'};
   Object.values(catalog).forEach(bundle => Object.assign(bundle, {
     label: bundle.label,
     primary_color: bundle.palette.primary,
@@ -148,8 +149,9 @@
     Object.entries(map).forEach(([legacyKey,path]) => {
       if (p[legacyKey] === undefined) return;
       const [group,key] = path;
-      p[group] = {...(p[group] || {}), [key]:p[legacyKey]};
-      if (legacyKey === 'font_preset') p[group].display = p[legacyKey];
+      const value = legacyKey === 'font_preset' ? (FONT_FAMILIES[p[legacyKey]] || p[legacyKey]) : p[legacyKey];
+      p[group] = {...(p[group] || {}), [key]:value};
+      if (legacyKey === 'font_preset') p[group].display = value;
       delete p[legacyKey];
     });
     return p;
