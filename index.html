@@ -927,7 +927,13 @@ const sb = supabase.createClient(SB_URL, SB_KEY);
 const $ = s => document.querySelector(s);
 const bs = n => 'Bs ' + Number(n || 0).toLocaleString('es-VE', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const nf = n => Number(n).toLocaleString('es-VE');
-const haptic = (ms = 12) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (_) {} };
+const haptic = (ms = 12) => {
+  try {
+    if (SETTINGS?.vibration_fx === false || !('vibrate' in navigator)) return;
+    const pattern = Array.isArray(ms) ? ms : Math.min(35, Math.max(6, Number(ms) || 12));
+    navigator.vibrate(pattern);
+  } catch (_) {}
+};
  // ============================================================
 // SISTEMA CENTRAL DE IMÁGENES — CRISTIANRIFAS
 // Normalización y resolución de rutas de Supabase Storage
@@ -994,6 +1000,7 @@ function mediaUrl(u, bucket = 'rifas') {
 // DOPAMINE ENGINE: AUDIO UI, SCROLL VELOCITY, CURSOR, MAGNETIC & PARTICLES
 // ==========================================================================
 let DP_AUDIO_CTX = null;
+let DP_LAST_SOUND_AT = 0;
 function isSoundEnabled() {
   if (SETTINGS && SETTINGS.sound_fx === false) return false;
   if (SETTINGS?.sound_profile === 'off') return false;
@@ -1001,45 +1008,39 @@ function isSoundEnabled() {
 }
 function playUiSound(kind = 'tap') {
   if (!isSoundEnabled()) return;
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const stamp = performance.now();
+  if (stamp - DP_LAST_SOUND_AT < 55) return;
+  DP_LAST_SOUND_AT = stamp;
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
     if (!DP_AUDIO_CTX) DP_AUDIO_CTX = new AudioCtx();
     if (DP_AUDIO_CTX.state === 'suspended') DP_AUDIO_CTX.resume().catch(() => {});
+    const profile = SETTINGS?.sound_profile || 'soft';
     const now = DP_AUDIO_CTX.currentTime;
-    const osc = DP_AUDIO_CTX.createOscillator();
-    const gain = DP_AUDIO_CTX.createGain();
-    const profile=SETTINGS?.sound_profile||'soft';
-    osc.type=profile==='crystal'?'sine':profile==='tactile'?'triangle':'sine';
-    if (kind === 'success') {
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(523.25, now);
-      osc.frequency.exponentialRampToValueAtTime(880, now + 0.16);
-      gain.gain.setValueAtTime(0.08, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    const notes = kind === 'success'
+      ? (profile === 'crystal' ? [784, 1174, 1568] : [523, 784, 1046])
+      : kind === 'pick' ? [profile === 'tactile' ? 520 : 660, profile === 'crystal' ? 1180 : 880]
+      : kind === 'error' ? [260, 190] : [profile === 'tactile' ? 420 : 540];
+    const durations = kind === 'success' ? [.10,.12,.18] : kind === 'pick' ? [.055,.075] : kind === 'error' ? [.07,.09] : [.055];
+    let cursor = 0;
+    notes.forEach((frequency,index) => {
+      const osc = DP_AUDIO_CTX.createOscillator();
+      const gain = DP_AUDIO_CTX.createGain();
+      const start = now + cursor;
+      const duration = durations[index] || .07;
+      osc.type = profile === 'tactile' ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(frequency, start);
+      osc.frequency.exponentialRampToValueAtTime(frequency * (kind === 'error' ? .82 : 1.035), start + duration);
+      const volume = profile === 'tactile' ? .018 : profile === 'crystal' ? .025 : .016;
+      gain.gain.setValueAtTime(volume, start);
+      gain.gain.exponentialRampToValueAtTime(.0001, start + duration + .025);
       osc.connect(gain); gain.connect(DP_AUDIO_CTX.destination);
-      osc.start(now); osc.stop(now + 0.23);
-    } else if (kind === 'pick') {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(640, now);
-      osc.frequency.exponentialRampToValueAtTime(920, now + 0.07);
-      gain.gain.setValueAtTime(0.06, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-      osc.connect(gain); gain.connect(DP_AUDIO_CTX.destination);
-      osc.start(now); osc.stop(now + 0.09);
-    } else {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(360, now);
-      osc.frequency.exponentialRampToValueAtTime(220, now + 0.045);
-      gain.gain.setValueAtTime(0.045, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
-      osc.connect(gain); gain.connect(DP_AUDIO_CTX.destination);
-      osc.start(now); osc.stop(now + 0.055);
-    }
+      osc.start(start); osc.stop(start + duration + .03);
+      cursor += duration * .72;
+    });
   } catch (_) {}
 }
-
 function burstConfetti(x = window.innerWidth * 0.5, y = window.innerHeight * 0.5, count = 22) {
   if (SETTINGS?.animated_bg === false) return;
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
