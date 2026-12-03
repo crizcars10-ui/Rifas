@@ -1736,7 +1736,9 @@ const logoHtml = logoSrc
       ? (Array.isArray(SETTINGS?.payment_methods) && SETTINGS.payment_methods.length
           ? '💳 Métodos disponibles: ' + SETTINGS.payment_methods.map(x => x.name).filter(Boolean).join(' · ')
           : '💳 Métodos de pago disponibles')
-      : '🎟️ ' + nf(R?.sold || 0) + ' boletos confirmados · Participación abierta';
+      : engagement.ticker_mode === 'raffle'
+        ? '🎉 Rifa destacada: ' + String(R?.title || brandName)
+        : '🎟️ ' + nf(R?.sold || 0) + ' boletos confirmados · Participación abierta';
   const marqueeText = `✨ ${esc(tickerText || brandName)} · `;
   const marqueeHtml = (engagement.ticker_enabled !== false && SETTINGS?.animated_bg !== false && SETTINGS?.marquee_fx !== false)
     ? `<div class="dopamine-marquee" aria-label="Novedades"><div class="dopamine-marquee-track"><span>${marqueeText}${marqueeText}</span><span>${marqueeText}${marqueeText}</span></div></div>`
