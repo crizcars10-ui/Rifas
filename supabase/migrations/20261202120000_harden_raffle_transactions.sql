@@ -508,7 +508,7 @@ as $$
     where t.raffle_id=o.raffle_id and t.order_id=o.id
   ) active on true
   left join lateral (
-    select array_agg(h.ticket_num order by h.ticket_num) nums
+    select array_agg(distinct h.ticket_num order by h.ticket_num) nums
     from public.ticket_history h
     where h.raffle_id=o.raffle_id and h.order_id=o.id
       and h.action in ('reserved','approved','cancelled','regenerated')
@@ -647,6 +647,15 @@ begin
     raise exception 'No fue posible regenerar todos los boletos; no se modificó el pedido';
   end if;
 
+  if v_o.ref is not null and btrim(v_o.ref)<>'' then
+    insert into public.payment_reference_claims(ref_key,order_id,raffle_id)
+    values(lower(btrim(v_o.ref)),v_o.id,v_o.raffle_id)
+    on conflict(ref_key) do update
+      set order_id=excluded.order_id,raffle_id=excluded.raffle_id
+      where public.payment_reference_claims.order_id=excluded.order_id;
+    if not found then raise exception 'La referencia del pedido ya fue utilizada por otra compra'; end if;
+  end if;
+
   update public.orders
   set status='aprobado',cancel_reason=null,expires_at=null,
       approved_at=clock_timestamp(),approved_by=auth.uid(),updated_at=clock_timestamp(),
@@ -679,6 +688,30 @@ end;
 $$;
 revoke all on function public.reassign_cancelled_order(uuid,integer) from public,anon;
 grant execute on function public.reassign_cancelled_order(uuid,integer) to authenticated,service_role;
+
+-- Sustituir el limpiador auxiliar antiguo: expiración también libera inventario.
+create or replace function public.clean_expired_orders_for_raffle(r uuid)
+returns integer
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $
+declare v_id uuid; v_qty integer; v_released integer := 0;
+begin
+  for v_id,v_qty in
+    select id,qty from public.orders
+    where raffle_id=r and status='pendiente'
+      and expires_at is not null and expires_at<clock_timestamp()
+    order by expires_at
+    for update skip locked
+    limit 500
+  loop
+    perform public.set_order_status(v_id,'cancelado','Expiró sin comprobante');
+    v_released := v_released + v_qty;
+  end loop;
+  return v_released;
+end;
+$;
 
 -- 9) RLS: datos personales y pedidos solo visibles por administradores.
 alter table public.orders enable row level security;
