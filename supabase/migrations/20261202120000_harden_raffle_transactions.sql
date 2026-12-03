@@ -576,9 +576,8 @@ as $$
       select 1 from public.raffles rf
       where rf.id=r and rf.pick_mode='choose' and rf.total<=10000
     );
-$;
+$$;
 
--- 14) El cliente solo puede preguntar si una referencia está usada.
 -- 14) El cliente solo puede preguntar si una referencia está usada.
 revoke all on function public.order_reference_exists(text) from public;
 grant execute on function public.order_reference_exists(text) to anon,authenticated;
