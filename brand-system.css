@@ -748,3 +748,10 @@ body[data-navigation-style="segmented"] .admin-nav{border-radius:16px}
 body[data-navigation-style="topbar"] .admin-nav{border-bottom:1px solid var(--line);border-radius:0}
 body[data-navigation-style="sidebar"] .admin-nav{border-radius:14px}
 body[data-navigation-style="command"] .admin-nav{font-family:var(--theme-font-mono,monospace)}
+
+body.has-custom-theme-background{
+  background-image:linear-gradient(180deg,color-mix(in srgb,var(--bg) 74%,transparent),color-mix(in srgb,var(--bg2) 90%,transparent)),var(--custom-bg)!important;
+  background-size:cover!important;
+  background-position:center!important;
+  background-attachment:fixed!important;
+}
