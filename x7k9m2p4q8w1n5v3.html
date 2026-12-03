@@ -552,6 +552,7 @@ let FX_TIMER = null, CHAR_TIMER = null;
 function applyThemeAndFx(override = null) {
   let cfg = override ? {...SETTINGS, ...override} : SETTINGS;
   if (window.applyRifasThemeBundle && cfg) cfg = window.applyRifasThemeBundle(cfg);
+  if (window.applyRifasThemeDOM && cfg) window.applyRifasThemeDOM(cfg);
   const theme = cfg?.theme || 'default';
   const animBg = cfg?.animated_bg !== false;
 
