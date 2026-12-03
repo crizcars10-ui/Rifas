@@ -1,11 +1,11 @@
 /* Rifas — shell rápido: HTML actualizado y recursos estáticos servidos desde caché. */
 'use strict';
-const CACHE_NAME='rifas-shell-v22';
+const CACHE_NAME='rifas-shell-v23';
 const HTML_PATHS=new Set(['/','/index.html','/x7k9m2p4q8w1n5v3.html']);
-const ASSET_PATHS=new Set(['/config.js','/brand-system.css','/brand-interactions.js','/theme-catalog.js']);
+const ASSET_PATHS=new Set(['/config.js','/brand-system.css','/brand-interactions.js','/theme-catalog.js','/manifest.webmanifest','/app-icon.svg']);
 const SDK_HOST='cdn.jsdelivr.net';
 const SDK_PATH='/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
-const SHELL=['/','/index.html','/config.js','/brand-system.css','/brand-interactions.js','/theme-catalog.js','/x7k9m2p4q8w1n5v3.html','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'];
+const SHELL=['/','/index.html','/config.js','/brand-system.css','/brand-interactions.js','/theme-catalog.js','/manifest.webmanifest','/app-icon.svg','/x7k9m2p4q8w1n5v3.html','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'];
 
 self.addEventListener('push', event => {
   let data = {};
@@ -13,6 +13,8 @@ self.addEventListener('push', event => {
   const title = String(data.title || 'Novedades de la rifa').slice(0, 80);
   const options = {
     body: String(data.body || 'Hay novedades en nuestra plataforma.').slice(0, 240),
+    icon: '/app-icon.svg',
+    badge: '/app-icon.svg',
     data: { url: data.url || '/' },
     tag: data.campaignId ? 'rifas-' + data.campaignId : 'rifas-update',
     renotify: false
