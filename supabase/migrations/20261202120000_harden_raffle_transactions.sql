@@ -114,7 +114,7 @@ begin
     insert into public.tickets(raffle_id,order_id,num)
     select r,v_order_id,x from unnest(pick) x
     on conflict (raffle_id,num) do nothing
-    returning num;
+    ;
     select coalesce(array_agg(t.num order by t.num),'{}'::integer[])
       into v_nums from public.tickets t where t.raffle_id=r and t.order_id=v_order_id;
   else
@@ -410,6 +410,21 @@ as $$
   join public.orders o on o.id=t.order_id
   where t.raffle_id=r and o.status='aprobado';
 $$;
+
+-- Reconcile denormalized counters from the authoritative active inventory.
+update public.raffles r
+set sold_count = coalesce((
+      select count(*) from public.tickets t join public.orders o on o.id=t.order_id
+      where t.raffle_id=r.id and o.status='aprobado'
+    ),0),
+    sold = coalesce((
+      select count(*) from public.tickets t join public.orders o on o.id=t.order_id
+      where t.raffle_id=r.id and o.status='aprobado'
+    ),0),
+    reserved_count = coalesce((
+      select count(*) from public.tickets t join public.orders o on o.id=t.order_id
+      where t.raffle_id=r.id and o.status='pendiente'
+    ),0);
 
 -- 9) RLS: datos personales y pedidos solo visibles por administradores.
 alter table public.orders enable row level security;
