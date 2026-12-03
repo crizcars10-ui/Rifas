@@ -474,9 +474,13 @@ const FONT_PRESETS = {
 function applyAdminDesignTokens(cfg = SETTINGS || {}) {
   const style = cfg.visual_style || 'glass', motion = cfg.motion_preset || 'subtle';
   const font = FONT_PRESETS[cfg.font_preset] || FONT_PRESETS.manrope;
-  document.body.className = document.body.className.replace(/\bdp-style-[a-z0-9-]+\b/g,'').replace(/\bdp-motion-[a-z0-9-]+\b/g,'').trim();
+  document.body.className = document.body.className.replace(/\bdp-style-[a-z0-9-]+\b/g,'').replace(/\bdp-motion-[a-z0-9-]+\b/g,'').replace(/\btheme-(motion|buttons|cards|background)-[a-z0-9-]+\b/g,'').trim();
   if (style && style !== 'glass') document.body.classList.add('dp-style-' + style);
   document.body.classList.add('dp-motion-' + motion);
+  document.body.classList.add('theme-motion-' + (cfg.transition_speed || 'normal'));
+  document.body.classList.add('theme-buttons-' + (cfg.button_style || 'theme'));
+  document.body.classList.add('theme-cards-' + (cfg.card_style || 'theme'));
+  document.body.classList.add('theme-background-' + (cfg.background_style || 'ambient'));
   ['--font-body','--font-display','--font-oversized','--font-mono'].forEach((key) => {
     const value = key === '--font-body' ? font.body :
       key === '--font-display' || key === '--font-oversized' ? font.display :
