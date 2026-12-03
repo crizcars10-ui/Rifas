@@ -930,7 +930,9 @@ const nf = n => Number(n).toLocaleString('es-VE');
 const haptic = (ms = 12) => {
   try {
     if (SETTINGS?.vibration_fx === false || !('vibrate' in navigator)) return;
-    const pattern = Array.isArray(ms) ? ms : Math.min(35, Math.max(6, Number(ms) || 12));
+    const strength = SETTINGS?.haptic_strength || 'soft';
+    const factor = strength === 'strong' ? 1.35 : strength === 'medium' ? 1 : .7;
+    const pattern = Array.isArray(ms) ? ms.map(v => Math.round(v * factor)) : Math.min(45, Math.max(5, Math.round((Number(ms) || 12) * factor)));
     navigator.vibrate(pattern);
   } catch (_) {}
 };
@@ -1032,7 +1034,8 @@ function playUiSound(kind = 'tap') {
       osc.type = profile === 'tactile' ? 'triangle' : 'sine';
       osc.frequency.setValueAtTime(frequency, start);
       osc.frequency.exponentialRampToValueAtTime(frequency * (kind === 'error' ? .82 : 1.035), start + duration);
-      const volume = profile === 'tactile' ? .018 : profile === 'crystal' ? .025 : .016;
+      const baseVolume = profile === 'tactile' ? .018 : profile === 'crystal' ? .025 : .016;
+      const volume = baseVolume * Math.max(0, Math.min(1.9, Number(SETTINGS?.sound_volume ?? .18) / .18));
       gain.gain.setValueAtTime(volume, start);
       gain.gain.exponentialRampToValueAtTime(.0001, start + duration + .025);
       osc.connect(gain); gain.connect(DP_AUDIO_CTX.destination);
