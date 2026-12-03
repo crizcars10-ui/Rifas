@@ -861,6 +861,9 @@ grant execute on function public.ticket_status(uuid,integer) to authenticated;
 revoke all on function public.raffle_sold(uuid) from public;
 grant execute on function public.raffle_sold(uuid) to anon,authenticated;
 
+-- Refrescar PostgREST para publicar las nuevas RPC y permisos sin esperar al ciclo automático.
+notify pgrst, 'reload schema';
+
 commit;
 
 -- POSTCHECKS (ejecutar después de aplicar):
