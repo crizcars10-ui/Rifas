@@ -149,7 +149,7 @@
     Object.entries(map).forEach(([legacyKey,path]) => {
       if (p[legacyKey] === undefined) return;
       const [group,key] = path;
-      const value = legacyKey === 'font_preset' ? (FONT_FAMILIES[p[legacyKey]] || p[legacyKey]) : p[legacyKey];
+      const value = ['font_preset','font_display','font_interface'].includes(legacyKey) ? (FONT_FAMILIES[p[legacyKey]] || p[legacyKey]) : p[legacyKey];
       p[group] = {...(p[group] || {}), [key]:value};
       if (legacyKey === 'font_preset') p[group].display = value;
       delete p[legacyKey];
