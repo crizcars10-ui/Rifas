@@ -400,7 +400,10 @@ function createRipple(e) {
   const ripple = btn.getElementsByClassName('ripple')[0];
   if (ripple) ripple.remove();
   btn.appendChild(circle);
-  if (navigator.vibrate) navigator.vibrate(8);
+  if (SETTINGS?.vibration_fx !== false && navigator.vibrate) {
+    const strength = SETTINGS?.haptic_strength || 'soft';
+    navigator.vibrate(strength === 'strong' ? 12 : strength === 'medium' ? 9 : 6);
+  }
 }
 
 function burstConfetti(x, y) {
