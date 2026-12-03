@@ -173,7 +173,7 @@
       theme_bundle: merged,
       primary_color: merged.palette.primary,
       secondary_color: merged.palette.secondary,
-      font_preset: merged.typography.interface,
+      font_preset: FONT_KEYS[merged.typography.interface] || 'manrope',
       visual_style: merged.components.surface,
       motion_preset: merged.motion.preset,
       sound_profile: merged.audio.profile,
