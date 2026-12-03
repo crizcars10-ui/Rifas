@@ -1108,7 +1108,7 @@ function applyDopamineStyles() {
   const styleMode=SETTINGS?.visual_style||'glass',motionMode=SETTINGS?.motion_preset||'subtle';
   const fonts={manrope:{body:"'Manrope',sans-serif",display:"'Manrope',sans-serif"},inter:{body:"'Inter',sans-serif",display:"'Inter',sans-serif"},jakarta:{body:"'Plus Jakarta Sans',sans-serif",display:"'Plus Jakarta Sans',sans-serif"},syne:{body:"'Manrope',sans-serif",display:"'Syne',sans-serif"},space:{body:"'Inter',sans-serif",display:"'Space Grotesk',sans-serif"},playfair:{body:"'Manrope',sans-serif",display:"'Playfair Display',serif"},outfit:{body:"'Outfit',sans-serif",display:"'Outfit',sans-serif"},'dm-sans':{body:"'DM Sans',sans-serif",display:"'DM Sans',sans-serif"},bebas:{body:"'Manrope',sans-serif",display:"'Bebas Neue',sans-serif"},cinzel:{body:"'Manrope',sans-serif",display:"'Cinzel',serif"},orbitron:{body:"'Inter',sans-serif",display:"'Orbitron',sans-serif"},anton:{body:"'Manrope',sans-serif",display:"'Anton',sans-serif"},bungee:{body:"'Manrope',sans-serif",display:"'Bungee',sans-serif"}};
   const font=fonts[SETTINGS?.font_preset]||fonts.manrope;
-  document.body.className=document.body.className.replace(/\\bdp-style-[a-z0-9-]+\\b/g,'').replace(/\\bdp-motion-[a-z0-9-]+\\b/g,'').replace(/\\btheme-(motion|buttons|cards|background)-[a-z0-9-]+\\b/g,'').trim();
+  document.body.className=document.body.className.replace(/\bdp-style-[a-z0-9-]+\b/g,'').replace(/\bdp-motion-[a-z0-9-]+\b/g,'').replace(/\btheme-(motion|buttons|cards|background)-[a-z0-9-]+\b/g,'').trim();
   if(styleMode&&styleMode!=='glass')document.body.classList.add('dp-style-'+styleMode);
   document.body.classList.add('dp-motion-'+motionMode);
   document.body.classList.add('theme-motion-'+(SETTINGS?.transition_speed||'normal'));
