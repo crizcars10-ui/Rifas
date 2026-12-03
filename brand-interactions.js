@@ -1,17 +1,22 @@
-/* RIFAS — micro-sonido compartido del panel privado.
-   La vista pública ya dispone de su motor de audio; este módulo evita duplicarlo. */
+/* RIFAS — audio de interfaz del panel privado.
+   Perfiles compartidos con la vista pública; Web Audio sin archivos externos. */
 (() => {
   'use strict';
-  if (typeof window.playUiSound === 'function') return;
   let context = null;
   let lastPlayed = 0;
+  const readSettings = () => {
+    try { return JSON.parse(localStorage.getItem('app_settings_cache') || '{}'); }
+    catch (_) { return {}; }
+  };
   const enabled = () => {
+    const settings = readSettings();
     const control = document.querySelector('#sfx');
-    if (control) return control.checked;
-    try { return localStorage.getItem('rifas_sound_fx') === 'on'; } catch (_) { return false; }
+    if (control) return control.checked && settings.sound_profile !== 'off';
+    return settings.sound_fx !== false && settings.sound_profile !== 'off';
   };
   const play = (kind) => {
-    if (!enabled() || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (!enabled()) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const nowMs = performance.now();
     if (nowMs - lastPlayed < 75) return;
     lastPlayed = nowMs;
@@ -23,17 +28,22 @@
       const now = context.currentTime;
       const oscillator = context.createOscillator();
       const gain = context.createGain();
+      const settings = readSettings();
+      const profile = settings.sound_profile || 'soft';
       const success = kind === 'success';
-      oscillator.type = success ? 'sine' : 'triangle';
-      oscillator.frequency.setValueAtTime(success ? 660 : 420, now);
-      oscillator.frequency.exponentialRampToValueAtTime(success ? 990 : 360, now + (success ? .12 : .055));
-      gain.gain.setValueAtTime(success ? .035 : .018, now);
-      gain.gain.exponentialRampToValueAtTime(.0001, now + (success ? .16 : .075));
+      oscillator.type = profile === 'tactile' ? 'triangle' : 'sine';
+      const start = success ? (profile === 'crystal' ? 880 : 660) : (profile === 'crystal' ? 560 : 390);
+      const end = success ? (profile === 'crystal' ? 1320 : 990) : (profile === 'tactile' ? 300 : 310);
+      const duration = success ? .16 : .06;
+      oscillator.frequency.setValueAtTime(start, now);
+      oscillator.frequency.exponentialRampToValueAtTime(end, now + duration);
+      gain.gain.setValueAtTime(success ? (profile === 'tactile' ? .03 : .035) : .018, now);
+      gain.gain.exponentialRampToValueAtTime(.0001, now + duration + .025);
       oscillator.connect(gain);
       gain.connect(context.destination);
       oscillator.start(now);
-      oscillator.stop(now + (success ? .17 : .08));
-    } catch (_) { /* Audio opcional: nunca bloquea las acciones de negocio. */ }
+      oscillator.stop(now + duration + .03);
+    } catch (_) { /* Audio opcional: nunca bloquea las acciones. */ }
   };
   document.addEventListener('pointerdown', (event) => {
     const button = event.target.closest('button,[role="button"]');
