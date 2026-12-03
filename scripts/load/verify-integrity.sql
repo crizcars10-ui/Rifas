@@ -60,3 +60,11 @@ left join public.orders o on o.id=c.order_id
 where c.raffle_id='YOUR_STAGING_RAFFLE_UUID'::uuid
   and (o.id is null or o.status='cancelado' or lower(btrim(o.ref))<>c.ref_key)
 limit 100;
+-- 8) Después de k6-ticket-contention.js debe existir exactamente una asignación
+-- para el número de prueba. Reemplaza TEST_TICKET_NUMBER por el número usado.
+select raffle_id,num,count(*) as allocations
+from public.tickets
+where raffle_id='YOUR_STAGING_RAFFLE_UUID'::uuid
+  and num=TEST_TICKET_NUMBER
+group by raffle_id,num;
+
