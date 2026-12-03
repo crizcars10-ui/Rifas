@@ -1776,7 +1776,7 @@ async function settingsView() {
   };
 
   $('#save').onclick = async (e) => {
-    let logo = s.logo_url, bg = s.custom_bg_url;
+    let logo = s.logo_url, bg = themeLibrary[editingThemeKey]?.custom_bg_url ?? (editingThemeKey === s.theme ? s.custom_bg_url : null);
 const lf = $('#logo').files[0];
 if (lf) {
   const ext = lf.name.split('.').pop(); // Obtenemos la extensión (.png, .jpg)
