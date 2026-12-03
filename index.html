@@ -900,6 +900,17 @@ body[data-interface="public"] .bot{
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
 }
 
+
+/* Centro de notificaciones push y comunidad */
+.push-optin{width:42px;height:42px;flex:0 0 42px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--tx);display:grid;place-items:center;font-size:1.05rem;cursor:pointer}
+.push-optin[hidden]{display:none!important}
+.community-card{display:flex;align-items:center;gap:12px;padding:15px 16px;margin:14px 0;border:1px solid var(--rim-light);border-radius:18px;background:var(--card);text-decoration:none;color:var(--tx);box-shadow:0 8px 24px rgba(0,0,0,.16)}
+.community-card .community-icon{width:42px;height:42px;flex:0 0 42px;border-radius:14px;display:grid;place-items:center;background:var(--ambient-glow);font-size:1.3rem}
+.community-card .community-copy{min-width:0;flex:1}
+.community-card .community-copy b{display:block;font-size:.95rem}
+.community-card .community-copy span{display:block;color:var(--mu);font-size:.78rem;margin-top:2px}
+.community-card .community-arrow{font-size:1.3rem;color:var(--ac)}
+
 </style>
 <link rel="stylesheet" href="brand-system.css">
 <script src="/theme-catalog.js"></script>
@@ -1700,10 +1711,18 @@ const logoHtml = logoSrc
     <span class="brand-dot media-fallback" hidden></span>
   `
   : `<span class="brand-dot"></span>`;
-  const topBar = `<div class="top"><div class="brand" title="Mantén presionado 2s para acceder al panel">${logoHtml}<span>${esc(brandName)}</span></div><button id="theme-toggle" class="btn-ghost" type="button" style="width:42px;height:42px;border-radius:14px;font-size:1.2rem;padding:0" aria-label="Tema">${UI_THEME === 'light' ? '☀️' : '🌙'}</button><button id="mis" class="btn-ghost" style="border-radius:14px;padding:0 16px;height:42px">🎟️ Mis boletos</button></div>`;
+  const topBar = `<div class="top"><div class="brand" title="Mantén presionado 2s para acceder al panel">${logoHtml}<span>${esc(brandName)}</span></div><button id="push-optin" class="push-optin" type="button" hidden aria-label="Activar notificaciones" title="Activar notificaciones" onclick="enablePushNotifications()">♧</button><button id="theme-toggle" class="btn-ghost" type="button" style="width:42px;height:42px;border-radius:14px;font-size:1.2rem;padding:0" aria-label="Tema">${UI_THEME === 'light' ? '☀️' : '🌙'}</button><button id="mis" class="btn-ghost" style="border-radius:14px;padding:0 16px;height:42px">🎟️ Mis boletos</button></div>`;
    applyDopamineStyles();
-  const marqueeText = `✨ ${esc(brandName)} · SELECCIÓN EN TIEMPO REAL · COMPROBANTES VERIFICADOS · `;
-  const marqueeHtml = (SETTINGS?.animated_bg !== false && SETTINGS?.marquee_fx !== false)
+  const engagement = SETTINGS?.engagement_config || {};
+  const tickerText = engagement.ticker_mode === 'custom'
+    ? String(engagement.ticker_text || '').trim()
+    : engagement.ticker_mode === 'payments'
+      ? (Array.isArray(SETTINGS?.payment_methods) && SETTINGS.payment_methods.length
+          ? '💳 Métodos disponibles: ' + SETTINGS.payment_methods.map(x => x.name).filter(Boolean).join(' · ')
+          : '💳 Métodos de pago disponibles')
+      : '🎟️ ' + nf(R?.sold || 0) + ' boletos confirmados · Participación abierta';
+  const marqueeText = `✨ ${esc(tickerText || brandName)} · `;
+  const marqueeHtml = (engagement.ticker_enabled !== false && SETTINGS?.animated_bg !== false && SETTINGS?.marquee_fx !== false)
     ? `<div class="dopamine-marquee" aria-label="Novedades"><div class="dopamine-marquee-track"><span>${marqueeText}${marqueeText}</span><span>${marqueeText}${marqueeText}</span></div></div>`
     : '';
 
@@ -1712,7 +1731,7 @@ const logoHtml = logoSrc
     $('#bot').classList.add('hid'); renderSearch(); bindStatic(); return;
   }
     app.innerHTML = `${topBar}${marqueeHtml}<div id="herobox">${heroHtml()}</div><div id="rbody"></div><div id="searchbox"></div>${histHtml(PAST)}${footerHtml()}`;
-  $('#bot').classList.remove('hid'); renderBody(); renderSearch(); bindStatic(); bindHero(); startCarousel();
+  $('#bot').classList.remove('hid'); renderBody(); renderSearch(); bindStatic(); bindHero(); startCarousel(); preparePushButton();
 }
 // ==========================================================================
 // SISTEMA DE MANTENIMIENTO Y MINI-JUEGO
@@ -1857,6 +1876,63 @@ function renderMaintenance() {
 
   initGame();
 }
+
+async function enablePushNotifications() {
+  const button = document.getElementById('push-optin');
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    alert('Este navegador no admite notificaciones push. Puedes instalar la web como aplicación y probar con un navegador compatible.');
+    return;
+  }
+  if (!window.isSecureContext) {
+    alert('Las notificaciones necesitan una conexión segura HTTPS.');
+    return;
+  }
+  try {
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
+      if (button) button.textContent = '♧';
+      return;
+    }
+    const { data: config, error: configError } = await sb.functions.invoke('push-dispatch', { body: { action: 'config' } });
+    if (configError || !config?.enabled || !config.publicKey) throw new Error(config?.error || 'El servicio de notificaciones todavía no está configurado.');
+    const registration = await navigator.serviceWorker.register('/service-worker.js');
+    const ready = await navigator.serviceWorker.ready;
+    const existing = await ready.pushManager.getSubscription();
+    const subscription = existing || await ready.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(config.publicKey)
+    });
+    const { error } = await sb.functions.invoke('push-dispatch', { body: { action: 'subscribe', subscription: subscription.toJSON() } });
+    if (error) throw error;
+    if (button) { button.textContent = '🔔'; button.title = 'Notificaciones activadas'; button.setAttribute('aria-label','Notificaciones activadas'); }
+    if (typeof toast === 'function') toast('¡Notificaciones activadas!');
+  } catch (error) {
+    console.error('[push]', error);
+    alert(error?.message || 'No se pudieron activar las notificaciones. Inténtalo de nuevo.');
+  }
+}
+function urlBase64ToUint8Array(value) {
+  const padding = '='.repeat((4 - value.length % 4) % 4);
+  const raw = atob((value + padding).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from([...raw].map(ch => ch.charCodeAt(0)));
+}
+async function preparePushButton() {
+  const button = document.getElementById('push-optin');
+  if (!button || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window) || !window.isSecureContext) return;
+  try {
+    const { data } = await sb.functions.invoke('push-dispatch', { body: { action: 'config' } });
+    if (!data?.enabled) return;
+    button.hidden = false;
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    if (sub || Notification.permission === 'granted') {
+      button.textContent = '🔔'; button.title = 'Notificaciones activadas';
+    } else {
+      button.textContent = '♧'; button.title = 'Activar notificaciones';
+    }
+  } catch (_) {}
+}
+
 function renderBody() {
   const rb = $('#rbody'); if (!rb || !R) return;
   const rf = R, L = limits(rf), s = S(rf), choose = rf.pick_mode == 'choose';
@@ -1925,6 +2001,7 @@ function renderBody() {
   ${rf.description ? `<div class="card"><h2>🎁 Premios y detalles</h2><div style="white-space:pre-line;font-weight:500;line-height:1.6">${esc(rf.description)}</div></div>` : ''}
   
   <div class="card" id="selector">${selector}${L.avail > 0 ? `<button class="cta" id="go2" style="margin-top:20px">Participar ahora →</button>` : ''}</div>
+  ${(() => { const c = SETTINGS?.engagement_config || {}; const href = String(c.community_url || '').trim(); if (c.community_enabled === false || !href) return ''; try { const u = new URL(href); if (!['https:','http:'].includes(u.protocol)) return ''; return `<a class="community-card" href="${esc(u.toString())}" target="_blank" rel="noopener noreferrer"><span class="community-icon">👥</span><span class="community-copy"><b>${esc(c.community_title || 'Únete a nuestra comunidad')}</b><span>${esc(c.community_text || 'Recibe novedades y mantente al día con nuestras rifas.')}</span></span><span class="community-arrow">›</span></a>`; } catch (_) { return ''; } })()}
   <div class="trust-strip" style="display:flex;justify-content:space-around;gap:6px;padding:14px;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid var(--line);font-size:.78rem;color:var(--mu);text-align:center;margin:16px 0;font-weight:600">
     <span>🔒 Asignación atómica</span>
     <span>⚡ Verificación directa</span>
