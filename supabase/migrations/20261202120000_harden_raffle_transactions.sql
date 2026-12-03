@@ -107,7 +107,7 @@ begin
   select * into v_raffle
   from public.raffles
   where id=r
-  for share;
+  for key share;
 
   if not found then raise exception 'Rifa no encontrada' using errcode='P0001'; end if;
   if v_raffle.status <> 'activa' or v_raffle.paused then
