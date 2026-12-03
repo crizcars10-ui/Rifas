@@ -445,3 +445,14 @@ body.theme-marlow button,body.theme-marlow .btn,body.theme-marlow .cta{border-ra
 body.theme-marlow .top,body.theme-marlow .header,body.theme-marlow .tabs{border-color:var(--line)}
 
 @media(prefers-reduced-motion:reduce){body[class*="theme-"] *,body[class*="theme-"] *::before,body[class*="theme-"] *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Theme manager: compact one-place controls */
+#theme-manager .theme-advanced{margin-top:14px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.025);overflow:hidden}
+#theme-manager .theme-advanced summary{cursor:pointer;list-style:none;padding:14px 16px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:10px}
+#theme-manager .theme-advanced summary::-webkit-details-marker{display:none}
+#theme-manager .theme-advanced summary:after{content:"＋";font-size:1.15rem;color:var(--ac)}
+#theme-manager .theme-advanced[open] summary:after{content:"−"}
+#theme-manager .theme-advanced-inner{padding:0 14px 16px}
+#theme-manager input[type=range]{width:100%;accent-color:var(--ac)}
+#theme-manager .theme-advanced-inner .g2{gap:12px}
+@media(max-width:520px){#theme-manager .theme-advanced-inner .g2{grid-template-columns:1fr}}
