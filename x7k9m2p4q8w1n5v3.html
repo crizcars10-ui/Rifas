@@ -650,6 +650,20 @@ async function loadSettings() {
   document.title = (SETTINGS.brand_name || BRAND || 'Rifas') + ' · Admin';
 }
 
+function receiveThemePreview(event) {
+  if (window.parent === window || event.source !== window.parent || event.origin !== window.location.origin) return;
+  const payload = event.data;
+  if (!payload || payload.type !== 'rifas:theme-preview' || typeof payload.theme !== 'string' || !payload.profile || typeof payload.profile !== 'object') return;
+  if (!SETTINGS) { window.__RIFAS_THEME_PREVIEW_PENDING = payload; return; }
+  const theme_library = {...(SETTINGS.theme_library || {}), [payload.theme]: payload.profile};
+  SETTINGS = window.applyRifasThemeBundle({...SETTINGS, theme: payload.theme, theme_library});
+  applyThemeAndFx(SETTINGS);
+}
+function sendThemePreviewReady() {
+  if (window.parent !== window) window.parent.postMessage({type:'rifas:theme-preview-ready'}, window.location.origin);
+}
+window.addEventListener('message', receiveThemePreview);
+
 async function start() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return login();
@@ -661,6 +675,7 @@ async function start() {
   if(!window.__rifasPermissionObserver){window.__rifasPermissionObserver=new MutationObserver(()=>applyAdminPermissions());window.__rifasPermissionObserver.observe(document.body,{childList:true,subtree:true});}
   await loadSettings();
   await home();
+  sendThemePreviewReady();
 
   // 🔥 ACTUALIZACIÓN EN VIVO (REALTIME)
   sb.channel('admin-live-orders')
