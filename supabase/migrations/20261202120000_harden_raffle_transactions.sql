@@ -517,7 +517,7 @@ $$;
 -- 12) Consulta de compras por cédula sin exponer acceso directo a orders.
 -- La salida no incluye cédula, teléfono ni correo; los números se leen del inventario
 -- activo o de la bitácora si el pedido fue cancelado.
-drop function if exists public.my_orders(text);
+-- Reemplaza la función conservando su firma pública y dependencias.
 create function public.my_orders(ced text)
 returns table(
   id uuid, raffle text, raffle_id uuid, qty integer, status text,
