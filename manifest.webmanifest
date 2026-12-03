@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "Rifas",
+  "short_name": "Rifas",
+  "description": "Participa en rifas y recibe novedades.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#060b16",
+  "theme_color": "#060b16",
+  "icons": [
+    { "src": "/app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
