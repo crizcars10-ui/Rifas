@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Panel Organizador</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Bungee&family=Cinzel:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800;900&family=Manrope:wght@400;500;600;700;800&family=Orbitron:wght@500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&family=Playfair+Display:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -426,7 +427,6 @@ body[data-interface="admin"] .admin-nav{border:1px solid var(--line)}
 body[data-interface="admin"] .ops-stat{box-shadow:0 8px 22px rgba(0,0,0,.18)}
 
 </style>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bungee&family=Cinzel:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&family=Playfair+Display:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="brand-system.css">
 <script src="/theme-catalog.js"></script>
 </head>
@@ -860,7 +860,6 @@ async function home() {
   HOME_BUSY = true;
   try {
     VIEW = 'home';
-    Promise.resolve(sb.rpc('clean_expired_orders')).catch(() => {});
     const { data: rs } = await sb.from('raffles').select('*').order('created_at', { ascending: false });
     RAFFLES_CACHE = rs || [];
     RID = (RID === 'ALL' || RAFFLES_CACHE.some(x => x.id == RID) ? RID : (RAFFLES_CACHE[0] && RAFFLES_CACHE[0].id)) || null;
@@ -2238,7 +2237,7 @@ orders = async function(r){
   const allMode = !r;
   host.innerHTML = '<div class="card"><div class="skeleton" style="height:18px;width:40%;margin-bottom:14px;border-radius:10px"></div><div class="skeleton" style="height:72px;margin-bottom:10px;border-radius:16px"></div><div class="skeleton" style="height:72px;margin-bottom:10px;border-radius:16px"></div><div class="skeleton" style="height:72px;border-radius:16px"></div></div>';
 
-  let q = sb.from('orders').select('*').eq('status', FLT).order('created_at', {ascending: false}).limit(250);
+  let q = sb.from('orders').select('id,raffle_id,status,name,cedula,phone,email,ref,method,currency,created_at,qty,amount_currency,amount_bs,cancel_reason,proof_url').eq('status', FLT).order('created_at', {ascending: false}).limit(250);
   if (!allMode) q = q.eq('raffle_id', r.id);
 
   const {data, error} = await q;
@@ -2452,13 +2451,6 @@ function hasUnsavedInteraction(){
   return !!document.querySelector('form:focus-within');
 }
 
-let RT_ORD = null;
-sb.channel('o').on('postgres_changes', {event: '*', schema: 'public', table: 'orders'}, () => {
-  clearTimeout(RT_ORD);
-  RT_ORD = setTimeout(() => {
-    if (RID && VIEW === 'home' && !hasUnsavedInteraction()) home();
-  }, 1500);
-}).subscribe();
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => { start(); });
 } else {
