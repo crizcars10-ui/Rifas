@@ -802,7 +802,7 @@ async function home() {
         <h2>⚙️ Panel · ${esc((SETTINGS && SETTINGS.brand_name) || BRAND || 'Rifas')}</h2>
         <span class="mu">${activeCount} rifa(s) activa(s) visibles al público</span>
       </div>
-      <button id="cfg" data-permission="settings.manage" style="border-radius:14px;padding:10px 16px">⚙️ Config</button>
+      <button id="cfg" type="button" aria-label="Abrir configuración" title="Configuración de la plataforma" style="border-radius:14px;padding:10px 16px">⚙️ Configuración</button>
       <button id="so" style="border-radius:14px;padding:10px 16px">Salir</button>
     </div>
 
