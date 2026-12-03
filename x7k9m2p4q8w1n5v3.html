@@ -1122,9 +1122,10 @@ function form(r) {
   };
   const themeSelect=$('#th');
   if(themeSelect) themeSelect.addEventListener('change',()=>{
-    const previousKey = s.theme || 'default';
+    const previousKey = editingThemeKey;
     themeLibrary[previousKey] = {...(themeLibrary[previousKey]||{}), ...readThemeControls()};
     const nextKey = themeSelect.value;
+    editingThemeKey = nextKey;
     if (!themeLibrary[nextKey]) {
       const preset = window.RIFAS_THEME_CATALOG?.[nextKey] || {};
       themeLibrary[nextKey] = {...themeBase, ...preset};
@@ -1367,6 +1368,7 @@ async function settingsView() {
   const s = SETTINGS;
   const methods = Array.isArray(s.payment_methods) ? JSON.parse(JSON.stringify(s.payment_methods)) : [];
   const themeLibrary = (s.theme_library && typeof s.theme_library === 'object' && !Array.isArray(s.theme_library)) ? JSON.parse(JSON.stringify(s.theme_library)) : {};
+  let editingThemeKey = s.theme || 'default';
   const themeFields = ['visual_style','font_preset','motion_preset','sound_profile','sound_fx','vibration_fx','animated_bg','cursor_fx','marquee_fx','primary_color','secondary_color','custom_bg_url','sound_volume','haptic_strength','particle_density','transition_speed','button_style','card_style','background_style'];
   const themeBase = {
     visual_style:'glass',font_preset:'manrope',motion_preset:'subtle',sound_profile:'soft',
@@ -1385,7 +1387,7 @@ async function settingsView() {
     sound_profile:$('#soundp').value,sound_fx:$('#sfx').checked,vibration_fx:$('#vibfx').checked,
     animated_bg:$('#abg').checked,cursor_fx:$('#cfx').checked,marquee_fx:$('#mqfx').checked,
     primary_color:$('#pc').value,secondary_color:$('#sc').value,
-    custom_bg_url:themeLibrary[$('#th').value]?.custom_bg_url ?? s.custom_bg_url ?? null,
+    custom_bg_url:themeLibrary[editingThemeKey]?.custom_bg_url ?? s.custom_bg_url ?? null,
     sound_volume:Number($('#soundvol')?.value||18)/100,
     haptic_strength:$('#hapticstrength')?.value||'soft',
     particle_density:$('#particledensity')?.value||'medium',
