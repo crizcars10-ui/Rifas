@@ -2140,9 +2140,10 @@ function bindBody() {
       if (s.picked.includes(n)) return msg(`Ya agregaste el #${fmtNum(n, L.total)}.`);
       if (s.picked.length >= L.maxNow) return msg(`Máximo ${nf(L.maxNow)} boletos.`);
       pn.disabled = true; msg('Verificando disponibilidad…');
-      const {data} = await sb.rpc('ticket_owner_public', {r: rf.id, n});
+      const {data, error} = await sb.rpc('ticket_owner_public', {r: rf.id, n});
       pn.disabled = false;
       if (rf !== R) return;
+      if (error) return msg('No se pudo verificar la disponibilidad. Inténtalo nuevamente.');
       if ((data || [])[0]) { takenSet.add(n); renderGrid(); return msg(`El #${fmtNum(n, L.total)} ya está ocupado.`); }
       haptic(15); s.picked.push(n); pn.value = ''; msg(''); renderPicks(); upd(); pn.focus();
       const rect = pn.getBoundingClientRect(); burstConfetti(rect.left + rect.width/2, rect.top + rect.height/2);
