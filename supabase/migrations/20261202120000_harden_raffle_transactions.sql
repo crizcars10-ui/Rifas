@@ -192,7 +192,7 @@ begin
   insert into public.ticket_events(
     raffle_id,num,order_id,buyer_name,buyer_cedula,buyer_phone,event_type,reason
   )
-  select r,t.num,v_order_id,btrim(nm),btrim(ced),btrim(ph),'reserved','Reserva creada'
+  select r,t.num,v_order_id,btrim(nm),btrim(ced),btrim(ph),'reservado','Reserva creada'
   from public.tickets t where t.raffle_id=r and t.order_id=v_order_id;
 
   return v_order_id;
@@ -254,7 +254,7 @@ begin
     from public.tickets t where t.raffle_id=v_order.raffle_id and t.order_id=oid;
 
     insert into public.ticket_events(raffle_id,num,order_id,buyer_name,buyer_cedula,buyer_phone,event_type,actor_id)
-    select v_order.raffle_id,t.num,oid,v_order.name,v_order.cedula,v_order.phone,'approved',v_actor
+    select v_order.raffle_id,t.num,oid,v_order.name,v_order.cedula,v_order.phone,'aprobado',v_actor
     from public.tickets t where t.raffle_id=v_order.raffle_id and t.order_id=oid;
 
   elsif v_order.status='pendiente' and st='cancelado' then
@@ -268,7 +268,7 @@ begin
     from public.tickets t where t.raffle_id=v_order.raffle_id and t.order_id=oid;
 
     insert into public.ticket_events(raffle_id,num,order_id,buyer_name,buyer_cedula,buyer_phone,event_type,reason,actor_id)
-    select v_order.raffle_id,t.num,oid,v_order.name,v_order.cedula,v_order.phone,'cancelled',
+    select v_order.raffle_id,t.num,oid,v_order.name,v_order.cedula,v_order.phone,'cancelado',
            coalesce(reason,'Cancelado por administrador'),v_actor
     from public.tickets t where t.raffle_id=v_order.raffle_id and t.order_id=oid;
 
@@ -372,13 +372,13 @@ $$;
 -- 7) RPC de auditoría con la forma JSON que consume el panel de administración.
 drop function if exists public.ticket_status(uuid,integer);
 
-create or replace function public.ticket_status(r uuid,n integer)
+create function public.ticket_status(r uuid,n integer)
 returns jsonb
 language plpgsql
 stable
 security definer
 set search_path = pg_catalog, public
-as $$
+as $fn$
 declare
   v_total integer;
   v_active record;
@@ -400,29 +400,60 @@ begin
   v_free := not found;
 
   select h.order_id,h.action,h.buyer_name,h.buyer_cedula,h.buyer_phone,h.created_at,
-         o.cancel_reason,o.ref
+         o.cancel_reason,h.reason,h.ref,o.ref as order_ref
   into v_last
-  from public.ticket_history h
+  from (
+    select e.order_id,e.event_type as action,e.buyer_name,e.buyer_cedula,e.buyer_phone,
+           e.created_at,e.reason,e.ref
+    from public.ticket_events e
+    where e.raffle_id=r and e.num=n and e.event_type <> 'status_change'
+    union all
+    select th.order_id,th.action,th.buyer_name,th.buyer_cedula,th.buyer_phone,
+           th.created_at,null::text,null::text
+    from public.ticket_history th
+    where th.raffle_id=r and th.ticket_num=n
+      and not exists (
+        select 1 from public.ticket_events e
+        where e.raffle_id=th.raffle_id and e.num=th.ticket_num
+          and e.order_id=th.order_id and e.event_type <> 'status_change'
+      )
+  ) h
   left join public.orders o on o.id=h.order_id
-  where h.raffle_id=r and h.ticket_num=n
   order by h.created_at desc limit 1;
 
   select coalesce(jsonb_agg(jsonb_build_object(
     'name',coalesce(h.buyer_name,o.name,'—'),
-    'status',case h.action when 'reserved' then 'pendiente'
-                           when 'approved' then 'aprobado'
-                           when 'cancelled' then 'cancelado'
-                           else h.action end,
+    'status',case h.action
+      when 'reserved' then 'pendiente' when 'reservado' then 'pendiente'
+      when 'purchased' then 'pendiente'
+      when 'approved' then 'aprobado' when 'aprobado' then 'aprobado'
+      when 'cancelled' then 'cancelado' when 'cancelado' then 'cancelado'
+      when 'regenerated' then 'regenerado' when 'regenerado' then 'regenerado'
+      else h.action end,
     'cedula',coalesce(h.buyer_cedula,o.cedula),
     'phone',coalesce(h.buyer_phone,o.phone),
     'created_at',h.created_at,
-    'cancel_reason',o.cancel_reason,
-    'ref',o.ref
+    'cancel_reason',coalesce(o.cancel_reason,h.reason),
+    'ref',coalesce(h.ref,o.ref)
   ) order by h.created_at desc),'[]'::jsonb)
   into v_history
-  from public.ticket_history h
-  left join public.orders o on o.id=h.order_id
-  where h.raffle_id=r and h.ticket_num=n;
+  from (
+    select e.order_id,e.event_type as action,e.buyer_name,e.buyer_cedula,e.buyer_phone,
+           e.created_at,e.reason,e.ref
+    from public.ticket_events e
+    where e.raffle_id=r and e.num=n and e.event_type <> 'status_change'
+    union all
+    select th.order_id,th.action,th.buyer_name,th.buyer_cedula,th.buyer_phone,
+           th.created_at,null::text,null::text
+    from public.ticket_history th
+    where th.raffle_id=r and th.ticket_num=n
+      and not exists (
+        select 1 from public.ticket_events e
+        where e.raffle_id=th.raffle_id and e.num=th.ticket_num
+          and e.order_id=th.order_id and e.event_type <> 'status_change'
+      )
+  ) h
+  left join public.orders o on o.id=h.order_id;
 
   return jsonb_build_object(
     'free',v_free,
@@ -431,13 +462,13 @@ begin
     'name',case when not v_free then v_active.name else v_last.buyer_name end,
     'cedula',case when not v_free then v_active.cedula else v_last.buyer_cedula end,
     'phone',case when not v_free then v_active.phone else v_last.buyer_phone end,
-    'cancel_reason',v_last.cancel_reason,
-    'ref',case when not v_free then v_active.ref else v_last.ref end,
+    'cancel_reason',coalesce(v_last.cancel_reason,v_last.reason),
+    'ref',case when not v_free then v_active.ref else coalesce(v_last.ref,v_last.order_ref) end,
     'message',case when v_free then 'El boleto no tiene una reserva o venta activa.' else null end,
     'history',v_history
   );
 end;
-$$;
+$fn$;
 
 -- 8) Contador real desde inventario activo; no depende de vistas materializadas antiguas.
 create or replace function public.raffle_sold(r uuid)
@@ -510,10 +541,17 @@ as $$
     where t.raffle_id=o.raffle_id and t.order_id=o.id
   ) active on true
   left join lateral (
-    select array_agg(distinct h.ticket_num order by h.ticket_num) nums
-    from public.ticket_history h
-    where h.raffle_id=o.raffle_id and h.order_id=o.id
-      and h.action in ('reserved','approved','cancelled','regenerated')
+    select array_agg(distinct nums_source.num order by nums_source.num) nums
+    from (
+      select e.num
+      from public.ticket_events e
+      where e.raffle_id=o.raffle_id and e.order_id=o.id
+        and e.event_type <> 'status_change'
+      union
+      select h.ticket_num
+      from public.ticket_history h
+      where h.raffle_id=o.raffle_id and h.order_id=o.id
+    ) nums_source
   ) history on true
   where length(btrim(coalesce(ced,''))) between 4 and 40
     and regexp_replace(o.cedula,'[^[:alnum:]]','','g')
@@ -600,11 +638,18 @@ begin
     end if;
     v_candidates := array_append(v_candidates,p_preferred_num);
   else
-    select coalesce(array_agg(distinct h.ticket_num order by h.ticket_num),'{}'::integer[])
+    select coalesce(array_agg(distinct candidate.num order by candidate.num),'{}'::integer[])
     into v_candidates
-    from public.ticket_history h
-    where h.raffle_id=v_o.raffle_id and h.order_id=v_o.id
-      and h.action in ('reserved','approved','cancelled');
+    from (
+      select e.num
+      from public.ticket_events e
+      where e.raffle_id=v_o.raffle_id and e.order_id=v_o.id
+        and e.event_type <> 'status_change'
+      union
+      select h.ticket_num
+      from public.ticket_history h
+      where h.raffle_id=v_o.raffle_id and h.order_id=v_o.id
+    ) candidate;
   end if;
 
   select coalesce(array_agg(x order by x),'{}'::integer[])
