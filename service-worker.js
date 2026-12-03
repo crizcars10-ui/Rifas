@@ -1,7 +1,7 @@
 /* Rifas — caché del shell público para recuperar la interfaz sin conexión. */
 'use strict';
-const CACHE_NAME='rifas-shell-v2';
-const SHELL=['/','/index.html','/config.js','/brand-system.css','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'];
+const CACHE_NAME='rifas-shell-v3';
+const SHELL=['/','/index.html','/config.js','/brand-system.css','/brand-interactions.js','/x7k9m2p4q8w1n5v3.html','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE_NAME);
  await Promise.all(SHELL.map(async url=>{try{
@@ -17,7 +17,7 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
 self.addEventListener('fetch',event=>{
  const req=event.request;if(req.method!=='GET')return;
  const u=new URL(req.url);
- const shell=u.origin===self.location.origin&&['/','/index.html','/config.js','/brand-system.css'].includes(u.pathname);
+ const shell=u.origin===self.location.origin&&['/','/index.html','/config.js','/brand-system.css','/brand-interactions.js','/x7k9m2p4q8w1n5v3.html'].includes(u.pathname);
  const sdk=u.hostname==='cdn.jsdelivr.net'&&u.pathname==='/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
  if(!shell&&!sdk)return;
  event.respondWith((async()=>{const cache=await caches.open(CACHE_NAME);try{
