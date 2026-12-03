@@ -164,10 +164,17 @@
     const library = source.theme_library && typeof source.theme_library === 'object' && !Array.isArray(source.theme_library)
       ? source.theme_library : null;
     const hasProfile = !!(library && library[id] && typeof library[id] === 'object');
+    const storedProfile = hasProfile ? library[id] : null;
+    // Los perfiles anteriores a v2 eran copias de ajustes globales y no deben
+    // sobrescribir los paquetes independientes de cada tema.
+    const versionedProfile = storedProfile && Number(storedProfile.bundle_version) === 2;
+    const legacyActiveBackground = !versionedProfile && id === source.theme && storedProfile?.custom_bg_url
+      ? {custom_bg_url: storedProfile.custom_bg_url}
+      : {};
     const legacy = !library || Object.keys(library).length === 0
       ? Object.fromEntries(legacyKeys.filter(k => source[k] !== undefined).map(k => [k, source[k]]))
-      : {};
-    const profile = hasProfile ? library[id] : legacy;
+      : legacyActiveBackground;
+    const profile = versionedProfile ? storedProfile : legacy;
     const merged = deepMerge(preset, normalizeProfilePatch(profile));
 
     const aliases = {
