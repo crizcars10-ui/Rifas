@@ -1326,10 +1326,12 @@ function applyThemeAndFx() {
   document.body.classList.toggle('user-light', UI_THEME === 'light' && !isLightTheme);
   document.body.classList.toggle('no-anim', !animBg);
 
-  if (theme === 'custom' && SETTINGS?.custom_bg_url) {
+  if (SETTINGS?.custom_bg_url) {
     document.body.style.setProperty('--custom-bg', `url("${SETTINGS.custom_bg_url}")`);
+    document.body.classList.add('has-custom-theme-background');
   } else {
     document.body.style.removeProperty('--custom-bg');
+    document.body.classList.remove('has-custom-theme-background');
   }
 
   if (SETTINGS?.primary_color) document.documentElement.style.setProperty('--ac', SETTINGS.primary_color); document.body.style.setProperty('--ac', SETTINGS.primary_color);
