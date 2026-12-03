@@ -1,0 +1,25 @@
+name: Validate administrative page
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "x7k9m2p4q8w1n5v3.html"
+      - "scripts/check-admin-syntax.mjs"
+      - ".github/workflows/validate-admin.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Parse all inline administrative scripts
+        run: node scripts/check-admin-syntax.mjs
