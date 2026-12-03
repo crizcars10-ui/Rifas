@@ -171,3 +171,277 @@ button:disabled{transform:none!important;box-shadow:none!important}
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* ===== BIBLIOTECA DE TEMAS INTEGRALES ===== */
+
+/* Tema integral: Linear / Product Studio */
+body.theme-linear{
+ --ac:#8b9cff;--ac2:#b6c5ff;--radius:12px;--card-radius:12px;
+ --line:1px solid rgba(148,163,184,.18);--rim-light:rgba(148,163,184,.18);
+ --font-body:'Inter',sans-serif;
+ --font-display:'Inter',sans-serif;
+ --theme-shadow:0 18px 48px rgba(0,0,0,.18);
+}
+body.theme-linear .card,body.theme-linear .panel,body.theme-linear .stat-card,body.theme-linear .box{
+ border:1px solid rgba(148,163,184,.18);border-radius:12px;box-shadow:0 18px 48px rgba(0,0,0,.18);
+}
+body.theme-linear button,body.theme-linear .btn,body.theme-linear .cta{border-radius:calc(12px * .72)}
+body.theme-linear .top,body.theme-linear .header,body.theme-linear .tabs{border-color:var(--line)}
+
+
+/* Tema integral: Forge / Industrial Tech */
+body.theme-forge{
+ --ac:#f97316;--ac2:#fbbf24;--radius:8px;--card-radius:8px;
+ --line:1px solid rgba(249,115,22,.3);--rim-light:rgba(249,115,22,.3);
+ --font-body:'Inter',sans-serif;
+ --font-display:'Space Grotesk',sans-serif;
+ --theme-shadow:5px 5px 0 rgba(0,0,0,.28);
+}
+body.theme-forge .card,body.theme-forge .panel,body.theme-forge .stat-card,body.theme-forge .box{
+ border:1px solid rgba(249,115,22,.3);border-radius:8px;box-shadow:5px 5px 0 rgba(0,0,0,.28);
+}
+body.theme-forge button,body.theme-forge .btn,body.theme-forge .cta{border-radius:calc(8px * .72)}
+body.theme-forge .top,body.theme-forge .header,body.theme-forge .tabs{border-color:var(--line)}
+
+
+/* Tema integral: Onda / Creative Coast */
+body.theme-onda{
+ --ac:#38bdf8;--ac2:#a78bfa;--radius:22px;--card-radius:22px;
+ --line:1px solid rgba(125,211,252,.2);--rim-light:rgba(125,211,252,.2);
+ --font-body:'Plus Jakarta Sans',sans-serif;
+ --font-display:'Plus Jakarta Sans',sans-serif;
+ --theme-shadow:0 20px 60px rgba(56,189,248,.12);
+}
+body.theme-onda .card,body.theme-onda .panel,body.theme-onda .stat-card,body.theme-onda .box{
+ border:1px solid rgba(125,211,252,.2);border-radius:22px;box-shadow:0 20px 60px rgba(56,189,248,.12);
+}
+body.theme-onda button,body.theme-onda .btn,body.theme-onda .cta{border-radius:calc(22px * .72)}
+body.theme-onda .top,body.theme-onda .header,body.theme-onda .tabs{border-color:var(--line)}
+
+
+/* Tema integral: Norrvik / Nordic Architecture */
+body.theme-norrvik{
+ --ac:#c5a880;--ac2:#e8dcc8;--radius:4px;--card-radius:4px;
+ --line:1px solid rgba(197,168,128,.25);--rim-light:rgba(197,168,128,.25);
+ --font-body:'Manrope',sans-serif;
+ --font-display:'Playfair Display',serif;
+ --theme-shadow:0 12px 36px rgba(0,0,0,.12);
+}
+body.theme-norrvik .card,body.theme-norrvik .panel,body.theme-norrvik .stat-card,body.theme-norrvik .box{
+ border:1px solid rgba(197,168,128,.25);border-radius:4px;box-shadow:0 12px 36px rgba(0,0,0,.12);
+}
+body.theme-norrvik button,body.theme-norrvik .btn,body.theme-norrvik .cta{border-radius:calc(4px * .72)}
+body.theme-norrvik .top,body.theme-norrvik .header,body.theme-norrvik .tabs{border-color:var(--line)}
+
+
+/* Tema integral: Aerive / Luxury Travel */
+body.theme-aerive{
+ --ac:#d6b878;--ac2:#f1e4c8;--radius:18px;--card-radius:18px;
+ --line:1px solid rgba(214,184,120,.25);--rim-light:rgba(214,184,120,.25);
+ --font-body:'Manrope',sans-serif;
+ --font-display:'Cinzel',serif;
+ --theme-shadow:0 24px 70px rgba(0,0,0,.24);
+}
+body.theme-aerive .card,body.theme-aerive .panel,body.theme-aerive .stat-card,body.theme-aerive .box{
+ border:1px solid rgba(214,184,120,.25);border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.24);
+}
+body.theme-aerive button,body.theme-aerive .btn,body.theme-aerive .cta{border-radius:calc(18px * .72)}
+body.theme-aerive .top,body.theme-aerive .header,body.theme-aerive .tabs{border-color:var(--line)}
+
+
+/* Tema integral: Vaultic / Fintech */
+body.theme-vaultic{
+ --ac:#2dd4bf;--ac2:#60a5fa;--radius:14px;--card-radius:14px;
+ --line:1px solid rgba(45,212,191,.24);--rim-light:rgba(45,212,191,.24);
+ --font-body:'Inter',sans-serif;
+ --font-display:'Space Grotesk',sans-serif;
+ --theme-shadow:0 16px 44px rgba(0,0,0,.3);
+}
+body.theme-vaultic .card,body.theme-vaultic .panel,body.theme-vaultic .stat-card,body.theme-vaultic .box{
+ border:1px solid rgba(45,212,191,.24);border-radius:14px;box-shadow:0 16px 44px rgba(0,0,0,.3);
+}
+body.theme-vaultic button,body.theme-vaultic .btn,body.theme-vaultic .cta{border-radius:calc(14px * .72)}
+body.theme-vaultic .top,body.theme-vaultic .header,body.theme-vaultic .tabs{border-color:var(--line)}
+
+
+/* Tema integral: SnapMotion / Motion Lab */
+body.theme-snapmotion{
+ --ac:#f472b6;--ac2:#a78bfa;--radius:20px;--card-radius:20px;
+ --line:1px solid rgba(244,114,182,.28);--rim-light:rgba(244,114,182,.28);
+ --font-body:'Syne',sans-serif;
+ --font-display:'Syne',sans-serif;
+ --theme-shadow:0 18px 50px rgba(167,139,250,.16);
+}
+body.theme-snapmotion .card,body.theme-snapmotion .panel,body.theme-snapmotion .stat-card,body.theme-snapmotion .box{
+ border:1px solid rgba(244,114,182,.28);border-radius:20px;box-shadow:0 18px 50px rgba(167,139,250,.16);
+}
+body.theme-snapmotion button,body.theme-snapmotion .btn,body.theme-snapmotion .cta{border-radius:calc(20px * .72)}
+body.theme-snapmotion .top,body.theme-snapmotion .header,body.theme-snapmotion .tabs{border-color:var(--line)}
+
+
+/* Tema integral: Ochre / Editorial Warmth */
+body.theme-ochre{
+ --ac:#b77945;--ac2:#e2b98b;--radius:6px;--card-radius:6px;
+ --line:1px solid rgba(120,80,40,.2);--rim-light:rgba(120,80,40,.2);
+ --font-body:'Manrope',sans-serif;
+ --font-display:'Playfair Display',serif;
+ --theme-shadow:0 14px 40px rgba(70,45,20,.10);
+}
+body.theme-ochre .card,body.theme-ochre .panel,body.theme-ochre .stat-card,body.theme-ochre .box{
+ border:1px solid rgba(120,80,40,.2);border-radius:6px;box-shadow:0 14px 40px rgba(70,45,20,.10);
+}
+body.theme-ochre button,body.theme-ochre .btn,body.theme-ochre .cta{border-radius:calc(6px * .72)}
+body.theme-ochre .top,body.theme-ochre .header,body.theme-ochre .tabs{border-color:var(--line)}
+
+
+/* Tema integral: Searchline / Precision SaaS */
+body.theme-searchline{
+ --ac:#60a5fa;--ac2:#22d3ee;--radius:10px;--card-radius:10px;
+ --line:1px solid rgba(96,165,250,.2);--rim-light:rgba(96,165,250,.2);
+ --font-body:'Inter',sans-serif;
+ --font-display:'Inter',sans-serif;
+ --theme-shadow:0 12px 36px rgba(0,0,0,.18);
+}
+body.theme-searchline .card,body.theme-searchline .panel,body.theme-searchline .stat-card,body.theme-searchline .box{
+ border:1px solid rgba(96,165,250,.2);border-radius:10px;box-shadow:0 12px 36px rgba(0,0,0,.18);
+}
+body.theme-searchline button,body.theme-searchline .btn,body.theme-searchline .cta{border-radius:calc(10px * .72)}
+body.theme-searchline .top,body.theme-searchline .header,body.theme-searchline .tabs{border-color:var(--line)}
+
+
+/* Tema integral: Social Brand / Pop Creative */
+body.theme-social-brand{
+ --ac:#fb7185;--ac2:#fbbf24;--radius:16px;--card-radius:16px;
+ --line:2px solid rgba(251,113,133,.34);--rim-light:rgba(251,113,133,.34);
+ --font-body:'Bungee',sans-serif;
+ --font-display:'Bungee',sans-serif;
+ --theme-shadow:6px 6px 0 rgba(0,0,0,.2);
+}
+body.theme-social-brand .card,body.theme-social-brand .panel,body.theme-social-brand .stat-card,body.theme-social-brand .box{
+ border:2px solid rgba(251,113,133,.34);border-radius:16px;box-shadow:6px 6px 0 rgba(0,0,0,.2);
+}
+body.theme-social-brand button,body.theme-social-brand .btn,body.theme-social-brand .cta{border-radius:calc(16px * .72)}
+body.theme-social-brand .top,body.theme-social-brand .header,body.theme-social-brand .tabs{border-color:var(--line)}
+
+
+/* Tema integral: Alder / Medical Clarity */
+body.theme-alder{
+ --ac:#14b8a6;--ac2:#38bdf8;--radius:16px;--card-radius:16px;
+ --line:1px solid rgba(20,184,166,.18);--rim-light:rgba(20,184,166,.18);
+ --font-body:'Plus Jakarta Sans',sans-serif;
+ --font-display:'Plus Jakarta Sans',sans-serif;
+ --theme-shadow:0 12px 34px rgba(15,118,110,.08);
+}
+body.theme-alder .card,body.theme-alder .panel,body.theme-alder .stat-card,body.theme-alder .box{
+ border:1px solid rgba(20,184,166,.18);border-radius:16px;box-shadow:0 12px 34px rgba(15,118,110,.08);
+}
+body.theme-alder button,body.theme-alder .btn,body.theme-alder .cta{border-radius:calc(16px * .72)}
+body.theme-alder .top,body.theme-alder .header,body.theme-alder .tabs{border-color:var(--line)}
+
+
+/* Tema integral: Rootline / Eco Organic */
+body.theme-rootline{
+ --ac:#84a98c;--ac2:#d6c6a5;--radius:24px;--card-radius:24px;
+ --line:1px solid rgba(132,169,140,.24);--rim-light:rgba(132,169,140,.24);
+ --font-body:'Outfit',sans-serif;
+ --font-display:'Outfit',sans-serif;
+ --theme-shadow:0 18px 45px rgba(20,60,40,.12);
+}
+body.theme-rootline .card,body.theme-rootline .panel,body.theme-rootline .stat-card,body.theme-rootline .box{
+ border:1px solid rgba(132,169,140,.24);border-radius:24px;box-shadow:0 18px 45px rgba(20,60,40,.12);
+}
+body.theme-rootline button,body.theme-rootline .btn,body.theme-rootline .cta{border-radius:calc(24px * .72)}
+body.theme-rootline .top,body.theme-rootline .header,body.theme-rootline .tabs{border-color:var(--line)}
+
+
+/* Tema integral: CosmicLens / Deep Space */
+body.theme-cosmic{
+ --ac:#8b5cf6;--ac2:#22d3ee;--radius:18px;--card-radius:18px;
+ --line:1px solid rgba(139,92,246,.3);--rim-light:rgba(139,92,246,.3);
+ --font-body:'Inter',sans-serif;
+ --font-display:'Orbitron',sans-serif;
+ --theme-shadow:0 24px 70px rgba(76,29,149,.24);
+}
+body.theme-cosmic .card,body.theme-cosmic .panel,body.theme-cosmic .stat-card,body.theme-cosmic .box{
+ border:1px solid rgba(139,92,246,.3);border-radius:18px;box-shadow:0 24px 70px rgba(76,29,149,.24);
+}
+body.theme-cosmic button,body.theme-cosmic .btn,body.theme-cosmic .cta{border-radius:calc(18px * .72)}
+body.theme-cosmic .top,body.theme-cosmic .header,body.theme-cosmic .tabs{border-color:var(--line)}
+
+
+/* Tema integral: Atelier / Portfolio Gallery */
+body.theme-atelier{
+ --ac:#e7b7a5;--ac2:#d7c5b8;--radius:2px;--card-radius:2px;
+ --line:1px solid rgba(120,90,80,.18);--rim-light:rgba(120,90,80,.18);
+ --font-body:'Manrope',sans-serif;
+ --font-display:'Playfair Display',serif;
+ --theme-shadow:0 10px 30px rgba(50,30,20,.08);
+}
+body.theme-atelier .card,body.theme-atelier .panel,body.theme-atelier .stat-card,body.theme-atelier .box{
+ border:1px solid rgba(120,90,80,.18);border-radius:2px;box-shadow:0 10px 30px rgba(50,30,20,.08);
+}
+body.theme-atelier button,body.theme-atelier .btn,body.theme-atelier .cta{border-radius:calc(2px * .72)}
+body.theme-atelier .top,body.theme-atelier .header,body.theme-atelier .tabs{border-color:var(--line)}
+
+
+/* Tema integral: Console / Developer Dark */
+body.theme-console{
+ --ac:#a3e635;--ac2:#38bdf8;--radius:8px;--card-radius:8px;
+ --line:1px solid rgba(163,230,53,.2);--rim-light:rgba(163,230,53,.2);
+ --font-body:'Inter',sans-serif;
+ --font-display:'Space Grotesk',sans-serif;
+ --theme-shadow:0 14px 36px rgba(0,0,0,.32);
+}
+body.theme-console .card,body.theme-console .panel,body.theme-console .stat-card,body.theme-console .box{
+ border:1px solid rgba(163,230,53,.2);border-radius:8px;box-shadow:0 14px 36px rgba(0,0,0,.32);
+}
+body.theme-console button,body.theme-console .btn,body.theme-console .cta{border-radius:calc(8px * .72)}
+body.theme-console .top,body.theme-console .header,body.theme-console .tabs{border-color:var(--line)}
+
+
+/* Tema integral: Metric / Data Dashboard */
+body.theme-metric{
+ --ac:#818cf8;--ac2:#34d399;--radius:14px;--card-radius:14px;
+ --line:1px solid rgba(129,140,248,.22);--rim-light:rgba(129,140,248,.22);
+ --font-body:'Inter',sans-serif;
+ --font-display:'Inter',sans-serif;
+ --theme-shadow:0 16px 42px rgba(0,0,0,.2);
+}
+body.theme-metric .card,body.theme-metric .panel,body.theme-metric .stat-card,body.theme-metric .box{
+ border:1px solid rgba(129,140,248,.22);border-radius:14px;box-shadow:0 16px 42px rgba(0,0,0,.2);
+}
+body.theme-metric button,body.theme-metric .btn,body.theme-metric .cta{border-radius:calc(14px * .72)}
+body.theme-metric .top,body.theme-metric .header,body.theme-metric .tabs{border-color:var(--line)}
+
+
+/* Tema integral: Voyager / Travel Journal */
+body.theme-voyager{
+ --ac:#f59e0b;--ac2:#38bdf8;--radius:20px;--card-radius:20px;
+ --line:1px solid rgba(245,158,11,.22);--rim-light:rgba(245,158,11,.22);
+ --font-body:'Outfit',sans-serif;
+ --font-display:'Outfit',sans-serif;
+ --theme-shadow:0 20px 55px rgba(0,0,0,.2);
+}
+body.theme-voyager .card,body.theme-voyager .panel,body.theme-voyager .stat-card,body.theme-voyager .box{
+ border:1px solid rgba(245,158,11,.22);border-radius:20px;box-shadow:0 20px 55px rgba(0,0,0,.2);
+}
+body.theme-voyager button,body.theme-voyager .btn,body.theme-voyager .cta{border-radius:calc(20px * .72)}
+body.theme-voyager .top,body.theme-voyager .header,body.theme-voyager .tabs{border-color:var(--line)}
+
+
+/* Tema integral: Marlow / Wellness Calm */
+body.theme-marlow{
+ --ac:#a3b18a;--ac2:#e9c46a;--radius:22px;--card-radius:22px;
+ --line:1px solid rgba(163,177,138,.25);--rim-light:rgba(163,177,138,.25);
+ --font-body:'Plus Jakarta Sans',sans-serif;
+ --font-display:'Plus Jakarta Sans',sans-serif;
+ --theme-shadow:0 16px 40px rgba(50,70,40,.10);
+}
+body.theme-marlow .card,body.theme-marlow .panel,body.theme-marlow .stat-card,body.theme-marlow .box{
+ border:1px solid rgba(163,177,138,.25);border-radius:22px;box-shadow:0 16px 40px rgba(50,70,40,.10);
+}
+body.theme-marlow button,body.theme-marlow .btn,body.theme-marlow .cta{border-radius:calc(22px * .72)}
+body.theme-marlow .top,body.theme-marlow .header,body.theme-marlow .tabs{border-color:var(--line)}
+
+@media(prefers-reduced-motion:reduce){body[class*="theme-"] *,body[class*="theme-"] *::before,body[class*="theme-"] *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
