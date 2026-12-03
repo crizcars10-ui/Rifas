@@ -11,7 +11,7 @@ for (let index = 0; index < tags.length; index++) {
   const body = match[1];
   if (!body.trim()) continue;
   const before = html.slice(0, match.index);
-  const startLine = (before.match(/\\n/g) || []).length + 1;
+  const startLine = (before.match(/\n/g) || []).length + 1;
   try {
     new vm.Script(body, { filename: file, lineOffset: startLine - 1 });
     console.log('OK inline script', index, 'starting at line', startLine);
