@@ -1895,8 +1895,13 @@ function bindSearch() {
       sn.value = fmtNum(numVal, tot); msg('');
       const code = fmtNum(numVal, tot), rid = sr.value;
       out.innerHTML = '<span class="mu">Consultando…</span>';
-      const {data, error} = await sb.rpc('ticket_owner_public', {r: rid, n: numVal});
+      let lookup = await sb.rpc('ticket_owner_public', {r: rid, n: numVal});
+      // Compatibilidad temporal durante el despliegue coordinado frontend/SQL.
+      if (lookup.error && lookup.error.code === 'PGRST202') {
+        lookup = await sb.rpc('ticket_owner', {r: rid, n: numVal});
+      }
       if (sr.value !== rid) return;
+      const {data, error} = lookup;
       if (error) { out.innerHTML = '<div class="err-txt">No se pudo consultar ahora. Revisa tu conexión.</div>'; return; }
       const w = (data || [])[0];
       if (!w) {
@@ -2154,11 +2159,14 @@ function bindBody() {
       if (s.picked.includes(n)) return msg(`Ya agregaste el #${fmtNum(n, L.total)}.`);
       if (s.picked.length >= L.maxNow) return msg(`Máximo ${nf(L.maxNow)} boletos.`);
       pn.disabled = true; msg('Verificando disponibilidad…');
-      const {data, error} = await sb.rpc('ticket_owner_public', {r: rf.id, n});
+      let lookup = await sb.rpc('ticket_owner_public', {r: rf.id, n});
+      if (lookup.error && lookup.error.code === 'PGRST202') {
+        lookup = await sb.rpc('ticket_owner', {r: rf.id, n});
+      }
       pn.disabled = false;
       if (rf !== R) return;
-      if (error) return msg('No se pudo verificar la disponibilidad. Inténtalo nuevamente.');
-      if ((data || [])[0]) { takenSet.add(n); renderGrid(); return msg(`El #${fmtNum(n, L.total)} ya está ocupado.`); }
+      if (lookup.error) return msg('No se pudo verificar la disponibilidad. Inténtalo nuevamente.');
+      if ((lookup.data || [])[0]) { takenSet.add(n); renderGrid(); return msg(`El #${fmtNum(n, L.total)} ya está ocupado.`); }
       haptic(15); s.picked.push(n); pn.value = ''; msg(''); renderPicks(); upd(); pn.focus();
       const rect = pn.getBoundingClientRect(); burstConfetti(rect.left + rect.width/2, rect.top + rect.height/2);
     };
@@ -2365,9 +2373,12 @@ function openCheckout(rf) {
 
         if (!D.oid) {
           working('Verificando referencia…');
-          const { data: refCheck, error: refErr } = await sb.rpc('order_reference_exists', {p_ref: ref});
-          if (refErr) throw new Error('No se pudo verificar la referencia. Reintenta.');
-          if (refCheck) throw new Error('Esta referencia ya fue utilizada en otra compra. Revisa tu comprobante.');
+          let referenceCheck = await sb.rpc('order_reference_exists', {p_ref: ref});
+          if (referenceCheck.error && referenceCheck.error.code === 'PGRST202') {
+            referenceCheck = await sb.from('orders').select('id').eq('ref', ref).neq('status', 'cancelado').maybeSingle();
+          }
+          if (referenceCheck.error) throw new Error('No se pudo verificar la referencia. Reintenta.');
+          if (referenceCheck.data) throw new Error('Esta referencia ya fue utilizada en otra compra. Revisa tu comprobante.');
 
           working('Reservando…');
           const {data: oid, error} = await sb.rpc('create_order', {r: rf.id, ced, nm: D.nm, ph: D.ph, st: '—', q: n, mth: m.name, pick: choose ? nums : null});
