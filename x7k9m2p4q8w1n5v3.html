@@ -511,11 +511,12 @@ let FX_TIMER = null, CHAR_TIMER = null;
 function applyThemeAndFx(override = null) {
   let cfg = override ? {...SETTINGS, ...override} : SETTINGS;
   if (window.applyRifasThemeBundle && cfg) cfg = window.applyRifasThemeBundle(cfg);
-  applyAdminDesignTokens(cfg);
   const theme = cfg?.theme || 'default';
   const animBg = cfg?.animated_bg !== false;
 
+  // Limpiar primero las clases heredadas; después aplicar los tokens del perfil activo.
   document.body.className = document.body.className.replace(/\btheme-[a-z0-9-]+\b/g, '').trim();
+  applyAdminDesignTokens(cfg);
   if (theme && theme !== 'default') document.body.classList.add('theme-' + theme);
   document.body.classList.toggle('no-anim', !animBg);
 
