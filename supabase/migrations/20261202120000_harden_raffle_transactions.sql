@@ -19,7 +19,7 @@ create index if not exists payment_reference_claims_order_idx
 alter table public.payment_reference_claims enable row level security;
 revoke all on public.payment_reference_claims from public,anon,authenticated;
 
-do $
+$$
 begin
   if exists (
     select 1 from public.orders
@@ -28,7 +28,7 @@ begin
   ) then
     raise exception 'ABORTADO: hay referencias de pago repetidas en pedidos activos.';
   end if;
-end $;
+end $$;
 
 insert into public.payment_reference_claims(ref_key,order_id,raffle_id,created_at)
 select lower(btrim(o.ref)),o.id,o.raffle_id,o.created_at
@@ -474,12 +474,12 @@ language sql
 stable
 security definer
 set search_path = pg_catalog, public
-as $
+as $$
   select exists(
     select 1 from public.payment_reference_claims c
     where c.ref_key=lower(btrim(p_ref))
   );
-$;
+$$;
 
 -- 12) Consulta de compras por cédula sin exponer acceso directo a orders.
 -- La salida no incluye cédula, teléfono ni correo; los números se leen del inventario
@@ -495,7 +495,7 @@ language sql
 stable
 security definer
 set search_path = pg_catalog, public
-as $
+as $$
   select o.id, r.title, o.raffle_id, o.qty, o.status,
          o.amount_bs, o.amount_currency, o.currency,
          coalesce(active.nums, history.nums, '{}'::integer[]),
@@ -518,7 +518,7 @@ as $
         = regexp_replace(btrim(ced),'[^[:alnum:]]','','g')
   order by o.created_at desc
   limit 50;
-$;
+$$;
 
 -- 13) Inventario ocupado real, no vista materializada antigua.
 create or replace function public.get_taken_tickets(r uuid)
@@ -527,12 +527,12 @@ language sql
 stable
 security definer
 set search_path = pg_catalog, public
-as $
+as $$
   select coalesce(array_agg(t.num order by t.num),'{}'::integer[])
   from public.tickets t
   join public.orders o on o.id=t.order_id
   where t.raffle_id=r and o.status in ('pendiente','aprobado');
-$;
+$$;
 
 -- 14) El cliente solo puede preguntar si una referencia está usada.
 revoke all on function public.order_reference_exists(text) from public;
@@ -565,7 +565,7 @@ create or replace function public.reassign_cancelled_order(
 language plpgsql
 security definer
 set search_path = pg_catalog, public
-as $
+as $$
 declare
   v_o public.orders%rowtype;
   v_r public.raffles%rowtype;
@@ -676,7 +676,7 @@ begin
     'ok',true,'assigned',v_assigned,'message',format('Regenerados %s boletos.',cardinality(v_assigned))
   );
 end;
-$;
+$$;
 revoke all on function public.reassign_cancelled_order(uuid,integer) from public,anon;
 grant execute on function public.reassign_cancelled_order(uuid,integer) to authenticated,service_role;
 
