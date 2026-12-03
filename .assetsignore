@@ -1,0 +1,10 @@
+# Never publish internal source, database migrations, or test tooling as public assets.
+/supabase/
+/scripts/
+/tests/
+/.github/
+/CLAUDE.md
+/vercel.json
+/.gitignore
+/.assetsignore
+*.sql
