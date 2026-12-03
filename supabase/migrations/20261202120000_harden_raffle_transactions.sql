@@ -529,7 +529,7 @@ $$;
 -- La salida no incluye cédula, teléfono ni correo; los números se leen del inventario
 -- activo o de la bitácora si el pedido fue cancelado.
 -- Reemplaza la función conservando su firma pública y dependencias.
-create function public.my_orders(ced text)
+create or replace function public.my_orders(ced text)
 returns table(
   id uuid, raffle text, raffle_id uuid, qty integer, status text,
   amount_bs numeric, amount_currency numeric, currency text,
@@ -588,6 +588,32 @@ as $$
       where rf.id=r and rf.pick_mode='choose' and rf.total<=10000
     );
 $$;
+
+
+-- Exponer únicamente el estado y el nombre de pila; nunca cédula, teléfono,
+-- correo ni UUID del pedido. La función antigua ticket_owner queda cerrada.
+create or replace function public.ticket_owner_public(r uuid,n integer)
+returns table(status text, display_name text)
+language sql
+stable
+security definer
+set search_path = pg_catalog, public
+as $ticket_public$
+  select o.status,
+         case when o.status='aprobado'
+              then split_part(btrim(o.name),' ',1)
+              else null end as display_name
+  from public.tickets t
+  join public.orders o
+    on o.id=t.order_id and o.raffle_id=t.raffle_id
+  where t.raffle_id=r and t.num=n
+    and o.status in ('pendiente','aprobado')
+  limit 1;
+$ticket_public$;
+
+revoke all on function public.ticket_owner(uuid,integer) from public,anon,authenticated;
+revoke all on function public.ticket_owner_public(uuid,integer) from public;
+grant execute on function public.ticket_owner_public(uuid,integer) to anon,authenticated;
 
 -- 14) El cliente solo puede preguntar si una referencia está usada.
 revoke all on function public.order_reference_exists(text) from public;
