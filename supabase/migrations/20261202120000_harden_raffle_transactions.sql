@@ -518,6 +518,119 @@ alter function public.log_order_status_change() set search_path = pg_catalog, pu
 alter function public.log_order_ticket_action() set search_path = pg_catalog, public;
 alter function public.log_ticket_action() set search_path = pg_catalog, public;
 
+
+-- 16) Regeneración administrativa consistente con inventario único e historial.
+create or replace function public.reassign_cancelled_order(
+  p_order_id uuid, p_preferred_num integer default null
+) returns json
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $
+declare
+  v_o public.orders%rowtype;
+  v_r public.raffles%rowtype;
+  v_candidates integer[] := '{}'::integer[];
+  v_assigned integer[] := '{}'::integer[];
+  v_attempt integer := 0;
+  v_needed integer;
+begin
+  if not public.is_admin() then
+    raise exception 'Acceso denegado' using errcode='42501';
+  end if;
+
+  select * into v_o from public.orders where id=p_order_id for update;
+  if not found then raise exception 'Pedido no encontrado'; end if;
+  if v_o.status <> 'cancelado' then
+    raise exception 'Solo se pueden regenerar pedidos cancelados';
+  end if;
+
+  select * into v_r from public.raffles where id=v_o.raffle_id for update;
+  if not found then raise exception 'Rifa no encontrada'; end if;
+
+  if p_preferred_num is not null then
+    if p_preferred_num < 0 or p_preferred_num >= v_r.total then
+      raise exception 'Número fuera del rango de la rifa';
+    end if;
+    v_candidates := array_append(v_candidates,p_preferred_num);
+  else
+    select coalesce(array_agg(distinct h.ticket_num order by h.ticket_num),'{}'::integer[])
+    into v_candidates
+    from public.ticket_history h
+    where h.raffle_id=v_o.raffle_id and h.order_id=v_o.id
+      and h.action in ('reserved','approved','cancelled');
+  end if;
+
+  select coalesce(array_agg(x order by x),'{}'::integer[])
+  into v_assigned
+  from unnest(v_candidates) x
+  where x>=0 and x<v_r.total
+    and not exists(select 1 from public.tickets t where t.raffle_id=v_o.raffle_id and t.num=x);
+
+  v_needed := greatest(v_o.qty-cardinality(v_assigned),0);
+
+  while v_needed > 0 and v_attempt < 8 loop
+    v_attempt := v_attempt+1;
+    insert into public.tickets(raffle_id,order_id,num)
+    select v_o.raffle_id,v_o.id,c.num
+    from (
+      select distinct floor(random()*v_r.total)::integer num
+      from generate_series(1,greatest(v_needed*50,250)) g
+    ) c
+    where not exists(
+      select 1 from public.tickets t
+      where t.raffle_id=v_o.raffle_id and t.num=c.num
+    )
+    and not c.num=any(v_assigned)
+    order by random()
+    limit v_needed
+    on conflict (raffle_id,num) do nothing;
+
+    select coalesce(array_agg(t.num order by t.num),'{}'::integer[])
+    into v_assigned
+    from public.tickets t
+    where t.raffle_id=v_o.raffle_id and t.order_id=v_o.id;
+
+    v_needed := greatest(v_o.qty-cardinality(v_assigned),0);
+  end loop;
+
+  if cardinality(v_assigned) <> v_o.qty then
+    raise exception 'No fue posible regenerar todos los boletos; no se modificó el pedido';
+  end if;
+
+  update public.orders
+  set status='aprobado',cancel_reason=null,expires_at=null,
+      approved_at=clock_timestamp(),approved_by=auth.uid(),updated_at=clock_timestamp(),
+      amount_bs=round(v_o.qty*v_r.price_usd*v_r.rate,2),
+      amount_currency=round(v_o.qty*v_r.price_usd,2),fx_rate_snapshot=v_r.rate
+  where created_at=v_o.created_at and id=v_o.id;
+
+  update public.raffles
+  set sold_count=sold_count+v_o.qty,sold=sold+v_o.qty
+  where id=v_o.raffle_id;
+
+  insert into public.ticket_history(
+    raffle_id,ticket_num,action,order_id,buyer_name,buyer_cedula,buyer_phone,metadata
+  )
+  select v_o.raffle_id,x,'regenerated',v_o.id,v_o.name,v_o.cedula,v_o.phone,
+         jsonb_build_object('preferred_num',p_preferred_num,'actor_id',auth.uid())
+  from unnest(v_assigned) x;
+
+  insert into public.ticket_events(
+    raffle_id,num,order_id,buyer_name,buyer_cedula,buyer_phone,event_type,reason,ref,actor_id
+  )
+  select v_o.raffle_id,x,v_o.id,v_o.name,v_o.cedula,v_o.phone,
+         'regenerado','Regeneración administrativa',v_o.ref,auth.uid()
+  from unnest(v_assigned) x;
+
+  return json_build_object(
+    'ok',true,'assigned',v_assigned,'message',format('Regenerados %s boletos.',cardinality(v_assigned))
+  );
+end;
+$;
+revoke all on function public.reassign_cancelled_order(uuid,integer) from public,anon;
+grant execute on function public.reassign_cancelled_order(uuid,integer) to authenticated,service_role;
+
 -- 9) RLS: datos personales y pedidos solo visibles por administradores.
 alter table public.orders enable row level security;
 alter table public.tickets enable row level security;
