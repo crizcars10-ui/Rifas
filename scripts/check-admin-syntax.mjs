@@ -3,7 +3,7 @@ import vm from 'node:vm';
 
 const file = 'x7k9m2p4q8w1n5v3.html';
 const html = fs.readFileSync(file, 'utf8');
-const tags = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)];
+const tags = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
 let failed = false;
 
 for (let index = 0; index < tags.length; index++) {
