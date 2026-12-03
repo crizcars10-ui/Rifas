@@ -340,7 +340,6 @@ body.dp-motion-playful button:active,body.dp-motion-playful .cta:active{transfor
 .ops-activity{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line)}.ops-activity>div{display:flex;flex-direction:column;gap:3px;min-width:0}.ops-activity b{font-size:.82rem}.ops-activity span{font-size:.7rem}.ops-activity-meta{text-align:right}.ops-footnote{font-size:.72rem;color:var(--mu);line-height:1.5;margin:14px 4px}
 @media(max-width:760px){.ops-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ops-columns{grid-template-columns:1fr}}@media(max-width:420px){.ops-intro{align-items:flex-start}.ops-stat{padding:13px 11px}.ops-stat strong{font-size:1.35rem}.ops-activity{align-items:flex-start}}
 
-
 .finance-filter{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:12px;margin:14px 0}.finance-filter label{margin-top:0}.finance-filter input{margin-bottom:0}.finance-filter button{height:46px}.finance-grid{margin-top:12px}.finance-bars{display:grid;gap:9px;margin-top:12px}.finance-bar-row{display:grid;grid-template-columns:54px minmax(30px,1fr) auto;align-items:center;gap:8px;font-size:.7rem}.finance-bar-row>span{color:var(--mu)}.finance-bar-row>div{height:9px;background:color-mix(in srgb,var(--ac) 12%,transparent);border-radius:99px;overflow:hidden}.finance-bar-row i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2));border-radius:99px}.finance-bar-row>b{font-size:.68rem;white-space:nowrap}.finance-method{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:.82rem}.finance-method b{color:var(--ac)}@media(max-width:520px){.finance-filter{grid-template-columns:1fr 1fr}.finance-filter button{grid-column:1/-1;width:100%}.finance-bar-row{grid-template-columns:46px minmax(20px,1fr) auto;gap:6px}}
 body[data-interface="admin"] .card,body[data-interface="public"] .card{border-radius:var(--theme-radius,var(--radius));border:var(--theme-border,1px solid var(--rim-light));box-shadow:var(--theme-shadow,0 12px 28px rgba(0,0,0,.24));}
 body[data-interface="admin"] button,body[data-interface="public"] button{border-radius:calc(var(--radius)*.72);}
@@ -386,7 +385,6 @@ body[data-interface="admin"]{
 }
 body[data-interface="admin"]>#fx-layer{z-index:0;background:linear-gradient(160deg,var(--bg,#07131b) 0%,var(--bg2,#0b1d2a) 100%);}
 body[data-interface="admin"]>main#app{position:relative;z-index:2;}
-
 
 /* FIX VISUAL AISLAMIENTO ADMIN · evita transparencias que dejan ver la vista pública */
 html,html:has(body[data-interface="admin"]){min-height:100%;background-color:var(--bg,#060b16)!important}
@@ -699,7 +697,6 @@ async function loadSettings() {
   document.title = (SETTINGS.brand_name || BRAND || 'Rifas') + ' · Admin';
 }
 
-
 async function start() {
   const app = $('#app');
   if (app) app.innerHTML = '<section class="card" role="status" aria-live="polite" style="max-width:520px;margin:10vh auto;text-align:center"><h2 style="justify-content:center">Cargando panel administrativo</h2><p class="mu">Verificando sesión y permisos de acceso…</p><div class="skeleton" style="height:8px;border-radius:99px;margin-top:18px"></div></section>';
@@ -728,10 +725,9 @@ async function start() {
     await loadSettings();
     await home();
 
-    // Un único canal en vivo evita suscripciones duplicadas al reintentar el inicio.
     if (!window.__rifasAdminRealtime) {
       window.__rifasAdminRealtime = sb.channel('admin-live-orders')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, payload => {
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
           if (VIEW === 'home' && $('#od')) {
             const cur = RAFFLES_CACHE.find(x => x.id == RID);
             orders(cur || null);
@@ -743,8 +739,7 @@ async function start() {
     }
   } catch (error) {
     console.error('[Rifas Admin] No se pudo iniciar el panel:', error);
-    const message = humanError(error, 'No se pudo cargar el panel. Revisa la conexión y vuelve a intentarlo.');
-    login(message);
+    login(humanError(error, 'No se pudo cargar el panel. Revisa la conexión e inténtalo de nuevo.'));
   }
 }
 
@@ -1408,7 +1403,6 @@ function form(r) {
     applyThemeAndFx(cfg);
     const tag=$('#prev-font-tag'); if(tag) tag.textContent=FONT_PRESETS[cfg.font_preset]?.label || 'Manrope';
     const title=$('#prev-title'); if(title) title.style.fontFamily=FONT_PRESETS[cfg.font_display||cfg.font_preset]?.display || "'Manrope',sans-serif";
-
   };
   const themeSelect=$('#th');
   if(themeSelect) themeSelect.addEventListener('change',()=>{
@@ -1901,6 +1895,226 @@ async function settingsView() {
       <div id="prev-title" style="font-family:var(--font-display);font-size:1.35rem;font-weight:900;line-height:1.15;margin-bottom:6px">Gran Sorteo Especial 2026</div>
       <div class="mu" style="font-weight:600;margin-bottom:12px">Así se verán los titulares, tarjetas y botones en la página pública.</div>
       <button type="button" class="ac" style="width:100%;padding:12px;border-radius:12px;pointer-events:none">Participar ahora →</button>
+      </div>
+      <div class="theme-live-previews" aria-label="Previsualizaciones de interfaz">
+        <p class="mu">Las vistas de la página pública y del panel se representan en esta previsualización integrada, sin cargar páginas dentro del panel.</p>
+      </div>
+    </div>
+
+    <div class="g2">
+      <div><label>Volumen de micro-sonidos</label><input id="soundvol" type="range" min="0" max="35" value="${Math.round(((themeLibrary[s.theme]?.sound_volume ?? .18) * 100))}"></div>
+      <div><label>Intensidad háptica</label><select id="hapticstrength"><option value="soft">Suave</option><option value="medium">Media</option><option value="strong">Firme</option></select></div>
+      <div><label>Densidad de partículas</label><select id="particledensity"><option value="low">Baja</option><option value="medium" selected>Media</option><option value="high">Alta</option></select></div>
+      <div><label>Velocidad de transición</label><select id="transitionspeed"><option value="slow">Lenta</option><option value="normal" selected>Normal</option><option value="fast">Rápida</option></select></div>
+      <div><label>Estilo de botones</label><select id="buttonstyle"><option value="theme">Propio del tema</option><option value="gradient">Degradado</option><option value="soft">Suave</option><option value="solid">Sólido</option><option value="outline">Contorno</option></select></div>
+      <div><label>Estilo de tarjetas</label><select id="cardstyle"><option value="theme">Propio del tema</option><option value="layered">Capas</option><option value="outlined">Contorno</option><option value="glass">Cristal</option><option value="flat">Plano</option><option value="elevated">Elevado</option></select></div>
+      <div><label>Atmósfera de fondo</label><select id="backgroundstyle"><option value="ambient">Gradientes ambientales</option><option value="particles">Partículas</option><option value="aurora">Aurora</option><option value="static">Estático</option><option value="custom">Imagen o GIF propio</option></select></div>
+    </div>
+    <label style="margin-top:16px">Fondo personalizado (imagen o GIF)</label>
+    <input id="bgf" type="file" accept="image/*" style="padding:10px">
+    ${s.custom_bg_url ? `<p class="mu" style="font-weight:600">Actual: ${esc(s.custom_bg_url.slice(0, 64))}…</p>` : ''}
+    </div></details>
+  </div>
+  <div class="card" data-permission="maintenance.manage">
+    <h2>🚧 Operación</h2>
+    <label class="chk-row" style="margin-top:12px;border-color:var(--warn); background:rgba(245,158,11,.1)">
+      <input type="checkbox" id="maint" ${s.maintenance_mode ? 'checked' : ''}>
+      <span style="color:#fde68a">Modo mantenimiento (cierra la página pública)</span>
+    </label>
+  </div>
+  
+  <button class="ac" id="save" style="width:100%;padding:18px;border-radius:16px;font-size:1.1rem">💾 Guardar toda la configuración</button>
+  <p class="mu" id="msg" style="text-align:center;margin-top:12px;font-weight:700;color:var(--ok)"></p>`;
+
+  $('#back').onclick = () => {
+  if (RID === 'ALL' || !RAFFLES_CACHE.some(x => x.id == RID)) {
+    RID = (RAFFLES_CACHE[0] && RAFFLES_CACHE[0].id) || null;
+  }
+  home();
+};
+
+  
+  renderPayMethods(methods);
+
+  $('#addpay').onclick = () => {
+    methods.push({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      type: 'pago_movil',
+      name: 'Pago Móvil',
+      currency: 'VES',
+      account_name: '',
+      fields: {bank: '', phone: '', id_doc: '', account: '', network: '', country: '', note: ''},
+      details: ''
+    });
+    renderPayMethods(methods);
+  };
+
+  $('#save').onclick = async (e) => {
+    if (!ADMIN_PERMISSIONS.has('settings.manage')) {
+      toast('No tienes permiso para guardar la configuración.', 'error');
+      return;
+    }
+    let logo = s.logo_url, bg = themeLibrary[editingThemeKey]?.custom_bg_url ?? (editingThemeKey === s.theme ? s.custom_bg_url : null);
+const lf = $('#logo').files[0];
+if (lf) {
+  const ext = lf.name.split('.').pop(); // Obtenemos la extensión (.png, .jpg)
+  const p = `logo-${Date.now()}.${ext}`; 
+  const u = await sb.storage.from('rifas').upload(p, lf);
+  if (!u.error) logo = sb.storage.from('rifas').getPublicUrl(p).data.publicUrl;
+}
+const bf = $('#bgf').files[0];
+if (bf) {
+  const ext = bf.name.split('.').pop();
+  const p = `bg-${Date.now()}.${ext}`; 
+  const u = await sb.storage.from('rifas').upload(p, bf);
+  if (!u.error) bg = sb.storage.from('rifas').getPublicUrl(p).data.publicUrl;
+}
+
+    const newMethods = [];
+    document.querySelectorAll('.pay-card').forEach(card => {
+      const type = card.querySelector('[data-type]').value;
+      const name = card.querySelector('[data-n]').value.trim() || (PAYMENT_TYPES.find(t => t.code === type)?.label || 'Método');
+      const currency = card.querySelector('[data-c]').value;
+      const account_name = card.querySelector('[data-a]').value.trim();
+      const fields = {
+        bank: card.querySelector('[data-f="bank"]')?.value.trim() || '',
+        phone: card.querySelector('[data-f="phone"]')?.value.trim() || '',
+        id_doc: card.querySelector('[data-f="id_doc"]')?.value.trim() || '',
+        account: card.querySelector('[data-f="account"]')?.value.trim() || '',
+        network: card.querySelector('[data-f="network"]')?.value.trim() || '',
+        country: card.querySelector('[data-f="country"]')?.value.trim() || '',
+        note: card.querySelector('[data-f="note"]')?.value.trim() || ''
+      };
+      newMethods.push({id: card.dataset.id, type, name, currency, account_name, fields, details: ''});
+    });
+
+    const row = {
+      brand_name: $('#bn').value.trim() || 'Rifas',
+      reservation_minutes: Math.max(5, Math.min(1440, Number.parseInt($('#rmin').value, 10) || 30)),
+      terms_text: $('#trm').value,
+      logo_url: logo,
+      whatsapp: $('#wa').value.trim(),
+      email: $('#em').value.trim(),
+      instagram: $('#ig').value.trim(),
+      facebook: $('#fb').value.trim(),
+      tiktok: $('#tk').value.trim(),
+       telegram: $('#tg').value.trim(),
+      footer_text: $('#ft').value,
+      theme: $('#th').value,
+      animated_bg: $('#abg').checked,
+      visual_style: $('#vstyle').value,
+      font_preset: $('#fontp').value,
+      motion_preset: $('#motionp').value,
+      sound_profile: $('#soundp').value,
+      theme_library: {...themeLibrary, [$('#th').value]: {...(themeLibrary[$('#th').value]||{}), ...readThemeControls(), custom_bg_url: bg}},
+      sound_fx: $('#sfx').checked,
+      vibration_fx: $('#vibfx').checked,
+      cursor_fx: $('#cfx').checked,
+      marquee_fx: $('#mqfx').checked,
+      primary_color: $('#pc').value,
+      maintenance_mode: $('#maint').checked,
+      secondary_color: $('#sc').value,
+      custom_bg_url: bg,
+      payment_methods: newMethods,
+      updated_at: new Date().toISOString()
+    };
+    const {error} = await sb.from('app_settings').upsert({id: 1, ...row});
+    $('#msg').textContent = error ? error.message : '✅ Configuración guardada';
+    if (!error) { 
+      const saveBtn = $('#save');
+      if (saveBtn) {
+        saveBtn.style.transform = 'scale(0.96)';
+        setTimeout(() => { if (saveBtn.isConnected) saveBtn.style.transform = ''; }, 180);
+      }
+      playAdminUiSound('success');
+      if (typeof toast === 'function') toast('Configuración guardada');
+      SETTINGS = {...SETTINGS, ...row}; 
+             try { localStorage.setItem('app_settings_cache', JSON.stringify(SETTINGS)); } catch (_) {}
+      applyThemeAndFx(row);
+      const rect = e.target.getBoundingClientRect(); burstConfetti(rect.left + rect.width/2, rect.top + rect.height/2);
+      setTimeout(() => home(), 1000); 
+    }
+  };
+}
+
+function renderMethodFieldsHtml(m) {
+  const type = m.type || 'pago_movil';
+  const f = m.fields || {};
+  const legacyNote = (!f.note && !f.bank && !f.phone && !f.account && m.details) ? m.details : (f.note || '');
+
+  if (type === 'pago_movil') {
+    return `<div class="g2">
+      <div><label>Banco</label><input data-f="bank" value="${esc(f.bank || '')}" placeholder="Ej: Banco de Venezuela"></div>
+      <div><label>Teléfono</label><input data-f="phone" value="${esc(f.phone || '')}" placeholder="0412-1234567"></div>
+      <div><label>Cédula / RIF</label><input data-f="id_doc" value="${esc(f.id_doc || '')}" placeholder="V-12345678"></div>
+      <div><label>Observación (opcional)</label><input data-f="note" value="${esc(legacyNote)}" placeholder="Ej: Solo Pago Móvil"></div>
+    </div>`;
+  }
+  if (type === 'transferencia') {
+    return `<div class="g2">
+      <div><label>Banco</label><input data-f="bank" value="${esc(f.bank || '')}" placeholder="Ej: Banesco / Mercantil"></div>
+      <div><label>Cédula / RIF</label><input data-f="id_doc" value="${esc(f.id_doc || '')}" placeholder="V-12345678"></div>
+    </div>
+    <label>Número de cuenta / IBAN</label>
+    <input data-f="account" value="${esc(f.account || '')}" placeholder="0134-0000-00-0000000000">
+    <label>Nota adicional (opcional)</label>
+    <input data-f="note" value="${esc(legacyNote)}" placeholder="Tipo de cuenta (corriente / ahorros)">`;
+  }
+  if (type === 'zelle') {
+    return `<div class="g2">
+      <div><label>Correo o teléfono Zelle</label><input data-f="account" value="${esc(f.account || '')}" placeholder="correo@ejemplo.com o +1..."></div>
+      <div><label>Nota (opcional)</label><input data-f="note" value="${esc(legacyNote)}" placeholder="Enviar como friends/family"></div>
+    </div>`;
+  }
+  if (type === 'binance') {
+    return `<div class="g2">
+      <div><label>Binance Pay ID o correo</label><input data-f="account" value="${esc(f.account || '')}" placeholder="ID 123456789 o correo"></div>
+      <div><label>Red / Método</label><input data-f="network" value="${esc(f.network || '')}" placeholder="Binance Pay / TRC20 / BEP20"></div>
+    </div>
+    <label>Nota adicional (opcional)</label>
+    <input data-f="note" value="${esc(legacyNote)}" placeholder="Sin comisión interna">`;
+  }
+  return `<div class="g2">
+    <div><label>País / Moneda</label><input data-f="country" value="${esc(f.country || '')}" placeholder="Ej: Colombia (COP) / Perú (PEN)"></div>
+    <div><label>Cuenta / Teléfono / Clave</label><input data-f="account" value="${esc(f.account || '')}" placeholder="Nequi / Yape / Transferencia"></div>
+  </div>
+  <label>Instrucciones adicionales</label>
+  <input data-f="note" value="${esc(legacyNote)}" placeholder="Datos extra para el comprador">`;
+}
+
+function renderPayMethods(methods) {
+  const box = $('#pays');
+  if (!box) return;
+
+  const snapshot = () => {
+    document.querySelectorAll('.pay-card').forEach((card, idx) => {
+      if (!methods[idx]) return;
+      methods[idx].type = card.querySelector('[data-type]').value;
+      methods[idx].name = card.querySelector('[data-n]').value;
+      methods[idx].currency = card.querySelector('[data-c]').value;
+      methods[idx].account_name = card.querySelector('[data-a]').value;
+      methods[idx].fields = {
+        bank: card.querySelector('[data-f="bank"]')?.value || '',
+        phone: card.querySelector('[data-f="phone"]')?.value || '',
+        id_doc: card.querySelector('[data-f="id_doc"]')?.value || '',
+        account: card.querySelector('[data-f="account"]')?.value || '',
+        network: card.querySelector('[data-f="network"]')?.value || '',
+        country: card.querySelector('[data-f="country"]')?.value || '',
+        note: card.querySelector('[data-f="note"]')?.value || ''
+      };
+    });
+  };
+
+  box.innerHTML = methods.map((m, i) => `
+    <div class="pay-card" data-id="${esc(m.id)}" data-idx="${i}" style="background:rgba(0,0,0,.2)">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <b style="color:var(--ac);font-size:1.05rem">Método #${i + 1}</b>
+        <div class="row" style="gap:6px">
+          <button type="button" class="mini-btn" data-up="${i}" ${i === 0 ? 'disabled' : ''}>▲</button>
+          <button type="button" class="mini-btn" data-dn="${i}" ${i === methods.length - 1 ? 'disabled' : ''}>▼</button>
+          <button type="button" class="no mini-btn" data-rm="${i}">Eliminar</button>
+        </div>
+      </div>
       <div class="g2">
         <div><label>Tipo de método</label>
           <select data-type>
