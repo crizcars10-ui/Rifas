@@ -870,6 +870,7 @@ body.dp-motion-cinematic .car-title{animation-duration:12s}
 body.dp-motion-playful button:active,body.dp-motion-playful .cta:active{transform:scale(.965)}
 @media(prefers-reduced-motion:reduce){body.dp-motion-subtle *,body.dp-motion-cinematic *,body.dp-motion-playful *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
+.card{border-radius:var(--theme-radius,var(--radius));border:var(--theme-border,1px solid var(--rim-light));box-shadow:var(--theme-shadow,0 12px 28px rgba(0,0,0,.22));}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bungee&family=Cinzel:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&family=Playfair+Display:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="brand-system.css">
@@ -1315,6 +1316,9 @@ function applyThemeAndFx() {
 
   if (SETTINGS?.primary_color) document.documentElement.style.setProperty('--ac', SETTINGS.primary_color);
   if (SETTINGS?.secondary_color) document.documentElement.style.setProperty('--ac2', SETTINGS.secondary_color);
+  if (SETTINGS?.theme_radius) document.documentElement.style.setProperty('--theme-radius', SETTINGS.theme_radius);
+  if (SETTINGS?.theme_border) document.documentElement.style.setProperty('--theme-border', SETTINGS.theme_border);
+  if (SETTINGS?.theme_shadow) document.documentElement.style.setProperty('--theme-shadow', SETTINGS.theme_shadow);
   applyDopamineStyles();
 
   clearInterval(FX_TIMER);
