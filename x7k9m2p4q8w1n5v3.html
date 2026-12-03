@@ -399,7 +399,18 @@ body[data-interface="admin"]{
 body[data-interface="admin"] #fx-layer{z-index:0}
 body[data-interface="admin"] main,
 body[data-interface="admin"] #app{position:relative;z-index:1;isolation:isolate}
-body[data-interface="admin"] #app{min-height:calc(100vh - 24px);min-height:calc(100dvh - 24px)}
+body[data-interface="admin"] #app{
+ min-height:calc(100vh - 24px);
+ min-height:calc(100dvh - 24px);
+ background-color:var(--bg,#060b16)!important;
+ background-image:
+  radial-gradient(ellipse at 12% 0%,color-mix(in srgb,var(--ac,#00d5d5) 12%,transparent),transparent 48%),
+  linear-gradient(180deg,color-mix(in srgb,var(--bg,#060b16) 82%,transparent),color-mix(in srgb,var(--bg2,#0b1324) 90%,transparent)),
+  var(--custom-bg,none)!important;
+ background-size:cover!important;
+ background-position:center!important;
+ background-attachment:fixed!important;
+}
 body[data-interface="admin"] .admin-workspace{
   position:relative;isolation:isolate;background:var(--bg2,#0b1324);
   border:1px solid var(--line);border-radius:22px;padding:12px;
