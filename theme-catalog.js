@@ -82,7 +82,7 @@
   ];
 
   const catalog = Object.fromEntries(bundles.map(bundle => [bundle.id, bundle]));
-  const FONT_KEYS = {'Inter':'inter','Plus Jakarta Sans':'jakarta','Playfair Display':'playfair','Space Grotesk':'space','Cinzel':'cinzel','Syne':'syne','Bungee':'bungee','Outfit':'outfit','Orbitron':'orbitron','DM Sans':'dm','Manrope':'manrope','JetBrains Mono':'mono'};
+  const FONT_KEYS = {'Inter':'inter','Plus Jakarta Sans':'jakarta','Playfair Display':'playfair','Space Grotesk':'space','Cinzel':'cinzel','Syne':'syne','Bungee':'bungee','Outfit':'outfit','Orbitron':'orbitron','DM Sans':'dm-sans','Manrope':'manrope','JetBrains Mono':'mono'};
   Object.values(catalog).forEach(bundle => Object.assign(bundle, {
     label: bundle.label,
     primary_color: bundle.palette.primary,
