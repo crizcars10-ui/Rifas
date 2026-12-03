@@ -82,11 +82,12 @@
   ];
 
   const catalog = Object.fromEntries(bundles.map(bundle => [bundle.id, bundle]));
+  const FONT_KEYS = {'Inter':'inter','Plus Jakarta Sans':'jakarta','Playfair Display':'playfair','Space Grotesk':'space','Cinzel':'cinzel','Syne':'syne','Bungee':'bungee','Outfit':'outfit','Orbitron':'orbitron','DM Sans':'dm','Manrope':'manrope','JetBrains Mono':'mono'};
   Object.values(catalog).forEach(bundle => Object.assign(bundle, {
     label: bundle.label,
     primary_color: bundle.palette.primary,
     secondary_color: bundle.palette.secondary,
-    font_preset: bundle.typography.interface.toLowerCase().replace(/\\s+/g, '-'),
+    font_preset: FONT_KEYS[bundle.typography.interface] || 'manrope',
     visual_style: bundle.components.surface,
     motion_preset: bundle.motion.preset,
     sound_profile: bundle.audio.profile,
@@ -148,9 +149,9 @@
       if (p[legacyKey] === undefined) return;
       const [group,key] = path;
       p[group] = {...(p[group] || {}), [key]:p[legacyKey]};
+      if (legacyKey === 'font_preset') p[group].display = p[legacyKey];
       delete p[legacyKey];
     });
-    if (p.font_preset) p.typography = {...(p.typography || {}), display:p.font_preset};
     return p;
   }
 
