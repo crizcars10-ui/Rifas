@@ -535,7 +535,7 @@ function applyThemeAndFx(override = null) {
 
   if (cfg?.primary_color) document.documentElement.style.setProperty('--ac', cfg.primary_color); document.body.style.setProperty('--ac', cfg.primary_color);
   if (cfg?.secondary_color) document.documentElement.style.setProperty('--ac2', cfg.secondary_color); document.body.style.setProperty('--ac2', cfg.secondary_color);
-  if (cfg?.theme_radius) document.documentElement.style.setProperty('--theme-radius', cfg.theme_radius); document.body.style.setProperty('--theme-radius', cfg.theme_radius);
+  if (cfg?.theme_radius) document.documentElement.style.setProperty('--theme-radius', cfg.theme_radius); document.body.style.setProperty('--theme-radius', cfg.theme_radius); document.body.style.setProperty('--radius', cfg.theme_radius); document.body.style.setProperty('--card-radius', cfg.theme_radius);
   if (cfg?.theme_border) document.documentElement.style.setProperty('--theme-border', cfg.theme_border); document.body.style.setProperty('--theme-border', cfg.theme_border);
   if (cfg?.theme_shadow) document.documentElement.style.setProperty('--theme-shadow', cfg.theme_shadow); document.body.style.setProperty('--theme-shadow', cfg.theme_shadow);
 
