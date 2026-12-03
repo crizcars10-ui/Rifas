@@ -348,6 +348,8 @@ begin
   if split_part(url,'/',1) <> v_order.raffle_id::text then
     raise exception 'El comprobante no corresponde a esta rifa';
   end if;
+  delete from public.payment_reference_claims
+  where order_id=oid and ref_key<>lower(btrim(rf));
   insert into public.payment_reference_claims(ref_key,order_id,raffle_id)
   values(lower(btrim(rf)),oid,v_order.raffle_id)
   on conflict(ref_key) do update
