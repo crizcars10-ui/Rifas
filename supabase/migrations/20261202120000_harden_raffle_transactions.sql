@@ -522,19 +522,19 @@ $$;
 
 -- 13) Inventario ocupado real, no vista materializada antigua.
 create or replace function public.get_taken_tickets(r uuid)
-returns table(num integer)
+returns integer[]
 language sql
 stable
 security definer
 set search_path = pg_catalog, public
-as $
-  select t.num
+as $$
+  select coalesce(array_agg(t.num order by t.num),'{}'::integer[])
   from public.tickets t
   join public.orders o on o.id=t.order_id
-  where t.raffle_id=r and o.status in ('pendiente','aprobado')
-  order by t.num;
-$;
+  where t.raffle_id=r and o.status in ('pendiente','aprobado');
+$$;
 
+-- 14) El cliente solo puede preguntar si una referencia está usada.
 -- 14) El cliente solo puede preguntar si una referencia está usada.
 revoke all on function public.order_reference_exists(text) from public;
 grant execute on function public.order_reference_exists(text) to anon,authenticated;
