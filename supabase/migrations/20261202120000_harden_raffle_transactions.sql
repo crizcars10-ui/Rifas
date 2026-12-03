@@ -567,6 +567,16 @@ begin
   where x>=0 and x<v_r.total
     and not exists(select 1 from public.tickets t where t.raffle_id=v_o.raffle_id and t.num=x);
 
+  -- Insertar primero los números históricos que siguen libres.
+  insert into public.tickets(raffle_id,order_id,num)
+  select v_o.raffle_id,v_o.id,x from unnest(v_assigned) x
+  on conflict (raffle_id,num) do nothing;
+
+  select coalesce(array_agg(t.num order by t.num),'{}'::integer[])
+  into v_assigned
+  from public.tickets t
+  where t.raffle_id=v_o.raffle_id and t.order_id=v_o.id;
+
   v_needed := greatest(v_o.qty-cardinality(v_assigned),0);
 
   while v_needed > 0 and v_attempt < 8 loop
