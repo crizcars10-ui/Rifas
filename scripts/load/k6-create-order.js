@@ -59,7 +59,7 @@ export default function () {
     ced,
     nm: 'USUARIO PRUEBA CARGA',
     ph: '555' + String(__VU).padStart(7, '0'),
-    st: 'LOAD-' + unique.slice(0, 48),
+    st: 'LOAD TEST',
     q: testQty,
     mth: 'LOAD_TEST',
     pick: null,
