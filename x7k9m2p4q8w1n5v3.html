@@ -851,9 +851,16 @@ async function renderAccessCenter(){
         ${users.length?users.map(u=>'<div class="pay-card"><div class="row" style="justify-content:space-between"><b>'+esc(u.email||u.user_id)+'</b><span class="active-pill">'+esc((u.roles||[]).join(', '))+'</span></div><div class="mu" style="font-size:.76rem;word-break:break-all">'+esc(u.user_id)+'</div>'+((u.roles||[]).includes('owner')?'':'<button class="mini-btn no access-revoke" data-user-id="'+esc(u.user_id)+'" style="margin-top:10px">Revocar acceso</button>')+'</div>').join(''):'<p class="mu">No hay usuarios asignados todavía.</p>'}
       </div>
       <div class="card"><h2>Matriz de permisos por rol</h2>
-        ${roles.map(r=>'<details class="pay-card"><summary><b>'+esc(r.label)+'</b><span class="mu"> · '+(r.permissions||[]).length+' permisos</span></summary><div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap">'+(r.permissions||[]).map(k=>'<span class="st aprobado">'+esc(k)+'</span>').join('')+'</div><p class="mu">'+esc(r.description||'')+'</p></details>').join('')}
-      </div>`;
+        ${roles.map(r=>'<details class="pay-card"><summary><b>'+esc(r.label)+'</b><span class="mu"> · '+(r.permissions||[]).length+' permisos activos</span></summary><p class="mu">'+esc(r.description||'')+'</p><div class="g2" style="margin-top:10px">'+(data?.permissions_catalog||[]).map(p=>'<label class="chk-row" style="margin:4px 0"><input type="checkbox" data-role-permission="'+esc(r.key)+'" value="'+esc(p.key)+'" '+((r.permissions||[]).includes(p.key)?'checked':'')+'><span><b>'+esc(p.label)+'</b><small class="mu" style="display:block">'+esc(p.key)+'</small></span></label>').join('')+'</div><button class="mini-btn ac role-permissions-save" data-role="'+esc(r.key)+'" style="margin-top:10px">Guardar permisos de '+esc(r.label)+'</button></details>').join('')}
+      </div>
+      <div class="card"><h2>Historial de cambios de acceso</h2>${(data?.audit||[]).concat(data?.permission_audit||[]).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,20).map(a=>'<div class="hist-item"><b>'+esc(a.role_key||'Asignación de rol')+'</b><div class="mu">'+esc((a.previous_roles||a.previous_permissions||[]).join(', ')||'Sin permisos previos')+' → '+esc((a.new_roles||a.new_permissions||[]).join(', ')||'Acceso revocado')+'</div><small class="mu">'+esc(new Date(a.created_at).toLocaleString('es-VE'))+'</small></div>').join('')||'<p class="mu">Todavía no hay cambios registrados.</p>'}</div>`;
     $('#access-refresh')?.addEventListener('click',renderAccessCenter);
+    document.querySelectorAll('.role-permissions-save').forEach(btn=>btn.addEventListener('click',async()=>{
+      const role=btn.dataset.role,permissions=[...document.querySelectorAll('[data-role-permission="'+role+'"]:checked')].map(el=>el.value);
+      btn.disabled=true;
+      try{const {error}=await sb.rpc('admin_update_role_permissions',{p_role_key:role,p_permissions:permissions});if(error)throw error;await renderAccessCenter();}
+      catch(e){const msg=$('#access-msg');if(msg)msg.textContent=e?.message||'No se pudieron guardar los permisos.';btn.disabled=false;}
+    }));
     document.querySelectorAll('.access-revoke').forEach(btn=>btn.addEventListener('click',async()=>{
       if(!confirm('¿Revocar todos los roles de este usuario?'))return;
       btn.disabled=true;
