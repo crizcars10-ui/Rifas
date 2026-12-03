@@ -1308,8 +1308,18 @@ function applyThemeAndFx() {
   const animBg = SETTINGS?.animated_bg !== false;
   const isLightTheme = theme === 'blanco' || theme === 'arena';
 
-  document.body.className = document.body.className.replace(/\btheme-[a-z0-9-]+\b/g, '').trim();
+  document.body.className = document.body.className
+    .replace(/\btheme-[a-z0-9-]+\b/g, '')
+    .replace(/\bdp-style-[a-z0-9-]+\b/g, '')
+    .replace(/\bdp-motion-[a-z0-9-]+\b/g, '')
+    .trim();
   if (theme && theme !== 'default') document.body.classList.add('theme-' + theme);
+  document.body.classList.add('theme-motion-' + (SETTINGS.motion_preset || 'subtle'));
+  document.body.classList.add('theme-buttons-' + (SETTINGS.button_style || 'theme'));
+  document.body.classList.add('theme-cards-' + (SETTINGS.card_style || 'theme'));
+  document.body.classList.add('theme-background-' + (SETTINGS.background_style || 'ambient'));
+  document.body.classList.add('theme-tables-' + (SETTINGS.table_style || 'clean'));
+  document.body.classList.add('theme-charts-' + (SETTINGS.chart_style || 'minimal'));
 
   document.body.classList.toggle('user-light', UI_THEME === 'light' && !isLightTheme);
   document.body.classList.toggle('no-anim', !animBg);
