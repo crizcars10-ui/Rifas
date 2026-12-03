@@ -1303,6 +1303,7 @@ function saveBuyerProfile() {
 // ==========================================================================
 function applyThemeAndFx() {
   if (window.applyRifasThemeBundle && SETTINGS) SETTINGS = window.applyRifasThemeBundle(SETTINGS);
+  if (window.applyRifasThemeDOM && SETTINGS) window.applyRifasThemeDOM(SETTINGS);
   const theme = SETTINGS?.theme || 'default';
   const animBg = SETTINGS?.animated_bg !== false;
   const isLightTheme = theme === 'blanco' || theme === 'arena';
