@@ -1387,6 +1387,8 @@ async function loadSettings() {
     ...cached,
     ...(remote || {})
   };
+  const activeThemeProfile = SETTINGS.theme_library && SETTINGS.theme_library[SETTINGS.theme];
+  if (activeThemeProfile && typeof activeThemeProfile === 'object') SETTINGS = {...SETTINGS, ...activeThemeProfile, theme: SETTINGS.theme};
   // No reemplazar una configuración local válida por valores predeterminados
   // cuando el dispositivo está sin conexión o Supabase aún no responde.
   try { localStorage.setItem('app_settings_cache', JSON.stringify(SETTINGS)); } catch (_) {}
