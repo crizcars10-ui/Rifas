@@ -42,6 +42,7 @@ test('browser keeps a stable idempotency key for the same checkout payload', () 
   assert.match(frontend, /rifas:purchase-idempotency:v1/);
   assert.match(frontend, /getPurchaseRequestKey\(signature\)/);
   assert.match(frontend, /fingerprint/);
+  assert.match(frontend, /crypto\.subtle\.digest\('SHA-256'/);
   assert.doesNotMatch(frontend, /JSON\.stringify\(\{signature, key\}\)/);
   assert.match(frontend, /sb\.rpc\('create_order_idempotent'/);
   assert.match(frontend, /sb\.rpc\('raffle_reserved'/);
