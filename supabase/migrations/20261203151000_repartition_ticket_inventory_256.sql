@@ -88,10 +88,42 @@ begin
     left join public.raffles r on r.id=t.raffle_id
     where r.id is null or t.num < 0 or t.num >= r.total
   ) then
-    raise exception 'ABORTADO: hay boletos huérfanos o fuera del rango de su rifa.';
+    raise exception 'ABORTADO: hay boletos fuera del rango de su rifa.';
+  end if;
+
+  if exists (
+    select 1
+    from public.tickets t
+    left join public.orders o on o.id=t.order_id and o.raffle_id=t.raffle_id
+    where o.id is null
+  ) then
+    raise exception 'ABORTADO: hay boletos sin un pedido propietario.';
+  end if;
+
+  if exists (
+    select 1
+    from public.tickets t
+    join public.orders o on o.id=t.order_id and o.raffle_id=t.raffle_id
+    where o.status not in ('pendiente','aprobado')
+  ) then
+    raise exception 'ABORTADO: hay boletos asociados a pedidos que no están activos.';
+  end if;
+
+  if exists (
+    select 1
+    from public.orders o
+    left join (
+      select raffle_id,order_id,count(*)::integer as ticket_qty
+      from public.tickets
+      group by raffle_id,order_id
+    ) t on t.raffle_id=o.raffle_id and t.order_id=o.id
+    where o.status in ('pendiente','aprobado')
+      and coalesce(t.ticket_qty,0) <> o.qty
+  ) then
+    raise exception 'ABORTADO: la cantidad de boletos no coincide con la cantidad del pedido.';
   end if;
 end;
-$$;
+$;
 
 create table public.tickets_sharded (
   id uuid not null default gen_random_uuid(),
