@@ -2649,14 +2649,10 @@ function openCheckout(rf) {
     let file = D.file || null;
     let purchaseRequestKey = null;
     let purchaseRequestSignature = null;
-    const getPurchaseRequestKey = signature => {
+    const getPurchaseRequestKey = async signature => {
       const storageKey = 'rifas:purchase-idempotency:v1';
-      let fingerprint = 2166136261;
-      for (let i = 0; i < signature.length; i++) {
-        fingerprint ^= signature.charCodeAt(i);
-        fingerprint = Math.imul(fingerprint, 16777619);
-      }
-      fingerprint = (fingerprint >>> 0).toString(16);
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(signature));
+      const fingerprint = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
       if (purchaseRequestSignature === fingerprint && purchaseRequestKey) return purchaseRequestKey;
       try {
         const saved = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
@@ -2722,7 +2718,7 @@ function openCheckout(rf) {
             quantity: n, method: m.name,
             pick: choose ? [...nums].sort((a,b) => a-b) : null
           });
-          const idempotencyKey = getPurchaseRequestKey(signature);
+          const idempotencyKey = await getPurchaseRequestKey(signature);
           let result = await sb.rpc('create_order_idempotent', {
             p_idempotency_key: idempotencyKey, ...request
           });
