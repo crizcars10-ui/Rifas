@@ -6,6 +6,12 @@ if (typeof supabase == 'undefined' || !SB_URL || /PEGA/.test(SB_URL)) {
 }
 const sb = supabase.createClient(SB_URL, SB_KEY);
 const $ = s => document.querySelector(s);
+
+function secureRandom() {
+  const value = new Uint32Array(1);
+  crypto.getRandomValues(value);
+  return value[0] / 0x100000000;
+}
 const bs = n => 'Bs ' + Number(n || 0).toLocaleString('es-VE', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 function ticketDigits(total) { return Math.max(2, String(Math.max(1, (Number(total) || 1000) - 1)).length); }
 function fmtNum(n, total) { return String(n).padStart(ticketDigits(total), '0'); }
@@ -62,11 +68,11 @@ function burstConfetti(x, y) {
     p.className = 'confetti-piece';
     p.style.left = x + 'px';
     p.style.top = y + 'px';
-    p.style.background = colors[Math.floor(Math.random() * colors.length)];
+    p.style.background = colors[Math.floor(secureRandom() * colors.length)];
     document.body.appendChild(p);
     requestAnimationFrame(() => {
       p.style.transition = 'all 0.8s cubic-bezier(0.25, 1, 0.5, 1)';
-      p.style.transform = `translate(${(Math.random() - 0.5) * 250}px, ${(Math.random() - 0.5) * 250}px) rotate(${Math.random() * 720}deg)`;
+      p.style.transform = `translate(${(secureRandom() - 0.5) * 250}px, ${(secureRandom() - 0.5) * 250}px) rotate(${secureRandom() * 720}deg)`;
       p.style.opacity = '0';
     });
     setTimeout(() => p.remove(), 800);
@@ -195,9 +201,9 @@ function applyThemeAndFx(override = null) {
     if (theme === 'navidad') {
       el.className = 'santa-walker'; el.textContent = '🎅'; layer.appendChild(el); setTimeout(() => el.remove(), 25000);
     } else if (theme === 'halloween') {
-      el.className = 'ghost-floater'; el.textContent = Math.random() > .5 ? '👻' : '🦇'; el.style.top = (Math.random() * 50 + 10) + 'vh'; layer.appendChild(el); setTimeout(() => el.remove(), 18000);
+      el.className = 'ghost-floater'; el.textContent = secureRandom() > .5 ? '👻' : '🦇'; el.style.top = (secureRandom() * 50 + 10) + 'vh'; layer.appendChild(el); setTimeout(() => el.remove(), 18000);
     } else if (theme === 'cumpleanos' || theme === 'san-valentin') {
-      el.className = 'balloon-floater'; el.textContent = theme === 'cumpleanos' ? '🎈' : '💘'; el.style.left = (Math.random() * 80 + 10) + 'vw'; layer.appendChild(el); setTimeout(() => el.remove(), 15000);
+      el.className = 'balloon-floater'; el.textContent = theme === 'cumpleanos' ? '🎈' : '💘'; el.style.left = (secureRandom() * 80 + 10) + 'vw'; layer.appendChild(el); setTimeout(() => el.remove(), 15000);
     }
   };
   if (['navidad', 'halloween', 'cumpleanos', 'san-valentin'].includes(theme)) {
@@ -222,11 +228,11 @@ function applyThemeAndFx(override = null) {
     const spawnParticle = () => {
       if (document.hidden) return;
       const el = document.createElement('span');
-      el.className = 'particle'; el.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
-      el.style.left = (Math.random() * 96) + 'vw'; el.style.fontSize = (11 + Math.random() * 11) + 'px';
-      el.style.setProperty('--drift', ((Math.random() - 0.5) * 90) + 'px');
-      el.style.setProperty('--rot', ((Math.random() - 0.5) * 360) + 'deg');
-      const dur = 6500 + Math.random() * 5500; el.style.animationDuration = dur + 'ms';
+      el.className = 'particle'; el.textContent = glyphs[Math.floor(secureRandom() * glyphs.length)];
+      el.style.left = (secureRandom() * 96) + 'vw'; el.style.fontSize = (11 + secureRandom() * 11) + 'px';
+      el.style.setProperty('--drift', ((secureRandom() - 0.5) * 90) + 'px');
+      el.style.setProperty('--rot', ((secureRandom() - 0.5) * 360) + 'deg');
+      const dur = 6500 + secureRandom() * 5500; el.style.animationDuration = dur + 'ms';
       layer.appendChild(el); setTimeout(() => el.remove(), dur + 200);
     };
     for (let i = 0; i < 6; i++) setTimeout(spawnParticle, i * 250);
@@ -1626,7 +1632,7 @@ async function settingsView() {
 
   $('#addpay').onclick = () => {
     methods.push({
-      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      id: Date.now().toString(36) + secureRandom().toString(36).slice(2, 5),
       type: 'pago_movil',
       name: 'Pago Móvil',
       currency: 'VES',
