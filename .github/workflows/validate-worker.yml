@@ -1,0 +1,30 @@
+name: Validate Cloudflare Worker
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "worker.mjs"
+      - "wrangler.toml"
+      - "service-worker.js"
+      - "tests/worker-security.test.mjs"
+      - ".github/workflows/validate-worker.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  worker-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate Worker syntax
+        run: node --check worker.mjs
+      - name: Run Worker security tests
+        run: node --test tests/worker-security.test.mjs
+      - name: Verify service worker does not precache admin panel
+        run: |
+          ! grep -q "x7k9m2p4q8w1n5v3.html" service-worker.js
