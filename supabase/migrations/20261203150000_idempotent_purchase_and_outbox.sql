@@ -63,7 +63,7 @@ begin
     'raffle_id',r,'cedula',btrim(coalesce(ced,'')),
     'name',btrim(coalesce(nm,'')),'phone',btrim(coalesce(ph,'')),
     'state',coalesce(nullif(btrim(st),''),'—'),
-    'qty',q,'method',btrim(coalesce(mth,'')),'pick',pick
+    'qty',q,'method',btrim(coalesce(mth,'')),'pick',(select array_agg(x order by x) from unnest(pick) as u(x))
   )::text);
 
   perform pg_advisory_xact_lock(
