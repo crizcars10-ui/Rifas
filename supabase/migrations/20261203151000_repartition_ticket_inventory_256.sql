@@ -550,6 +550,8 @@ declare
   v_assigned integer[] := '{}'::integer[];
   v_attempt integer := 0;
   v_needed integer;
+  v_start integer;
+  v_rows integer;
 begin
   if not public.has_admin_permission('tickets.manage') then
     raise exception 'Acceso denegado' using errcode='42501';
@@ -627,6 +629,36 @@ begin
     v_needed := greatest(v_o.qty-cardinality(v_assigned),0);
   end loop;
 
+  -- Si los números históricos ya fueron ocupados, buscar circularmente los libres restantes.
+  if v_needed > 0 then
+    v_start := floor(random()*v_r.total)::integer;
+    v_attempt := 0;
+    while v_needed > 0 and v_attempt < 3 loop
+      v_attempt := v_attempt + 1;
+      insert into public.tickets(raffle_id,order_id,num)
+      select v_o.raffle_id,v_o.id,c.num
+      from (
+        select g.n as num from generate_series(v_start,v_r.total-1) g(n)
+        union all
+        select g.n as num from generate_series(0,v_start-1) g(n)
+      ) c
+      where not exists (
+        select 1 from public.tickets t
+        where t.raffle_id=v_o.raffle_id and t.num=c.num
+      )
+      and not c.num=any(v_assigned)
+      limit v_needed
+      on conflict (raffle_id,num) do nothing;
+
+      select coalesce(array_agg(t.num order by t.num),'{}'::integer[])
+      into v_assigned
+      from public.tickets t
+      where t.raffle_id=v_o.raffle_id and t.order_id=v_o.id;
+      v_needed := greatest(v_o.qty-cardinality(v_assigned),0);
+      v_start := (v_start + greatest(1,v_r.total/3)) % v_r.total;
+    end loop;
+  end if;
+
   if cardinality(v_assigned) <> v_o.qty then
     raise exception 'No fue posible regenerar todos los boletos; no se modificó el pedido';
   end if;
@@ -649,6 +681,10 @@ begin
   set sold_count=sold_count+v_o.qty, updated_at=clock_timestamp()
   where raffle_id=v_o.raffle_id
     and shard_id=coalesce(v_o.inventory_shard,0);
+  get diagnostics v_rows = row_count;
+  if v_rows <> 1 then
+    raise exception 'No se pudo actualizar el contador de regeneración' using errcode='P0001';
+  end if;
 
   insert into public.ticket_history(
     raffle_id,ticket_num,action,order_id,buyer_name,buyer_cedula,buyer_phone,metadata
