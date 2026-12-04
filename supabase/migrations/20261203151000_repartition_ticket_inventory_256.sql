@@ -552,6 +552,9 @@ declare
   v_needed integer;
   v_start integer;
   v_rows integer;
+  v_shard_count integer;
+  v_occupied bigint;
+  v_available bigint;
 begin
   if not public.has_admin_permission('tickets.manage') then
     raise exception 'Acceso denegado' using errcode='42501';
@@ -565,6 +568,18 @@ begin
 
   select * into v_r from public.raffles where id=v_o.raffle_id for update;
   if not found then raise exception 'Rifa no encontrada'; end if;
+
+  select count(*),coalesce(sum(sold_count+reserved_count),0)
+  into v_shard_count,v_occupied
+  from public.raffle_inventory_shards
+  where raffle_id=v_o.raffle_id;
+  if v_shard_count <> 256 then
+    raise exception 'Inventario distribuido no inicializado para esta rifa';
+  end if;
+  v_available := greatest(v_r.total::bigint-v_occupied,0);
+  if v_available < v_o.qty then
+    raise exception 'No hay suficientes boletos disponibles para regenerar el pedido';
+  end if;
 
   if p_preferred_num is not null then
     if p_preferred_num < 0 or p_preferred_num >= v_r.total then
@@ -604,9 +619,10 @@ begin
 
   v_needed := greatest(v_o.qty-cardinality(v_assigned),0);
 
-  while v_needed > 0 and v_attempt < 8 loop
-    v_attempt := v_attempt+1;
-    insert into public.tickets(raffle_id,order_id,num)
+  if v_available > greatest(v_o.qty::bigint*200,v_r.total::bigint/20) then
+    while v_needed > 0 and v_attempt < 8 loop
+      v_attempt := v_attempt+1;
+      insert into public.tickets(raffle_id,order_id,num)
     select v_o.raffle_id,v_o.id,c.num
     from (
       select distinct floor(random()*v_r.total)::integer num
@@ -626,8 +642,9 @@ begin
     from public.tickets t
     where t.raffle_id=v_o.raffle_id and t.order_id=v_o.id;
 
-    v_needed := greatest(v_o.qty-cardinality(v_assigned),0);
-  end loop;
+      v_needed := greatest(v_o.qty-cardinality(v_assigned),0);
+    end loop;
+  end if;
 
   -- Si los números históricos ya fueron ocupados, buscar circularmente los libres restantes.
   if v_needed > 0 then
