@@ -91,18 +91,20 @@ BEGIN
 
   SELECT * INTO v_event FROM public.claim_purchase_outbox('integration-smoke',10);
   IF v_event.event_id IS NULL THEN RAISE EXCEPTION 'No se pudo reclamar el evento outbox'; END IF;
-  IF NOT public.ack_purchase_outbox(v_event.event_id,'integration-smoke') THEN
-    RAISE EXCEPTION 'No se pudo confirmar el evento outbox';
-  END IF;
-  SELECT * INTO v_event FROM public.claim_purchase_outbox('integration-retry',10);
-  IF v_event.event_id IS NULL THEN RAISE EXCEPTION 'No se pudo reclamar el segundo evento outbox'; END IF;
-  IF NOT public.retry_purchase_outbox(v_event.event_id,'integration-retry','temporary integration failure') THEN
+  IF NOT public.retry_purchase_outbox(v_event.event_id,'integration-smoke','temporary integration failure') THEN
     RAISE EXCEPTION 'No se pudo reintentar el evento outbox';
   END IF;
   SELECT status,attempts,available_at INTO v_outbox_status,v_outbox_attempts,v_available_at
   FROM public.purchase_outbox WHERE event_id=v_event.event_id;
   IF v_outbox_status <> 'pending' OR v_outbox_attempts <> 1 OR v_available_at <= clock_timestamp() THEN
     RAISE EXCEPTION 'El reintento del outbox no aplicó backoff y estado pending';
+  END IF;
+  UPDATE public.purchase_outbox SET available_at=clock_timestamp()
+  WHERE event_id=v_event.event_id;
+  SELECT * INTO v_event FROM public.claim_purchase_outbox('integration-retry',10);
+  IF v_event.event_id IS NULL THEN RAISE EXCEPTION 'No se pudo reclamar el evento después del backoff'; END IF;
+  IF NOT public.ack_purchase_outbox(v_event.event_id,'integration-retry') THEN
+    RAISE EXCEPTION 'No se pudo confirmar el evento después del reintento';
   END IF;
 
   INSERT INTO public.raffles(id,title,total,min_qty,max_qty,price_usd,rate,status,paused,pick_mode)
