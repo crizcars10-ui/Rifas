@@ -864,6 +864,19 @@ async function home() {
     const { data: rs, error: raffleError } = await sb.from('raffles').select('*').order('created_at', { ascending: false });
     if (raffleError) throw raffleError;
     RAFFLES_CACHE = Array.isArray(rs) ? rs : [];
+    await Promise.all(RAFFLES_CACHE.map(async raffle => {
+      const [soldRes, reservedRes] = await Promise.all([
+        sb.rpc('raffle_sold', {r: raffle.id}),
+        sb.rpc('raffle_reserved', {r: raffle.id})
+      ]);
+      raffle.sold = soldRes?.error
+        ? Number(raffle.sold_count ?? raffle.sold ?? 0)
+        : (Number(soldRes.data) || 0);
+      raffle.sold_count = raffle.sold;
+      raffle.reserved_count = reservedRes?.error
+        ? (Number(raffle.reserved_count) || 0)
+        : (Number(reservedRes.data) || 0);
+    }));
     RID = (RID === 'ALL' || RAFFLES_CACHE.some(x => x.id == RID) ? RID : (RAFFLES_CACHE[0] && RAFFLES_CACHE[0].id)) || null;
     const activeCount = RAFFLES_CACHE.filter(x => x.status == 'activa' && !x.paused).length;
 
