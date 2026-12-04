@@ -8,6 +8,7 @@ const migration = readFileSync(
 );
 const frontend = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const admin = readFileSync(new URL('../x7k9m2p4q8w1n5v3.html', import.meta.url), 'utf8');
+const deployWorkflow = readFileSync(new URL('../.github/workflows/deploy-cloudflare.yml', import.meta.url), 'utf8');
 const sharding = readFileSync(
   new URL('../supabase/migrations/20261203151000_repartition_ticket_inventory_256.sql', import.meta.url),
   'utf8'
@@ -95,4 +96,9 @@ test('inline browser scripts compile after checkout and admin changes', () => {
       assert.doesNotThrow(() => new Function(code));
     }
   }
+});
+
+test('production deploy uses the Wrangler version validated by CI', () => {
+  assert.match(deployWorkflow, /cloudflare\/wrangler-action@v4/);
+  assert.match(deployWorkflow, /wranglerVersion: ["']4\.171\.0["']/);
 });
