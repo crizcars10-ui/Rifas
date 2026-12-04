@@ -1,11 +1,11 @@
 /* Rifas — shell rápido: HTML actualizado y recursos estáticos servidos desde caché. */
 'use strict';
-const CACHE_NAME='rifas-shell-v25';
+const CACHE_NAME='rifas-shell-v26';
 const HTML_PATHS=new Set(['/','/index.html']);
-const ASSET_PATHS=new Set(['/config.js','/brand-system.css','/brand-interactions.js','/theme-catalog.js','/manifest.webmanifest','/app-icon.svg']);
+const ASSET_PATHS=new Set(['/app.js','/index-init.js','/config.js','/brand-system.css','/brand-interactions.js','/theme-catalog.js','/manifest.webmanifest','/app-icon.svg']);
 const SDK_HOST='cdn.jsdelivr.net';
 const SDK_PATH='/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
-const SHELL=['/','/index.html','/config.js','/brand-system.css','/brand-interactions.js','/theme-catalog.js','/manifest.webmanifest','/app-icon.svg','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'];
+const SHELL=['/','/index.html','/app.js','/index-init.js','/config.js','/brand-system.css','/brand-interactions.js','/theme-catalog.js','/manifest.webmanifest','/app-icon.svg','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'];
 
 self.addEventListener('push', event => {
   let data = {};
