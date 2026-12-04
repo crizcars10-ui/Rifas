@@ -100,16 +100,16 @@ test('256-way inventory migration preserves uniqueness and validates the cutover
 
 test('public and admin pages contain no inline scripts or HTML event handlers', () => {
   for (const [filename, html] of [['index.html', frontend], ['x7k9m2p4q8w1n5v3.html', admin]]) {
-    const blocks = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
-    const inline = blocks.filter(match => !/\\bsrc\\s*=/i.test(match[1] || '') && (match[2] || '').trim());
-    assert.equal(inline.length, 0, `${filename} contains inline scripts`);
-    assert.doesNotMatch(html, /\\son(?:click|load|error)\\s*=/i, `${filename} contains inline event handlers`);
+    const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+    const inline = blocks.filter(match => !/\bsrc\s*=/i.test(match[1] || '') && (match[2] || '').trim());
+    assert.equal(inline.length, 0, \`\${filename} contains inline scripts\`);
+    assert.doesNotMatch(html, /\son(?:click|load|error)\s*=/i, \`\${filename} contains inline event handlers\`);
   }
-  assert.match(frontend, /src="\\/app\\.js"/);
-  assert.match(admin, /src="\\/admin-app\\.js"/);
-  assert.doesNotMatch(app, /\\son(?:click|error)\\s*=/i);
+  assert.match(frontend, /src="\/app\.js"/);
+  assert.match(admin, /src="\/admin-app\.js"/);
+  assert.doesNotMatch(app, /\son(?:click|error)\s*=/i);
   assert.match(app, /data-fallback="reveal"/);
-  assert.match(app, /document\\.addEventListener\\('error'/);
+  assert.match(app, /document\.addEventListener\('error'/);
 });
 
 test('production deploy uses the Wrangler version validated by CI', () => {
