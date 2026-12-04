@@ -230,7 +230,7 @@ BEGIN
   SELECT count(*) INTO v_count FROM pg_inherits WHERE inhparent='public.tickets'::regclass;
   IF v_count <> 256 THEN RAISE EXCEPTION 'La tabla tickets no tiene 256 particiones: %',v_count; END IF;
 END;
-$;
+$$;
 
 -- Verifica que los wrappers públicos funcionan con el rol real de compradores anónimos.
 SET ROLE anon;
