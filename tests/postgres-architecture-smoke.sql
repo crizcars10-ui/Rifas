@@ -234,16 +234,18 @@ $;
 
 -- Verifica que los wrappers públicos funcionan con el rol real de compradores anónimos.
 SET ROLE anon;
-SELECT public.create_order_idempotent(
-  'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
-  '11111111-1111-4111-8111-111111111111',
-  'V-99887766','Comprador Anónimo','041499887766','—',1,'Pago Móvil',NULL
-) AS anon_order_id \gset
+WITH created AS (
+  SELECT public.create_order_idempotent(
+    'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    '11111111-1111-4111-8111-111111111111',
+    'V-99887766','Comprador Anónimo','041499887766','—',1,'Pago Móvil',NULL
+  ) AS order_id
+)
 SELECT public.attach_proof(
-  :'anon_order_id',
+  order_id,
   'REF-ANON-001',
   '11111111-1111-4111-8111-111111111111/comprobante-anon.png'
-);
+) FROM created;
 RESET ROLE;
 
 SELECT 'PASS' AS integration_result,
