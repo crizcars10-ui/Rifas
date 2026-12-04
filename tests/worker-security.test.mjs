@@ -38,3 +38,8 @@ test("rejects unsupported same-origin methods without invoking assets", async ()
   assert.equal(response.status, 405);
   assert.equal(called, false);
 });
+
+test("revalidates the service worker script so PWA updates propagate", async () => {
+  const response = await worker.fetch(new Request("https://example.test/service-worker.js"), makeEnv());
+  assert.equal(response.headers.get("cache-control"), "no-cache, must-revalidate");
+});
