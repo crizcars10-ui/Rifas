@@ -7,6 +7,38 @@
 set local lock_timeout = '3s';
 set local statement_timeout = '120s';
 
+create or replace function public.secure_random_integer(p_max integer)
+returns integer
+language plpgsql
+volatile
+set search_path = pg_catalog
+as $function$
+declare
+  v_bytes bytea;
+  v_value bigint;
+  v_limit bigint;
+begin
+  if p_max is null or p_max < 1 then
+    raise exception 'p_max must be a positive integer';
+  end if;
+
+  v_limit := (4294967296 / p_max) * p_max;
+  loop
+    v_bytes := extensions.gen_random_bytes(4);
+    v_value :=
+      get_byte(v_bytes,0)::bigint * 16777216 +
+      get_byte(v_bytes,1)::bigint * 65536 +
+      get_byte(v_bytes,2)::bigint * 256 +
+      get_byte(v_bytes,3)::bigint;
+    if v_value < v_limit then
+      return (v_value % p_max)::integer;
+    end if;
+  end loop;
+end;
+$function$;
+
+revoke all on function public.secure_random_integer(integer) from public, anon, authenticated;
+
 -- Bloqueo en el mismo orden de los flujos de compra y regeneración.
 -- Impide que entren nuevas reservas mientras se copian inventario y contadores.
 lock table public.raffles in access exclusive mode;
@@ -364,14 +396,14 @@ begin
       insert into public.tickets(raffle_id,order_id,num)
       select r,v_order_id,c.num
       from (
-        select distinct floor(random()*v_raffle.total)::integer as num
+        select distinct public.secure_random_integer(v_raffle.total) as num
         from generate_series(1, greatest((q-cardinality(v_nums))*40, 200)) g
       ) c
       where not exists (
         select 1 from public.tickets t
         where t.raffle_id=r and t.num=c.num
       )
-      order by random()
+      order by gen_random_uuid()
       limit (q-cardinality(v_nums))
       on conflict (raffle_id,num) do nothing;
 
@@ -638,7 +670,7 @@ begin
       insert into public.tickets(raffle_id,order_id,num)
     select v_o.raffle_id,v_o.id,c.num
     from (
-      select distinct floor(random()*v_r.total)::integer num
+      select distinct public.secure_random_integer(v_r.total) num
       from generate_series(1,greatest(v_needed*50,250)) g
     ) c
     where not exists(
