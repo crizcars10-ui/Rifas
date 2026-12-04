@@ -21,6 +21,7 @@ Este cambio prepara una transición de inventario y compras en una rama aislada.
 - La clave primaria `(raffle_id, num)` conserva la garantía global de no duplicar un número dentro de una rifa.
 - `raffle_inventory_shards` mantiene 256 filas por rifa con contadores de reservas y ventas. Cada pedido se asigna a un shard por hash de su UUID.
 - Un trigger inicializa los 256 contadores al crear una rifa nueva.
+- En inventarios holgados se usa muestreo aleatorio; cerca del agotamiento se usa una búsqueda circular indexada para no fallar por azar cuando aún quedan boletos libres. Los contadores se validan antes de reservar y cada transición comprueba que actualizó exactamente un shard.
 - La UI pública y el panel consultan los totales agregados; el flujo de compra deja de actualizar una única fila caliente de `raffles`.
 - La tabla anterior se conserva como `tickets_legacy_20261204` y queda sin permisos de API como respaldo temporal.
 
@@ -39,6 +40,8 @@ El workflow crea una base PostgreSQL 17 efímera y ejecuta las dos migraciones d
 - aprobación, cancelación y regeneración;
 - unicidad de boletos y creación de 256 particiones;
 - inicialización de contadores para rifas existentes y nuevas;
+- asignación y regeneración cuando queda un solo boleto libre;
+- reintentos del outbox con backoff;
 - claim y ACK del outbox;
 - 32 compras simultáneas con claves distintas y 8 reintentos simultáneos con la misma clave;
 - empaquetado del Worker con Wrangler 4 en modo `--dry-run`.
