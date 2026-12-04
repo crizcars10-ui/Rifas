@@ -59,7 +59,7 @@ jobs:
             supabase/migrations/20261203150000_idempotent_purchase_and_outbox.sql \
             supabase/migrations/20261203151000_repartition_ticket_inventory_256.sql
           do
-            { printf 'BEGIN;\\n'; cat "$migration"; printf '\\nCOMMIT;\\n'; } |
+            { echo 'BEGIN;'; cat "$migration"; echo 'COMMIT;'; } |
               psql "$DATABASE_URL" -v ON_ERROR_STOP=1
           done
       - name: Verify purchase, idempotency, queue and shard invariants
