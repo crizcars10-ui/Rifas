@@ -281,6 +281,11 @@ declare
   v_attempt integer := 0;
   v_currency_amount numeric;
   v_shard smallint;
+  v_shard_count integer;
+  v_occupied bigint;
+  v_available bigint;
+  v_start integer;
+  v_rows integer;
 begin
   if r is null or q is null or q < 1 then
     raise exception 'Datos de compra inválidos' using errcode='22023';
@@ -316,6 +321,18 @@ begin
     raise exception 'Esta rifa asigna los boletos automáticamente';
   end if;
 
+  select count(*),coalesce(sum(sold_count+reserved_count),0)
+  into v_shard_count,v_occupied
+  from public.raffle_inventory_shards
+  where raffle_id=r;
+  if v_shard_count <> 256 then
+    raise exception 'Inventario distribuido no inicializado para esta rifa' using errcode='P0001';
+  end if;
+  v_available := greatest(v_raffle.total::bigint-v_occupied,0);
+  if v_available < q then
+    raise exception 'No hay suficientes boletos disponibles (% disponibles).',v_available using errcode='P0005';
+  end if;
+
   v_currency_amount := q * v_raffle.price_usd * v_raffle.rate;
 
   v_order_id := gen_random_uuid();
@@ -340,8 +357,9 @@ begin
     select coalesce(array_agg(t.num order by t.num),'{}'::integer[])
       into v_nums from public.tickets t where t.raffle_id=r and t.order_id=v_order_id;
   else
-    -- Muestreo acotado con reintentos; cada inserción compite mediante UNIQUE.
-    while cardinality(v_nums) < q and v_attempt < 6 loop
+    -- Muestreo aleatorio para inventario holgado; el índice único arbitra las carreras.
+    if v_available > greatest(q::bigint*200,v_raffle.total::bigint/20) then
+      while cardinality(v_nums) < q and v_attempt < 6 loop
       v_attempt := v_attempt + 1;
       insert into public.tickets(raffle_id,order_id,num)
       select r,v_order_id,c.num
@@ -362,7 +380,35 @@ begin
       select coalesce(array_agg(t.num order by t.num),'{}'::integer[])
         into v_nums from public.tickets t
         where t.raffle_id=r and t.order_id=v_order_id;
-    end loop;
+      end loop;
+    end if;
+
+    -- Cerca del agotamiento, búsqueda circular indexada: no falla por azar si aún hay boletos libres.
+    if cardinality(v_nums) < q then
+      v_start := floor(random()*v_raffle.total)::integer;
+      v_attempt := 0;
+      while cardinality(v_nums) < q and v_attempt < 3 loop
+        v_attempt := v_attempt + 1;
+        insert into public.tickets(raffle_id,order_id,num)
+        select r,v_order_id,c.num
+        from (
+          select g.n as num from generate_series(v_start,v_raffle.total-1) g(n)
+          union all
+          select g.n as num from generate_series(0,v_start-1) g(n)
+        ) c
+        where not exists (
+          select 1 from public.tickets t where t.raffle_id=r and t.num=c.num
+        )
+        and not c.num=any(v_nums)
+        limit (q-cardinality(v_nums))
+        on conflict (raffle_id,num) do nothing;
+
+        select coalesce(array_agg(t.num order by t.num),'{}'::integer[])
+          into v_nums from public.tickets t
+          where t.raffle_id=r and t.order_id=v_order_id;
+        v_start := (v_start + greatest(1,v_raffle.total/3)) % v_raffle.total;
+      end loop;
+    end if;
   end if;
 
   if cardinality(v_nums) <> q then
@@ -372,6 +418,10 @@ begin
   update public.raffle_inventory_shards
   set reserved_count = reserved_count + q, updated_at=clock_timestamp()
   where raffle_id=r and shard_id=v_shard;
+  get diagnostics v_rows = row_count;
+  if v_rows <> 1 then
+    raise exception 'No se pudo actualizar el contador de inventario' using errcode='P0001';
+  end if;
 
   insert into public.ticket_history(
     raffle_id,ticket_num,action,order_id,buyer_name,buyer_cedula,buyer_phone,metadata
