@@ -4,6 +4,8 @@ create role authenticated nologin;
 create role service_role nologin bypassrls;
 
 create schema auth;
+create schema extensions;
+create extension pgcrypto with schema extensions;
 create or replace function auth.uid() returns uuid
 language sql stable as $$ select null::uuid $$;
 create or replace function auth.role() returns text
