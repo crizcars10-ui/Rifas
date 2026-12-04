@@ -1,0 +1,104 @@
+name: Validate Cloudflare Worker
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "worker.mjs"
+      - "wrangler.toml"
+      - "service-worker.js"
+      - "tests/worker-security.test.mjs"
+      - "tests/purchase-idempotency.test.mjs"
+      - "tests/postgres-fixture.sql"
+      - "tests/postgres-architecture-smoke.sql"
+      - "tests/postgres-concurrency-smoke.sh"
+      - "index.html"
+      - "app.js"
+      - "index-init.js"
+      - "admin-app.js"
+      - "admin-theme.js"
+      - "admin-pwa.js"
+      - "x7k9m2p4q8w1n5v3.html"
+      - "config.js"
+      - "scripts/build-worker-assets.sh"
+      - "supabase/migrations/**"
+      - ".github/workflows/validate-worker.yml"
+      - ".github/workflows/deploy-cloudflare.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  worker-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: rifas_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d rifas_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate Worker and browser script syntax
+        run: |
+          node --check worker.mjs
+          node --check app.js
+          node --check index-init.js
+          node --check admin-app.js
+          node --check admin-theme.js
+          node --check admin-pwa.js
+          bash -n scripts/build-worker-assets.sh
+      - name: Run Worker security tests
+        run: node --test tests/worker-security.test.mjs
+      - name: Run purchase idempotency and outbox tests
+        run: node --test tests/purchase-idempotency.test.mjs
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Prepare isolated PostgreSQL fixture
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rifas_test
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/postgres-fixture.sql
+      - name: Apply production migrations in isolated PostgreSQL
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rifas_test
+        run: |
+          set -euo pipefail
+          for migration in \
+            supabase/migrations/20261203150000_idempotent_purchase_and_outbox.sql \
+            supabase/migrations/20261203151000_repartition_ticket_inventory_256.sql
+          do
+            { echo 'BEGIN;'; cat "$migration"; echo 'COMMIT;'; } |
+              psql "$DATABASE_URL" -v ON_ERROR_STOP=1
+          done
+      - name: Verify purchase, idempotency, queue and shard invariants
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rifas_test
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/postgres-architecture-smoke.sql
+      - name: Stress concurrent reservations and idempotent retries
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rifas_test
+        run: bash tests/postgres-concurrency-smoke.sh
+      - name: Verify service worker does not precache admin panel
+        run: |
+          ! grep -q "x7k9m2p4q8w1n5v3.html" service-worker.js
+      - name: Assemble clean Worker assets
+        shell: bash
+        run: bash scripts/build-worker-assets.sh
+      - name: Validate Worker package without deploying
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.171.0"
+          command: deploy --dry-run
