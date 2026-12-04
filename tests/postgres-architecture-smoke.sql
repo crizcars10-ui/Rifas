@@ -16,6 +16,12 @@ DECLARE
   v_sold bigint;
   v_key uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   v_choose_key uuid := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  v_nearfull_raffle uuid := '44444444-4444-4444-8444-444444444444';
+  v_nearfull_order uuid := 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+  v_nearfull_purchase uuid;
+  v_regen_raffle uuid := '55555555-5555-4555-8555-555555555555';
+  v_cancelled_order uuid := '66666666-6666-4666-8666-666666666666';
+  v_filled_order uuid := '77777777-7777-4777-8777-777777777777';
 BEGIN
   SELECT count(*) INTO v_count
   FROM public.raffle_inventory_shards WHERE raffle_id=v_raffle;
@@ -117,6 +123,57 @@ BEGIN
   END IF;
   SELECT count(*) INTO v_count FROM public.tickets_available(v_new_raffle);
   IF v_count <> 9998 THEN RAISE EXCEPTION 'tickets_available devolvió un inventario incorrecto: %',v_count; END IF;
+
+  -- Compra con solo un boleto libre: debe encontrarlo sin depender del azar.
+  INSERT INTO public.raffles(id,title,total,min_qty,max_qty,price_usd,rate,status,paused,pick_mode)
+  VALUES(v_nearfull_raffle,'Near-full purchase',1000,1,1000,1,1,'activa',false,'random');
+  INSERT INTO public.orders(
+    id,inventory_shard,raffle_id,cedula,name,phone,state,qty,method,status,
+    amount_bs,amount_currency,currency,fx_rate_snapshot,requested_nums,expires_at,created_at,updated_at
+  ) VALUES(
+    v_nearfull_order,0,v_nearfull_raffle,'V-11111111','Near Full','04141111111','—',999,
+    'Fixture','aprobado',999,999,'VES',1,NULL,NULL,clock_timestamp(),clock_timestamp()
+  );
+  INSERT INTO public.tickets(raffle_id,order_id,num)
+  SELECT v_nearfull_raffle,v_nearfull_order,n FROM generate_series(0,998) n;
+  UPDATE public.raffle_inventory_shards SET sold_count=999
+  WHERE raffle_id=v_nearfull_raffle AND shard_id=0;
+  v_nearfull_purchase := public.create_order_idempotent(
+    'ffffffff-ffff-4fff-8fff-ffffffffffff',v_nearfull_raffle,
+    'V-22222222','Last Ticket','04142222222','—',1,'Pago Móvil',NULL
+  );
+  SELECT num INTO v_num FROM public.tickets
+  WHERE raffle_id=v_nearfull_raffle AND order_id=v_nearfull_purchase;
+  IF v_num <> 999 OR public.raffle_sold(v_nearfull_raffle) <> 999
+     OR public.raffle_reserved(v_nearfull_raffle) <> 1 THEN
+    RAISE EXCEPTION 'La asignación circular no encontró el último boleto libre: %',v_num;
+  END IF;
+
+  -- Regeneración cuyo número histórico ya fue ocupado: debe asignar el último número libre.
+  INSERT INTO public.raffles(id,title,total,min_qty,max_qty,price_usd,rate,status,paused,pick_mode)
+  VALUES(v_regen_raffle,'Near-full regeneration',1000,1,1000,1,1,'activa',false,'random');
+  INSERT INTO public.orders(
+    id,inventory_shard,raffle_id,cedula,name,phone,state,qty,method,status,
+    amount_bs,amount_currency,currency,fx_rate_snapshot,requested_nums,expires_at,created_at,updated_at,cancel_reason
+  ) VALUES
+    (v_cancelled_order,1,v_regen_raffle,'V-33333333','Cancelled Buyer','04143333333','—',1,
+     'Fixture','cancelado',1,1,'VES',1,NULL,NULL,clock_timestamp(),clock_timestamp(),'smoke'),
+    (v_filled_order,0,v_regen_raffle,'V-44444444','Filled Buyer','04144444444','—',999,
+     'Fixture','aprobado',999,999,'VES',1,NULL,NULL,clock_timestamp(),clock_timestamp(),NULL);
+  INSERT INTO public.tickets(raffle_id,order_id,num)
+  SELECT v_regen_raffle,v_filled_order,n FROM generate_series(0,998) n;
+  INSERT INTO public.ticket_history(raffle_id,ticket_num,action,order_id,buyer_name,buyer_cedula,buyer_phone,metadata)
+  VALUES(v_regen_raffle,500,'reserved',v_cancelled_order,'Cancelled Buyer','V-33333333','04143333333','{}'::jsonb);
+  INSERT INTO public.ticket_events(raffle_id,num,order_id,buyer_name,buyer_cedula,buyer_phone,event_type,reason)
+  VALUES(v_regen_raffle,500,v_cancelled_order,'Cancelled Buyer','V-33333333','04143333333','reservado','Historical ticket');
+  UPDATE public.raffle_inventory_shards SET sold_count=999
+  WHERE raffle_id=v_regen_raffle AND shard_id=0;
+  PERFORM public.reassign_cancelled_order(v_cancelled_order,NULL);
+  SELECT num INTO v_num FROM public.tickets
+  WHERE raffle_id=v_regen_raffle AND order_id=v_cancelled_order;
+  IF v_num <> 999 OR public.raffle_sold(v_regen_raffle) <> 1000 THEN
+    RAISE EXCEPTION 'La regeneración circular no encontró el último boleto libre: %',v_num;
+  END IF;
 
   SELECT count(*) INTO v_count FROM pg_inherits WHERE inhparent='public.tickets'::regclass;
   IF v_count <> 256 THEN RAISE EXCEPTION 'La tabla tickets no tiene 256 particiones: %',v_count; END IF;
