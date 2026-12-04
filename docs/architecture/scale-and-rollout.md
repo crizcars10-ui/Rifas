@@ -7,7 +7,7 @@ Este cambio prepara una transición de inventario y compras en una rama aislada.
 ## Flujo de compra
 
 1. El navegador genera una clave UUID por intento de checkout y conserva la clave junto a una huella no reversible del payload. No guarda cédula, teléfono ni nombre en el almacenamiento de idempotencia.
-2. `create_order_idempotent` toma un advisory transaction lock por clave, calcula el hash canónico de la solicitud y:
+2. `create_order_idempotent` toma un advisory transaction lock por clave, calcula SHA-256 del payload canónico de la solicitud y:
    - devuelve el pedido original si la misma clave se reintenta con el mismo payload;
    - rechaza la misma clave si el payload cambió;
    - crea pedido, reserva y evento outbox dentro de la misma transacción.
