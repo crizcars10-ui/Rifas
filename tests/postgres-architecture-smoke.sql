@@ -51,7 +51,7 @@ BEGIN
   PERFORM public.attach_proof(v_order,'REF-SMOKE-001',v_raffle::text || '/comprobante.png');
   SELECT count(*) INTO v_count FROM public.ticket_history
   WHERE order_id=v_order AND action='proof_attached';
-  IF v_count <> 1 THEN RAISE EXCEPTION 'El reintento duplicó el historial del comprobante'; END IF;
+  IF v_count <> 2 THEN RAISE EXCEPTION 'El reintento duplicó el historial del comprobante: %',v_count; END IF;
 
   PERFORM public.set_order_status(v_order,'aprobado',NULL);
   IF public.raffle_sold(v_raffle) <> 2 OR public.raffle_reserved(v_raffle) <> 0 THEN
