@@ -1599,13 +1599,17 @@ if (allRes.error) {
 const all = allRes.data;
       const act = (all || []).filter(x => x.status === 'activa' && !x.paused);
       await Promise.all(act.map(async rf => {
-        const [{ data: soldVal }, tkRes] = await Promise.all([
+        const [{ data: soldVal }, reservedRes, tkRes] = await Promise.all([
           sb.rpc('raffle_sold', { r: rf.id }),
+          sb.rpc('raffle_reserved', { r: rf.id }),
           (rf.pick_mode === 'choose' && rf.total <= 10000)
             ? sb.rpc('get_taken_tickets', { r: rf.id })
             : Promise.resolve({ data: null })
         ]);
-        rf.sold = soldVal || 0;
+        rf.sold = Number(soldVal) || 0;
+        rf.reserved_count = reservedRes?.error
+          ? (Number(rf.reserved_count) || 0)
+          : (Number(reservedRes.data) || 0);
         if (tkRes && Array.isArray(tkRes.data)) {
           TAKEN_CACHE[rf.id] = new Set(tkRes.data.map(x => Number(x)));
         }
