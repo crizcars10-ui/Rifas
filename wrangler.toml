@@ -1,7 +1,9 @@
 name = "rifas"
+main = "./worker.js"
 compatibility_date = "2026-11-29"
 workers_dev = true
 
-# CI builds a clean public directory from tracked site files before deployment.
 [assets]
 directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
