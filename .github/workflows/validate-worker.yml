@@ -17,6 +17,7 @@ on:
       - "config.js"
       - "supabase/migrations/**"
       - ".github/workflows/validate-worker.yml"
+      - ".github/workflows/deploy-cloudflare.yml"
 
 permissions:
   contents: read
