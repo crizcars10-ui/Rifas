@@ -59,7 +59,7 @@ create or replace function public.initialize_raffle_inventory_shards()
 returns trigger
 language plpgsql
 security definer
-set search_path = pg_catalog, public
+set search_path = pg_catalog
 as $function$
 begin
   insert into public.raffle_inventory_shards(raffle_id,shard_id)
@@ -191,7 +191,7 @@ create or replace function public.get_taken_tickets(r uuid)
 returns integer[]
 language sql
 stable security definer
-set search_path = pg_catalog, public
+set search_path = pg_catalog
 as $$
   select coalesce(array_agg(t.num order by t.num),'{}'::integer[])
   from public.tickets t
@@ -211,7 +211,7 @@ returns table(
 )
 language sql
 stable security definer
-set search_path = pg_catalog, public
+set search_path = pg_catalog
 as $$
   select
     o.id,r.title,o.raffle_id,o.qty,o.status,o.amount_bs,o.amount_currency,o.currency,
@@ -247,7 +247,7 @@ create or replace function public.ticket_owner_public(r uuid,n integer)
 returns table(status text,display_name text)
 language sql
 stable security definer
-set search_path = pg_catalog, public
+set search_path = pg_catalog
 as $$
   select o.status,
          case when o.status='aprobado' then split_part(btrim(o.name),' ',1) else null end
@@ -260,7 +260,7 @@ $$;
 create or replace function public.tickets_available(p_raffle_id uuid)
 returns setof integer
 language sql
-set search_path = pg_catalog, public
+set search_path = pg_catalog
 as $$
   select generate_series(0,(select total-1 from public.raffles where id=p_raffle_id))
   except
@@ -271,7 +271,7 @@ CREATE OR REPLACE FUNCTION public.create_order(r uuid, ced text, nm text, ph tex
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public'
+ SET search_path TO 'pg_catalog'
 AS $function$
 declare
   v_raffle public.raffles%rowtype;
@@ -444,7 +444,7 @@ CREATE OR REPLACE FUNCTION public.set_order_status(oid uuid, st text, reason tex
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public'
+ SET search_path TO 'pg_catalog'
 AS $function$
 declare
   v_order public.orders%rowtype;
@@ -554,7 +554,7 @@ CREATE OR REPLACE FUNCTION public.reassign_cancelled_order(p_order_id uuid, p_pr
  RETURNS json
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public'
+ SET search_path TO 'pg_catalog'
 AS $function$
 declare
   v_o public.orders%rowtype;
@@ -740,7 +740,7 @@ create or replace function public.raffle_sold(r uuid)
 returns integer
 language sql
 stable security definer
-set search_path = pg_catalog, public
+set search_path = pg_catalog
 as $function$
   select coalesce(sum(sold_count),0)::integer
   from public.raffle_inventory_shards
@@ -751,7 +751,7 @@ create or replace function public.raffle_reserved(r uuid)
 returns integer
 language sql
 stable security definer
-set search_path = pg_catalog, public
+set search_path = pg_catalog
 as $function$
   select coalesce(sum(reserved_count),0)::integer
   from public.raffle_inventory_shards
