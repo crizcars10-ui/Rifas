@@ -13,6 +13,11 @@ on:
       - "tests/postgres-architecture-smoke.sql"
       - "tests/postgres-concurrency-smoke.sh"
       - "index.html"
+      - "app.js"
+      - "index-init.js"
+      - "admin-app.js"
+      - "admin-theme.js"
+      - "admin-pwa.js"
       - "x7k9m2p4q8w1n5v3.html"
       - "config.js"
       - "scripts/build-worker-assets.sh"
@@ -45,8 +50,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Validate Worker syntax
-        run: node --check worker.mjs
+      - name: Validate Worker and browser script syntax
+        run: |
+          node --check worker.mjs
+          node --check app.js
+          node --check index-init.js
+          node --check admin-app.js
+          node --check admin-theme.js
+          node --check admin-pwa.js
+          bash -n scripts/build-worker-assets.sh
       - name: Run Worker security tests
         run: node --test tests/worker-security.test.mjs
       - name: Run purchase idempotency and outbox tests
