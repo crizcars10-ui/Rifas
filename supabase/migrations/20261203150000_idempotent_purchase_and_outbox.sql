@@ -64,7 +64,7 @@ begin
     'name',btrim(coalesce(nm,'')),'phone',btrim(coalesce(ph,'')),
     'state',coalesce(nullif(btrim(st),''),'—'),
     'qty',q,'method',btrim(coalesce(mth,'')),'pick',(select array_agg(x order by x) from unnest(pick) as u(x))
-  )::text);
+  )::text, 'sha256'),'hex');
 
   perform pg_advisory_xact_lock(
     hashtextextended(p_idempotency_key::text, 20261203)
