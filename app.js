@@ -6,6 +6,12 @@ if (typeof supabase == 'undefined' || !SB_URL || !SB_KEY || /PEGA/i.test(SB_URL)
 }
 const sb = supabase.createClient(SB_URL, SB_KEY);
 const $ = s => document.querySelector(s);
+
+function secureRandom() {
+  const value = new Uint32Array(1);
+  crypto.getRandomValues(value);
+  return value[0] / 0x100000000;
+}
 const bs = n => 'Bs ' + Number(n || 0).toLocaleString('es-VE', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const nf = n => Number(n).toLocaleString('es-VE');
 const haptic = (ms = 12) => {
@@ -133,8 +139,8 @@ function burstConfetti(x = window.innerWidth * 0.5, y = window.innerHeight * 0.5
   for (let i = 0; i < count; i++) {
     const dot = document.createElement('i');
     dot.className = 'dp-burst';
-    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
-    const dist = 55 + Math.random() * 95;
+    const angle = (Math.PI * 2 * i) / count + (secureRandom() - 0.5) * 0.5;
+    const dist = 55 + secureRandom() * 95;
     dot.style.left = x + 'px';
     dot.style.top = y + 'px';
     dot.style.color = palette[i % palette.length];
@@ -431,9 +437,9 @@ function applyThemeAndFx() {
     if (theme === 'navidad') {
       el.className = 'santa-walker'; el.textContent = '🎅'; layer.appendChild(el); setTimeout(() => el.remove(), 25000);
     } else if (theme === 'halloween') {
-      el.className = 'ghost-floater'; el.textContent = Math.random() > .5 ? '👻' : '🦇'; el.style.top = (Math.random() * 50 + 10) + 'vh'; layer.appendChild(el); setTimeout(() => el.remove(), 18000);
+      el.className = 'ghost-floater'; el.textContent = secureRandom() > .5 ? '👻' : '🦇'; el.style.top = (secureRandom() * 50 + 10) + 'vh'; layer.appendChild(el); setTimeout(() => el.remove(), 18000);
     } else if (theme === 'cumpleanos' || theme === 'san-valentin') {
-      el.className = 'balloon-floater'; el.textContent = theme === 'cumpleanos' ? '🎈' : '💘'; el.style.left = (Math.random() * 80 + 10) + 'vw'; layer.appendChild(el); setTimeout(() => el.remove(), 15000);
+      el.className = 'balloon-floater'; el.textContent = theme === 'cumpleanos' ? '🎈' : '💘'; el.style.left = (secureRandom() * 80 + 10) + 'vw'; layer.appendChild(el); setTimeout(() => el.remove(), 15000);
     }
   };
   if (['navidad', 'halloween', 'cumpleanos', 'san-valentin'].includes(theme)) {
@@ -460,11 +466,11 @@ function applyThemeAndFx() {
     const spawnParticle = () => {
       if (document.hidden) return;
       const el = document.createElement('span');
-      el.className = 'particle'; el.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
-      el.style.left = (Math.random() * 96) + 'vw'; el.style.fontSize = (11 + Math.random() * 11) + 'px';
-      el.style.setProperty('--drift', ((Math.random() - 0.5) * 90) + 'px');
-      el.style.setProperty('--rot', ((Math.random() - 0.5) * 360) + 'deg');
-      const dur = 6500 + Math.random() * 5500; el.style.animationDuration = dur + 'ms';
+      el.className = 'particle'; el.textContent = glyphs[Math.floor(secureRandom() * glyphs.length)];
+      el.style.left = (secureRandom() * 96) + 'vw'; el.style.fontSize = (11 + secureRandom() * 11) + 'px';
+      el.style.setProperty('--drift', ((secureRandom() - 0.5) * 90) + 'px');
+      el.style.setProperty('--rot', ((secureRandom() - 0.5) * 360) + 'deg');
+      const dur = 6500 + secureRandom() * 5500; el.style.animationDuration = dur + 'ms';
       layer.appendChild(el); setTimeout(() => el.remove(), dur + 200);
     };
     const density = SETTINGS?.particle_density || 'medium';
@@ -840,8 +846,8 @@ function renderMaintenance() {
   let gameLoopId;
 
   function initGame() {
-    player.textContent = chars[Math.floor(Math.random() * chars.length)];
-    area.style.background = bgColors[Math.floor(Math.random() * bgColors.length)];
+    player.textContent = chars[Math.floor(secureRandom() * chars.length)];
+    area.style.background = bgColors[Math.floor(secureRandom() * bgColors.length)];
     playerY = 0; velocity = 0; score = 0; speed = 5; obstacleX = 100;
     scoreEl.textContent = score;
     overlay.style.display = 'none';
@@ -857,7 +863,7 @@ function renderMaintenance() {
     if (obstacleEl) obstacleEl.remove();
     obstacleEl = document.createElement('div');
     obstacleEl.className = 'game-obstacle';
-    obstacleEl.textContent = obstaclesList[Math.floor(Math.random() * obstaclesList.length)];
+    obstacleEl.textContent = obstaclesList[Math.floor(secureRandom() * obstaclesList.length)];
     obstacleEl.style.left = '100%';
     area.appendChild(obstacleEl);
     obstacleX = area.offsetWidth;
@@ -1510,7 +1516,7 @@ function bindBody() {
       createRipple(e);
       if (s.picked.length >= L.maxNow) return msg(`Máximo ${nf(L.maxNow)} boletos.`);
       for (let tries = 0; tries < 200; tries++) {
-        const cand = Math.floor(Math.random() * L.total);
+        const cand = Math.floor(secureRandom() * L.total);
         if (!takenSet.has(cand) && !s.picked.includes(cand)) {
           haptic(20); s.picked.push(cand); msg(`🎲 Agregado al azar: #${fmtNum(cand, L.total)}`);
           renderPicks(); upd();
