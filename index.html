@@ -2651,12 +2651,18 @@ function openCheckout(rf) {
     let purchaseRequestSignature = null;
     const getPurchaseRequestKey = signature => {
       const storageKey = 'rifas:purchase-idempotency:v1';
-      if (purchaseRequestSignature === signature && purchaseRequestKey) return purchaseRequestKey;
+      let fingerprint = 2166136261;
+      for (let i = 0; i < signature.length; i++) {
+        fingerprint ^= signature.charCodeAt(i);
+        fingerprint = Math.imul(fingerprint, 16777619);
+      }
+      fingerprint = (fingerprint >>> 0).toString(16);
+      if (purchaseRequestSignature === fingerprint && purchaseRequestKey) return purchaseRequestKey;
       try {
         const saved = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
-        if (saved && saved.signature === signature && saved.key) {
+        if (saved && saved.fingerprint === fingerprint && saved.key) {
           purchaseRequestKey = saved.key;
-          purchaseRequestSignature = signature;
+          purchaseRequestSignature = fingerprint;
           return saved.key;
         }
       } catch (_) {}
@@ -2665,8 +2671,8 @@ function openCheckout(rf) {
         : ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g, c =>
             (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
       purchaseRequestKey = key;
-      purchaseRequestSignature = signature;
-      try { sessionStorage.setItem(storageKey, JSON.stringify({signature, key})); } catch (_) {}
+      purchaseRequestSignature = fingerprint;
+      try { sessionStorage.setItem(storageKey, JSON.stringify({fingerprint, key})); } catch (_) {}
       return key;
     };
     const clearPurchaseRequestKey = () => {
