@@ -27,6 +27,32 @@ DECLARE
   v_filled_order uuid := '77777777-7777-4777-8777-777777777777';
   v_i integer;
 BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid=p.pronamespace
+    WHERE n.nspname='public'
+      AND p.proname = ANY(ARRAY[
+        'create_order_idempotent','attach_proof','create_order',
+        'get_taken_tickets','ticket_owner_public','set_order_status',
+        'reassign_cancelled_order','raffle_sold','raffle_reserved'
+      ])
+      AND p.prosecdef
+  ) THEN
+    RAISE EXCEPTION 'Una RPC pública sigue ejecutándose como SECURITY DEFINER';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+    JOIN pg_namespace n ON n.oid=p.pronamespace
+    WHERE n.nspname='private' AND p.proname='create_order_impl' AND p.prosecdef
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+    JOIN pg_namespace n ON n.oid=p.pronamespace
+    WHERE n.nspname='private' AND p.proname='create_order_idempotent_impl' AND p.prosecdef
+  ) THEN
+    RAISE EXCEPTION 'Faltan implementaciones privadas SECURITY DEFINER';
+  END IF;
+
   IF public.secure_random_integer(1) <> 0 THEN
     RAISE EXCEPTION 'secure_random_integer(1) no devolvió cero';
   END IF;
