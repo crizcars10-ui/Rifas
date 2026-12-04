@@ -10,6 +10,8 @@ DECLARE
   v_event record;
   v_count bigint;
   v_num integer;
+  v_nums integer[];
+  v_owner record;
   v_reserved bigint;
   v_sold bigint;
   v_key uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -96,6 +98,25 @@ BEGIN
     v_choose_key,v_new_raffle,'V-87654321','Comprador Elegido','04141234568','—',2,'Zelle',ARRAY[5,2]
   );
   IF v_choose_order <> v_replay THEN RAISE EXCEPTION 'El orden de números alteró la idempotencia'; END IF;
+
+  SELECT nums INTO v_nums
+  FROM public.my_orders('V-12345678','04141234567')
+  WHERE id=v_order;
+  IF cardinality(v_nums) <> 2 THEN RAISE EXCEPTION 'my_orders no devolvió el historial del pedido'; END IF;
+
+  SELECT num INTO v_num FROM public.tickets
+  WHERE raffle_id=v_raffle AND order_id=v_order LIMIT 1;
+  SELECT * INTO v_owner FROM public.ticket_owner_public(v_raffle,v_num);
+  IF v_owner.status <> 'aprobado' OR v_owner.display_name <> 'Comprador' THEN
+    RAISE EXCEPTION 'ticket_owner_public no resolvió el propietario aprobado';
+  END IF;
+
+  SELECT public.get_taken_tickets(v_new_raffle) INTO v_nums;
+  IF cardinality(v_nums) <> 2 OR NOT (2 = ANY(v_nums)) OR NOT (5 = ANY(v_nums)) THEN
+    RAISE EXCEPTION 'get_taken_tickets no reflejó los números elegidos';
+  END IF;
+  SELECT count(*) INTO v_count FROM public.tickets_available(v_new_raffle);
+  IF v_count <> 9998 THEN RAISE EXCEPTION 'tickets_available devolvió un inventario incorrecto: %',v_count; END IF;
 
   SELECT count(*) INTO v_count FROM pg_inherits WHERE inhparent='public.tickets'::regclass;
   IF v_count <> 256 THEN RAISE EXCEPTION 'La tabla tickets no tiene 256 particiones: %',v_count; END IF;
