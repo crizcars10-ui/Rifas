@@ -67,7 +67,7 @@ test('256-way inventory migration preserves uniqueness and validates the cutover
   assert.match(sharding, /inventory_shard smallint not null default 0/);
   assert.match(sharding, /raffle_reserved\(r uuid\)/);
   assert.match(sharding, /set reserved_count = reserved_count \+ q, updated_at=clock_timestamp\(\)/);
-  assert.match(sharding, /sold_count\\s*=\\s*sold_count\\+v_order\\.qty/);
+  assert.match(sharding, /sold_count\s*=\s*sold_count\+v_order\.qty/);
   assert.match(sharding, /set sold_count=sold_count\+v_o\.qty/);
   assert.match(sharding, /lock table public\.raffles in access exclusive mode/i);
   assert.match(sharding, /lock table public\.orders in access exclusive mode/i);
