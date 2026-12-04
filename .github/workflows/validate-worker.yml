@@ -11,6 +11,7 @@ on:
       - "tests/purchase-idempotency.test.mjs"
       - "tests/postgres-fixture.sql"
       - "tests/postgres-architecture-smoke.sql"
+      - "tests/postgres-concurrency-smoke.sh"
       - "index.html"
       - "supabase/migrations/**"
       - ".github/workflows/validate-worker.yml"
@@ -68,6 +69,10 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rifas_test
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/postgres-architecture-smoke.sql
+      - name: Stress concurrent reservations and idempotent retries
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rifas_test
+        run: bash tests/postgres-concurrency-smoke.sh
       - name: Verify service worker does not precache admin panel
         run: |
           ! grep -q "x7k9m2p4q8w1n5v3.html" service-worker.js
