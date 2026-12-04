@@ -10,7 +10,9 @@ create or replace function auth.role() returns text
 language sql stable as $$ select current_setting('request.jwt.claim.role',true) $$;
 
 create or replace function public.has_admin_permission(text) returns boolean
-language sql stable as $$ select true $$;
+language sql stable as $ select true $;
+create or replace function public.is_admin() returns boolean
+language sql stable as $ select true $;
 
 create table public.raffles (
   id uuid primary key,
