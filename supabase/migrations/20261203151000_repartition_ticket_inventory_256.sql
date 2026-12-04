@@ -123,7 +123,7 @@ begin
     raise exception 'ABORTADO: la cantidad de boletos no coincide con la cantidad del pedido.';
   end if;
 end;
-$;
+$$;
 
 create table public.tickets_sharded (
   id uuid not null default gen_random_uuid(),
