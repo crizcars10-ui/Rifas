@@ -8,6 +8,9 @@ on:
       - "wrangler.toml"
       - "service-worker.js"
       - "tests/worker-security.test.mjs"
+      - "tests/purchase-idempotency.test.mjs"
+      - "index.html"
+      - "supabase/migrations/**"
       - ".github/workflows/validate-worker.yml"
 
 permissions:
@@ -25,6 +28,8 @@ jobs:
         run: node --check worker.mjs
       - name: Run Worker security tests
         run: node --test tests/worker-security.test.mjs
+      - name: Run purchase idempotency and outbox tests
+        run: node --test tests/purchase-idempotency.test.mjs
       - name: Verify service worker does not precache admin panel
         run: |
           ! grep -q "x7k9m2p4q8w1n5v3.html" service-worker.js
