@@ -144,7 +144,8 @@ create policy tickets_staff_read
     public.has_admin_permission('tickets.read')
     or public.has_admin_permission('tickets.manage')
   );
-revoke all on public.tickets_sharded from public,anon,authenticated,service_role;\ngrant select on public.tickets_sharded to authenticated;
+revoke all on public.tickets_sharded from public,anon,authenticated,service_role;
+grant select on public.tickets_sharded to authenticated;
 
 alter table public.tickets rename to tickets_legacy_20261204;
 alter table public.tickets_sharded rename to tickets;
