@@ -450,6 +450,7 @@ declare
   v_order public.orders%rowtype;
   v_actor uuid := auth.uid();
   v_ticket_count integer;
+  v_rows integer;
 begin
   if coalesce(auth.role(),'postgres') not in ('service_role','postgres') and not public.has_admin_permission('payments.review') then
     raise exception 'No autorizado' using errcode='42501';
@@ -497,6 +498,10 @@ begin
         updated_at=clock_timestamp()
     where raffle_id=v_order.raffle_id
       and shard_id=coalesce(v_order.inventory_shard,0);
+    get diagnostics v_rows = row_count;
+    if v_rows <> 1 then
+      raise exception 'No se pudo actualizar el contador de aprobación' using errcode='P0001';
+    end if;
 
     insert into public.ticket_history(raffle_id,ticket_num,action,order_id,buyer_name,buyer_cedula,buyer_phone,metadata)
     select v_order.raffle_id,t.num,'approved',oid,v_order.name,v_order.cedula,v_order.phone,
@@ -514,12 +519,20 @@ begin
           updated_at=clock_timestamp()
       where raffle_id=v_order.raffle_id
         and shard_id=coalesce(v_order.inventory_shard,0);
+      get diagnostics v_rows = row_count;
+      if v_rows <> 1 then
+        raise exception 'No se pudo actualizar el contador de cancelación' using errcode='P0001';
+      end if;
     else
       update public.raffle_inventory_shards
       set sold_count=greatest(sold_count-v_order.qty,0),
           updated_at=clock_timestamp()
       where raffle_id=v_order.raffle_id
         and shard_id=coalesce(v_order.inventory_shard,0);
+      get diagnostics v_rows = row_count;
+      if v_rows <> 1 then
+        raise exception 'No se pudo actualizar el contador de cancelación' using errcode='P0001';
+      end if;
     end if;
 
     insert into public.ticket_history(raffle_id,ticket_num,action,order_id,buyer_name,buyer_cedula,buyer_phone,metadata)
