@@ -230,7 +230,21 @@ BEGIN
   SELECT count(*) INTO v_count FROM pg_inherits WHERE inhparent='public.tickets'::regclass;
   IF v_count <> 256 THEN RAISE EXCEPTION 'La tabla tickets no tiene 256 particiones: %',v_count; END IF;
 END;
-$$;
+$;
+
+-- Verifica que los wrappers públicos funcionan con el rol real de compradores anónimos.
+SET ROLE anon;
+SELECT public.create_order_idempotent(
+  'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+  '11111111-1111-4111-8111-111111111111',
+  'V-99887766','Comprador Anónimo','041499887766','—',1,'Pago Móvil',NULL
+) AS anon_order_id \gset
+SELECT public.attach_proof(
+  :'anon_order_id',
+  'REF-ANON-001',
+  '11111111-1111-4111-8111-111111111111/comprobante-anon.png'
+);
+RESET ROLE;
 
 SELECT 'PASS' AS integration_result,
        (SELECT count(*) FROM pg_inherits WHERE inhparent='public.tickets'::regclass) AS ticket_partitions,
