@@ -6,7 +6,7 @@ const migration = readFileSync(
   new URL('../supabase/migrations/20261203150000_idempotent_purchase_and_outbox.sql', import.meta.url),
   'utf8'
 );
-const frontend = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const frontend = readFileSync(new URL('../index.html', import.meta.url), 'utf8');\nconst sharding = readFileSync(\n  new URL('../supabase/migrations/20261203151000_repartition_ticket_inventory_256.sql', import.meta.url),\n  'utf8'\n);
 
 test('purchase idempotency is serialized and bound to a canonical payload', () => {
   assert.match(migration, /purchase_idempotency/);
@@ -48,4 +48,20 @@ test('ambiguous proof RPC errors do not cancel a potentially completed order', (
   const block = frontend.slice(start, end);
   assert.match(block, /No cancelar ante un error de red/);
   assert.doesNotMatch(block, /set_order_status/);
+});
+
+test('256-way inventory migration preserves uniqueness and validates the cutover', () => {
+  assert.match(sharding, /partition by hash \(raffle_id,num\)/i);
+  assert.match(sharding, /for i in 0\.\.255 loop/i);
+  assert.match(sharding, /primary key \(raffle_id,num\)/i);
+  assert.match(sharding, /lock table public\.tickets in access exclusive mode/i);
+  assert.match(sharding, /if v_old <> v_new then/i);
+  assert.match(sharding, /tickets_legacy_20261204/);
+  assert.match(sharding, /create policy tickets_staff_read/);
+  assert.match(sharding, /create or replace function public\.my_orders/);
+  assert.match(sharding, /create or replace function public\.get_taken_tickets/);
+  assert.match(sharding, /create or replace function public\.raffle_sold/);
+  assert.match(sharding, /create or replace function public\.ticket_owner_public/);
+  assert.match(sharding, /create or replace function public\.tickets_available/);
+  assert.doesNotMatch(sharding, /drop table public\.tickets_legacy_20261204/i);
 });
