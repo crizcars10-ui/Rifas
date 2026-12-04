@@ -82,7 +82,7 @@ test('256-way inventory migration preserves uniqueness and validates the cutover
   assert.match(sharding, /create or replace function public\.ticket_owner_public/);
   assert.match(sharding, /create or replace function public\.tickets_available/);
   assert.doesNotMatch(sharding, /drop table public\.tickets_legacy_20261204/i);
-  assert.equal((sharding.match(/\$function\$;/g) || []).length, 5);
+  assert.equal((sharding.match(/\$function\$;/g) || []).length, 6);
 });
 
 test('inline browser scripts compile after checkout and admin changes', () => {
