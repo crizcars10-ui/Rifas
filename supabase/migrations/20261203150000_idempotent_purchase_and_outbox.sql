@@ -7,7 +7,7 @@ set local statement_timeout = '60s';
 
 create table if not exists public.purchase_idempotency (
   idempotency_key uuid primary key,
-  request_hash text not null check (length(request_hash) = 32),
+  request_hash text not null check (length(request_hash) = 64),
   order_id uuid not null,
   raffle_id uuid not null references public.raffles(id) on delete cascade,
   created_at timestamptz not null default clock_timestamp()
@@ -59,7 +59,7 @@ begin
     raise exception 'Falta la clave de idempotencia' using errcode='22023';
   end if;
 
-  v_hash := md5(jsonb_build_object(
+  v_hash := encode(extensions.digest(jsonb_build_object(
     'raffle_id',r,'cedula',btrim(coalesce(ced,'')),
     'name',btrim(coalesce(nm,'')),'phone',btrim(coalesce(ph,'')),
     'state',coalesce(nullif(btrim(st),''),'—'),
