@@ -417,7 +417,7 @@ begin
 
     -- Cerca del agotamiento, búsqueda circular indexada: no falla por azar si aún hay boletos libres.
     if cardinality(v_nums) < q then
-      v_start := floor(random()*v_raffle.total)::integer;
+      v_start := public.secure_random_integer(v_raffle.total);
       v_attempt := 0;
       while cardinality(v_nums) < q and v_attempt < 3 loop
         v_attempt := v_attempt + 1;
@@ -678,7 +678,7 @@ begin
       where t.raffle_id=v_o.raffle_id and t.num=c.num
     )
     and not c.num=any(v_assigned)
-    order by random()
+    order by gen_random_uuid()
     limit v_needed
     on conflict (raffle_id,num) do nothing;
 
@@ -693,7 +693,7 @@ begin
 
   -- Si los números históricos ya fueron ocupados, buscar circularmente los libres restantes.
   if v_needed > 0 then
-    v_start := floor(random()*v_r.total)::integer;
+    v_start := public.secure_random_integer(v_r.total);
     v_attempt := 0;
     while v_needed > 0 and v_attempt < 3 loop
       v_attempt := v_attempt + 1;
