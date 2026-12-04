@@ -18,6 +18,10 @@ test('purchase idempotency is serialized and bound to a canonical payload', () =
   assert.match(migration, /purchase_idempotency/);
   assert.match(migration, /pg_advisory_xact_lock/);
   assert.match(migration, /request_hash/);
+  assert.match(migration, /extensions\.digest\(jsonb_build_object/);
+  assert.match(migration, /'sha256'/);
+  assert.doesNotMatch(migration, /md5\(/i);
+  assert.match(migration, /set search_path = pg_catalog/i);
   assert.match(migration, /v_existing_hash <> v_hash/);
   assert.match(migration, /return v_existing_order/);
   assert.match(migration, /public\.create_order\(r,ced,nm,ph,st,q,mth,pick\)/);
