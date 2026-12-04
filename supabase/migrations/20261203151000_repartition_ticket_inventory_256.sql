@@ -597,7 +597,7 @@ begin
     'ok',true,'assigned',v_assigned,'message',format('Regenerados %s boletos.',cardinality(v_assigned))
   );
 end;
-$function$
+$function$;
 
 create or replace function public.raffle_sold(r uuid)
 returns integer
