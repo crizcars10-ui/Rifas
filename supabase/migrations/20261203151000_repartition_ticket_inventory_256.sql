@@ -211,18 +211,6 @@ as $$
   limit 50;
 $$;
 
-create or replace function public.raffle_sold(r uuid)
-returns integer
-language sql
-stable security definer
-set search_path = pg_catalog, public
-as $$
-  select count(*)::integer
-  from public.tickets t
-  join public.orders o on o.id=t.order_id
-  where t.raffle_id=r and o.status='aprobado';
-$$;
-
 create or replace function public.ticket_owner_public(r uuid,n integer)
 returns table(status text,display_name text)
 language sql
