@@ -74,7 +74,7 @@ create trigger raffles_initialize_inventory_shards
 after insert on public.raffles
 for each row execute function public.initialize_raffle_inventory_shards();
 
-do $
+do $$
 begin
   if exists (
     select 1 from public.tickets
