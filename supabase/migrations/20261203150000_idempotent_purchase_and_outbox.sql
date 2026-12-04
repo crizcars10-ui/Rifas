@@ -142,7 +142,7 @@ returns void
 language plpgsql
 security definer
 set search_path = pg_catalog
-as $$
+as $function$
 declare
   v_order public.orders%rowtype;
   v_claimed integer;
@@ -191,7 +191,7 @@ begin
   from public.tickets t
   where t.raffle_id=v_order.raffle_id and t.order_id=oid;
 end;
-$;
+$function$;
 
 revoke all on function private.attach_proof_impl(uuid,text,text) from public;
 grant execute on function private.attach_proof_impl(uuid,text,text) to anon, authenticated, service_role;
