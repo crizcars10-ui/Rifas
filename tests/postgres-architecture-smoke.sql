@@ -25,7 +25,18 @@ DECLARE
   v_regen_raffle uuid := '55555555-5555-4555-8555-555555555555';
   v_cancelled_order uuid := '66666666-6666-4666-8666-666666666666';
   v_filled_order uuid := '77777777-7777-4777-8777-777777777777';
+  v_i integer;
 BEGIN
+  IF public.secure_random_integer(1) <> 0 THEN
+    RAISE EXCEPTION 'secure_random_integer(1) no devolvió cero';
+  END IF;
+  FOR v_i IN 1..100 LOOP
+    v_num := public.secure_random_integer(1000);
+    IF v_num < 0 OR v_num >= 1000 THEN
+      RAISE EXCEPTION 'secure_random_integer devolvió un valor fuera de rango: %',v_num;
+    END IF;
+  END LOOP;
+
   SELECT count(*) INTO v_count
   FROM public.raffle_inventory_shards WHERE raffle_id=v_raffle;
   IF v_count <> 256 THEN RAISE EXCEPTION 'Rifa preexistente no recibió 256 contadores: %',v_count; END IF;
