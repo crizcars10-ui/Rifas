@@ -35,7 +35,7 @@ test('repeating the same proof attachment does not duplicate history', () => {
 test('browser keeps a stable idempotency key for the same checkout payload', () => {
   assert.match(frontend, /rifas:purchase-idempotency:v1/);
   assert.match(frontend, /getPurchaseRequestKey\(signature\)/);
-  assert.match(frontend, /sb\.rpc\('create_order_idempotent'/);
+  assert.match(frontend, /sb\.rpc\('create_order_idempotent'/);\n  assert.match(frontend, /sb\.rpc\('raffle_reserved'/);
   assert.match(frontend, /p_idempotency_key: idempotencyKey/);
   assert.match(frontend, /clearPurchaseRequestKey\(\)/);
 });
@@ -54,6 +54,16 @@ test('256-way inventory migration preserves uniqueness and validates the cutover
   assert.match(sharding, /partition by hash \(raffle_id,num\)/i);
   assert.match(sharding, /for i in 0\.\.255 loop/i);
   assert.match(sharding, /primary key \(raffle_id,num\)/i);
+  assert.match(sharding, /raffle_inventory_shards/);
+  assert.match(sharding, /inventory_shard smallint not null default 0/);
+  assert.match(sharding, /raffle_reserved\(r uuid\)/);
+  assert.match(sharding, /set reserved_count = reserved_count \+ q, updated_at=clock_timestamp\(\)/);
+  assert.match(sharding, /set sold_count=sold_count\+v_order\.qty/);
+  assert.match(sharding, /set sold_count=sold_count\+v_o\.qty/);
+  assert.match(sharding, /lock table public\.raffles in access exclusive mode/i);
+  assert.match(sharding, /lock table public\.orders in access exclusive mode/i);
+  assert.match(sharding, /lock table public\.tickets in access exclusive mode/i);
+  assert.doesNotMatch(sharding, /update public\.raffles\s+set (?:reserved_count|sold_count|sold)/i);
   assert.match(sharding, /lock table public\.tickets in access exclusive mode/i);
   assert.match(sharding, /if v_old <> v_new then/i);
   assert.match(sharding, /tickets_legacy_20261204/);
