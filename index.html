@@ -2651,6 +2651,7 @@ function openCheckout(rf) {
     let purchaseRequestSignature = null;
     const getPurchaseRequestKey = signature => {
       const storageKey = 'rifas:purchase-idempotency:v1';
+      if (purchaseRequestSignature === signature && purchaseRequestKey) return purchaseRequestKey;
       try {
         const saved = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
         if (saved && saved.signature === signature && saved.key) {
