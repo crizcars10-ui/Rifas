@@ -5,13 +5,13 @@
 set local lock_timeout = '3s';
 set local statement_timeout = '60s';
 
-do $
+do $function$
 begin
   if to_regprocedure('extensions.digest(text,text)') is null then
     raise exception 'Se requiere pgcrypto.digest(text,text) en el esquema extensions para idempotencia SHA-256.';
   end if;
 end;
-$;
+$function$;
 
 create table if not exists public.purchase_idempotency (
   idempotency_key uuid primary key,
