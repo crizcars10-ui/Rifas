@@ -367,7 +367,7 @@ begin
 
   return v_order_id;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.set_order_status(oid uuid, st text, reason text DEFAULT NULL::text)
  RETURNS void
@@ -464,7 +464,7 @@ begin
     delete from public.tickets where raffle_id=v_order.raffle_id and order_id=oid;
   end if;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.reassign_cancelled_order(p_order_id uuid, p_preferred_num integer DEFAULT NULL::integer)
  RETURNS json
@@ -604,22 +604,22 @@ returns integer
 language sql
 stable security definer
 set search_path = pg_catalog, public
-as $
+as $function$
   select coalesce(sum(sold_count),0)::integer
   from public.raffle_inventory_shards
   where raffle_id=r;
-$;
+$function$;
 
 create or replace function public.raffle_reserved(r uuid)
 returns integer
 language sql
 stable security definer
 set search_path = pg_catalog, public
-as $
+as $function$
   select coalesce(sum(reserved_count),0)::integer
   from public.raffle_inventory_shards
   where raffle_id=r;
-$;
+$function$;
 
 revoke all on function public.raffle_sold(uuid) from public;
 revoke all on function public.raffle_reserved(uuid) from public;
