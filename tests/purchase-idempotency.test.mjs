@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import vm from 'node:vm';
 
 const migration = readFileSync(
   new URL('../supabase/migrations/20261203150000_idempotent_purchase_and_outbox.sql', import.meta.url),
@@ -93,7 +92,7 @@ test('inline browser scripts compile after checkout and admin changes', () => {
       const attrs = blocks[i][1] || '';
       const code = blocks[i][2] || '';
       if (/\bsrc\s*=|type\s*=\s*["'](?:application\/json|module)/i.test(attrs) || !code.trim()) continue;
-      assert.doesNotThrow(() => new vm.Script(code, {filename: filename + '#inline-' + i}));
+      assert.doesNotThrow(() => new Function(code));
     }
   }
 });
