@@ -76,6 +76,8 @@ test('256-way inventory migration preserves uniqueness and validates the cutover
   assert.match(sharding, /initialize_raffle_inventory_shards/);
   assert.match(sharding, /inventory_shard smallint not null default 0/);
   assert.match(sharding, /raffle_reserved\(r uuid\)/);
+  assert.match(sharding, /secure_random_integer/);
+  assert.doesNotMatch(sharding, /\\brandom\\(\\)/i);
   assert.match(sharding, /v_available > greatest\(q::bigint\*200/);
   assert.match(sharding, /generate_series\(v_start,v_raffle\.total-1\)/);
   assert.match(sharding, /generate_series\(v_start,v_r\.total-1\)/);
