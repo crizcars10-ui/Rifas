@@ -7,6 +7,12 @@
 set local lock_timeout = '3s';
 set local statement_timeout = '120s';
 
+-- Bloqueo en el mismo orden de los flujos de compra y regeneración.
+-- Impide que entren nuevas reservas mientras se copian inventario y contadores.
+lock table public.raffles in access exclusive mode;
+lock table public.orders in access exclusive mode;
+lock table public.tickets in access exclusive mode;
+
 -- Contadores de reserva y venta distribuidos: ninguna compra actualiza la fila
 -- caliente de raffles. Cada pedido queda ligado a uno de los 256 shards.
 alter table public.orders
@@ -48,9 +54,7 @@ set reserved_count=case when s.shard_id=0 then a.reserved_count else 0 end,
 from actual a
 where a.raffle_id=s.raffle_id;
 
-lock table public.tickets in access exclusive mode;
-
-do $$
+do $
 begin
   if exists (
     select 1 from public.tickets
@@ -325,7 +329,7 @@ begin
   end if;
 
   update public.raffle_inventory_shards
-  set reserved_count = reserved_count + q
+  set reserved_count = reserved_count + q, updated_at=clock_timestamp()
   where raffle_id=r and shard_id=v_shard;
 
   insert into public.ticket_history(
@@ -398,7 +402,8 @@ begin
   if v_order.status='pendiente' and st='aprobado' then
     update public.raffle_inventory_shards
     set reserved_count=greatest(reserved_count-v_order.qty,0),
-        sold_count=sold_count+v_order.qty
+        sold_count=sold_count+v_order.qty,
+        updated_at=clock_timestamp()
     where raffle_id=v_order.raffle_id
       and shard_id=coalesce(v_order.inventory_shard,0);
 
@@ -414,12 +419,14 @@ begin
   elsif st='cancelado' then
     if v_order.status='pendiente' then
       update public.raffle_inventory_shards
-      set reserved_count=greatest(reserved_count-v_order.qty,0)
+      set reserved_count=greatest(reserved_count-v_order.qty,0),
+          updated_at=clock_timestamp()
       where raffle_id=v_order.raffle_id
         and shard_id=coalesce(v_order.inventory_shard,0);
     else
       update public.raffle_inventory_shards
-      set sold_count=greatest(sold_count-v_order.qty,0)
+      set sold_count=greatest(sold_count-v_order.qty,0),
+          updated_at=clock_timestamp()
       where raffle_id=v_order.raffle_id
         and shard_id=coalesce(v_order.inventory_shard,0);
     end if;
@@ -548,7 +555,7 @@ begin
   where created_at=v_o.created_at and id=v_o.id;
 
   update public.raffle_inventory_shards
-  set sold_count=sold_count+v_o.qty
+  set sold_count=sold_count+v_o.qty, updated_at=clock_timestamp()
   where raffle_id=v_o.raffle_id
     and shard_id=coalesce(v_o.inventory_shard,0);
 
