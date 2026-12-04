@@ -9,6 +9,7 @@ const migration = readFileSync(
 const frontend = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const admin = readFileSync(new URL('../x7k9m2p4q8w1n5v3.html', import.meta.url), 'utf8');
 const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+const adminApp = readFileSync(new URL('../admin-app.js', import.meta.url), 'utf8');
 const deployWorkflow = readFileSync(new URL('../.github/workflows/deploy-cloudflare.yml', import.meta.url), 'utf8');
 const sharding = readFileSync(
   new URL('../supabase/migrations/20261203151000_repartition_ticket_inventory_256.sql', import.meta.url),
@@ -110,6 +111,10 @@ test('public and admin pages contain no inline scripts or HTML event handlers', 
   assert.doesNotMatch(app, /\son(?:click|error)\s*=/i);
   assert.match(app, /data-fallback="reveal"/);
   assert.match(app, /document\.addEventListener\('error'/);
+  assert.doesNotMatch(app, /Math\.random\(\)/);
+  assert.doesNotMatch(adminApp, /Math\.random\(\)/);
+  assert.match(app, /crypto\.getRandomValues/);
+  assert.match(adminApp, /crypto\.getRandomValues/);
 });
 
 test('production deploy uses the Wrangler version validated by CI', () => {
