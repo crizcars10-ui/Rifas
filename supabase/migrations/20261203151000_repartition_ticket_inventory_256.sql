@@ -60,14 +60,14 @@ returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog, public
-as $
+as $function$
 begin
   insert into public.raffle_inventory_shards(raffle_id,shard_id)
   select new.id,g from generate_series(0,255) as g
   on conflict(raffle_id,shard_id) do nothing;
   return new;
 end;
-$;
+$function$;
 revoke all on function public.initialize_raffle_inventory_shards() from public,anon,authenticated;
 drop trigger if exists raffles_initialize_inventory_shards on public.raffles;
 create trigger raffles_initialize_inventory_shards
