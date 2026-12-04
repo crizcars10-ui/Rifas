@@ -573,7 +573,7 @@ function restoreOfflineSnapshot() {
   const cached = readOfflineSnapshot();
   if (!cached) {
     const app = document.querySelector('#app');
-    if (app) app.innerHTML = '<section class="card" style="padding:22px"><h2>Sin conexión</h2><p class="mu">Este dispositivo todavía no tiene una copia guardada de las rifas. Conéctate y vuelve a cargar.</p><button class="cta" onclick="location.reload()">Reintentar</button></section>';
+    if (app) app.innerHTML = '<section class="card" style="padding:22px"><h2>Sin conexión</h2><p class="mu">Este dispositivo todavía no tiene una copia guardada de las rifas. Conéctate y vuelve a cargar.</p><button class="cta" data-action="reload">Reintentar</button></section>';
     return false;
   }
   ALL_RAFFLES=cached.raffles||[]; ACTIVES=ALL_RAFFLES.filter(x=>x.status==='activa'&&!x.paused); PAST=cached.history||[];
@@ -714,7 +714,7 @@ function heroHtml() {
       alt="${esc(rf.title)}"
       loading="eager"
       decoding="async"
-      onerror="this.onerror=null;this.style.display='none';var fb=this.nextElementSibling;if(fb)fb.hidden=false;"
+      data-fallback="reveal"
     >
     <div class="car-noimg media-fallback"
          style="height:255px"
@@ -756,7 +756,7 @@ const logoHtml = logoSrc
     <span class="brand-dot media-fallback" hidden></span>
   `
   : `<span class="brand-dot"></span>`;
-  const topBar = `<div class="top"><div class="brand" title="Mantén presionado 2s para acceder al panel">${logoHtml}<span>${esc(brandName)}</span></div><button id="push-optin" class="push-optin" type="button" hidden aria-label="Activar notificaciones" title="Activar notificaciones" onclick="enablePushNotifications()">♧</button><button id="theme-toggle" class="btn-ghost" type="button" style="width:42px;height:42px;border-radius:14px;font-size:1.2rem;padding:0" aria-label="Tema">${UI_THEME === 'light' ? '☀️' : '🌙'}</button><button id="mis" class="btn-ghost" style="border-radius:14px;padding:0 16px;height:42px">🎟️ Mis boletos</button></div>`;
+  const topBar = `<div class="top"><div class="brand" title="Mantén presionado 2s para acceder al panel">${logoHtml}<span>${esc(brandName)}</span></div><button id="push-optin" class="push-optin" type="button" hidden aria-label="Activar notificaciones" title="Activar notificaciones" >♧</button><button id="theme-toggle" class="btn-ghost" type="button" style="width:42px;height:42px;border-radius:14px;font-size:1.2rem;padding:0" aria-label="Tema">${UI_THEME === 'light' ? '☀️' : '🌙'}</button><button id="mis" class="btn-ghost" style="border-radius:14px;padding:0 16px;height:42px">🎟️ Mis boletos</button></div>`;
    applyDopamineStyles();
   const engagement = SETTINGS?.engagement_config || {};
   const tickerText = engagement.ticker_mode === 'custom'
@@ -1131,7 +1131,7 @@ function footerHtml() {
         loading="lazy"
         decoding="async"
         style="width:44px;height:44px;object-fit:contain;border-radius:10px"
-        onerror="this.onerror=null;this.style.display='none';"
+        data-fallback="hide"
       >`
     : '';
 
@@ -1909,3 +1909,30 @@ $('#dlg').addEventListener('close', () => {
   if (DRAFT.url) { URL.revokeObjectURL(DRAFT.url); DRAFT.url = null; }
   if (R) { fixState(R); renderBody(); }
 });
+
+
+/* Delegated interactions replace inline HTML event attributes for strict CSP. */
+document.addEventListener('click', event => {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  if (target.closest('[data-action="reload"]')) {
+    location.reload();
+    return;
+  }
+  if (target.closest('#push-optin')) {
+    enablePushNotifications();
+  }
+});
+
+document.addEventListener('error', event => {
+  const image = event.target;
+  if (!(image instanceof HTMLImageElement)) return;
+  const mode = image.dataset.fallback;
+  if (!mode) return;
+  image.removeAttribute('data-fallback');
+  image.style.display = 'none';
+  if (mode === 'reveal') {
+    const fallback = image.nextElementSibling;
+    if (fallback) fallback.hidden = false;
+  }
+}, true);
