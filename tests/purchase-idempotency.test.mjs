@@ -1,12 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';\nimport vm from 'node:vm';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 
 const migration = readFileSync(
   new URL('../supabase/migrations/20261203150000_idempotent_purchase_and_outbox.sql', import.meta.url),
   'utf8'
 );
-const frontend = readFileSync(new URL('../index.html', import.meta.url), 'utf8');\nconst admin = readFileSync(new URL('../x7k9m2p4q8w1n5v3.html', import.meta.url), 'utf8');\nconst sharding = readFileSync(\n  new URL('../supabase/migrations/20261203151000_repartition_ticket_inventory_256.sql', import.meta.url),\n  'utf8'\n);
+const frontend = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const admin = readFileSync(new URL('../x7k9m2p4q8w1n5v3.html', import.meta.url), 'utf8');
+const sharding = readFileSync(
+  new URL('../supabase/migrations/20261203151000_repartition_ticket_inventory_256.sql', import.meta.url),
+  'utf8'
+);
 
 test('purchase idempotency is serialized and bound to a canonical payload', () => {
   assert.match(migration, /purchase_idempotency/);
@@ -35,9 +41,11 @@ test('repeating the same proof attachment does not duplicate history', () => {
 test('browser keeps a stable idempotency key for the same checkout payload', () => {
   assert.match(frontend, /rifas:purchase-idempotency:v1/);
   assert.match(frontend, /getPurchaseRequestKey\(signature\)/);
-  assert.match(frontend, /sb\.rpc\('create_order_idempotent'/);\n  assert.match(frontend, /sb\.rpc\('raffle_reserved'/);
+  assert.match(frontend, /sb\.rpc\('create_order_idempotent'/);
+  assert.match(frontend, /sb\.rpc\('raffle_reserved'/);
   assert.match(frontend, /p_idempotency_key: idempotencyKey/);
   assert.match(frontend, /clearPurchaseRequestKey\(\)/);
+  assert.match(frontend, /result\.error && result\.error\.code === 'PGRST202'/);
 });
 
 test('ambiguous proof RPC errors do not cancel a potentially completed order', () => {
@@ -54,7 +62,9 @@ test('256-way inventory migration preserves uniqueness and validates the cutover
   assert.match(sharding, /partition by hash \(raffle_id,num\)/i);
   assert.match(sharding, /for i in 0\.\.255 loop/i);
   assert.match(sharding, /primary key \(raffle_id,num\)/i);
-  assert.match(sharding, /raffle_inventory_shards/);\n  assert.match(sharding, /raffles_initialize_inventory_shards/);\n  assert.match(sharding, /initialize_raffle_inventory_shards/);
+  assert.match(sharding, /raffle_inventory_shards/);
+  assert.match(sharding, /raffles_initialize_inventory_shards/);
+  assert.match(sharding, /initialize_raffle_inventory_shards/);
   assert.match(sharding, /inventory_shard smallint not null default 0/);
   assert.match(sharding, /raffle_reserved\(r uuid\)/);
   assert.match(sharding, /set reserved_count = reserved_count \+ q, updated_at=clock_timestamp\(\)/);
@@ -64,7 +74,6 @@ test('256-way inventory migration preserves uniqueness and validates the cutover
   assert.match(sharding, /lock table public\.orders in access exclusive mode/i);
   assert.match(sharding, /lock table public\.tickets in access exclusive mode/i);
   assert.doesNotMatch(sharding, /update public\.raffles\s+set (?:reserved_count|sold_count|sold)/i);
-  assert.match(sharding, /lock table public\.tickets in access exclusive mode/i);
   assert.match(sharding, /if v_old <> v_new then/i);
   assert.match(sharding, /tickets_legacy_20261204/);
   assert.match(sharding, /create policy tickets_staff_read/);
@@ -74,15 +83,16 @@ test('256-way inventory migration preserves uniqueness and validates the cutover
   assert.match(sharding, /create or replace function public\.ticket_owner_public/);
   assert.match(sharding, /create or replace function public\.tickets_available/);
   assert.doesNotMatch(sharding, /drop table public\.tickets_legacy_20261204/i);
+  assert.equal((sharding.match(/\$function\$;/g) || []).length, 5);
 });
 
 test('inline browser scripts compile after checkout and admin changes', () => {
   for (const [filename, html] of [['index.html', frontend], ['x7k9m2p4q8w1n5v3.html', admin]]) {
-    const blocks = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+    const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
     for (let i = 0; i < blocks.length; i++) {
       const attrs = blocks[i][1] || '';
       const code = blocks[i][2] || '';
-      if (/\\bsrc\\s*=|type\\s*=\\s*["'](?:application\\/json|module)/i.test(attrs) || !code.trim()) continue;
+      if (/\bsrc\s*=|type\s*=\s*["'](?:application\/json|module)/i.test(attrs) || !code.trim()) continue;
       assert.doesNotThrow(() => new vm.Script(code, {filename: filename + '#inline-' + i}));
     }
   }
