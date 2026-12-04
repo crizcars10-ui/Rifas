@@ -16,8 +16,11 @@ test("applies browser security headers to static responses", async () => {
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");
   assert.equal(response.headers.get("x-frame-options"), "DENY");
   assert.equal(response.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
-  assert.match(response.headers.get("content-security-policy") || "", /frame-ancestors 'none'/);
-  assert.match(response.headers.get("content-security-policy") || "", /dyzlprijwoxyxvynlkai\.supabase\.co/);
+  const csp = response.headers.get("content-security-policy") || "";
+  assert.match(csp, /frame-ancestors 'none'/);
+  assert.match(csp, /dyzlprijwoxyxvynlkai\.supabase\.co/);
+  assert.match(csp, /script-src-attr 'none'/);
+  assert.doesNotMatch(csp, /script-src 'self'[^;]*unsafe-inline/);
 });
 
 test("keeps HTML revalidation enabled for fresh deployments", async () => {
