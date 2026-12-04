@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const migration = readFileSync(
+  new URL('../supabase/migrations/20261203150000_idempotent_purchase_and_outbox.sql', import.meta.url),
+  'utf8'
+);
+const frontend = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+
+test('purchase idempotency is serialized and bound to a canonical payload', () => {
+  assert.match(migration, /purchase_idempotency/);
+  assert.match(migration, /pg_advisory_xact_lock/);
+  assert.match(migration, /request_hash/);
+  assert.match(migration, /v_existing_hash <> v_hash/);
+  assert.match(migration, /return v_existing_order/);
+  assert.match(migration, /public\.create_order\(r,ced,nm,ph,st,q,mth,pick\)/);
+});
+
+test('purchase event is written in the same database transaction', () => {
+  assert.match(migration, /insert into public\.purchase_outbox/);
+  assert.match(migration, /'purchase\.reserved'/);
+  assert.match(migration, /for update skip locked/i);
+  assert.match(migration, /claim_purchase_outbox/);
+  assert.match(migration, /ack_purchase_outbox/);
+  assert.match(migration, /retry_purchase_outbox/);
+  assert.match(migration, /status=case when attempts>=12 then 'dead' else 'pending' end/);
+});
+
+test('repeating the same proof attachment does not duplicate history', () => {
+  assert.match(migration, /v_order\.ref = btrim\(rf\) and v_order\.proof_url = url/);
+  assert.match(migration, /if v_order\.ref = btrim\(rf\) and v_order\.proof_url = url then\s+return;/);
+});
+
+test('browser keeps a stable idempotency key for the same checkout payload', () => {
+  assert.match(frontend, /rifas:purchase-idempotency:v1/);
+  assert.match(frontend, /getPurchaseRequestKey\(signature\)/);
+  assert.match(frontend, /sb\.rpc\('create_order_idempotent'/);
+  assert.match(frontend, /p_idempotency_key: idempotencyKey/);
+  assert.match(frontend, /clearPurchaseRequestKey\(\)/);
+});
+
+test('ambiguous proof RPC errors do not cancel a potentially completed order', () => {
+  const start = frontend.indexOf("const ap = await sb.rpc('attach_proof'");
+  assert.notEqual(start, -1);
+  const end = frontend.indexOf('\n\n        const code =', start);
+  assert.notEqual(end, -1);
+  const block = frontend.slice(start, end);
+  assert.match(block, /No cancelar ante un error de red/);
+  assert.doesNotMatch(block, /set_order_status/);
+});
