@@ -40,7 +40,7 @@ jobs:
           mkdir -p public
           while IFS= read -r -d '' file; do
             case "$file" in
-              .git/*|.github/*|.wrangler/*|node_modules/*|supabase/*|scripts/*|tests/*|docs/*|worker.js|vercel.json|wrangler.toml) continue ;;
+              .git/*|.github/*|.wrangler/*|node_modules/*|supabase/*|scripts/*|tests/*|docs/*|worker.js|worker.mjs|vercel.json|wrangler.toml) continue ;;
               .env|.env.*|*.sql|*.md|.gitignore|.assetsignore|wrangler.toml|package.json|package-lock.json|pnpm-lock.yaml|yarn.lock) continue ;;
             esac
             mkdir -p "public/$(dirname "$file")"
