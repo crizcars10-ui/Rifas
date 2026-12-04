@@ -46,6 +46,8 @@ jobs:
         run: node --test tests/worker-security.test.mjs
       - name: Run purchase idempotency and outbox tests
         run: node --test tests/purchase-idempotency.test.mjs
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Prepare isolated PostgreSQL fixture
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rifas_test
