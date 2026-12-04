@@ -1,3 +1,7 @@
+document.querySelectorAll('link[data-async-style]').forEach(link => {
+  if (link.sheet) link.media = 'all';
+  else link.addEventListener('load', () => { link.media = 'all'; }, { once: true });
+});
 
   // Aplica el tema guardado INMEDIATAMENTE para evitar el parpadeo feo
   try {
