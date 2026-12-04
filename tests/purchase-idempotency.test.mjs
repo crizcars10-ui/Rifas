@@ -66,7 +66,7 @@ test('256-way inventory migration preserves uniqueness and validates the cutover
   assert.match(sharding, /raffles_initialize_inventory_shards/);
   assert.match(sharding, /initialize_raffle_inventory_shards/);
   assert.match(sharding, /inventory_shard smallint not null default 0/);
-  assert.match(sharding, /raffle_reserved\(r uuid\)/);
+  assert.match(sharding, /raffle_reserved\(r uuid\)/);\n  assert.match(sharding, /v_available > greatest\(q::bigint\*200/);\n  assert.match(sharding, /generate_series\(v_start,v_raffle\.total-1\)/);\n  assert.match(sharding, /generate_series\(v_start,v_r\.total-1\)/);\n  assert.match(sharding, /No hay suficientes boletos disponibles para regenerar/);
   assert.match(sharding, /set reserved_count = reserved_count \+ q, updated_at=clock_timestamp\(\)/);
   assert.match(sharding, /sold_count\s*=\s*sold_count\+v_order\.qty/);
   assert.match(sharding, /set sold_count=sold_count\+v_o\.qty/);
