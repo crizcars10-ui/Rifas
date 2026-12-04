@@ -44,24 +44,24 @@ test('repeating the same proof attachment does not duplicate history', () => {
 });
 
 test('browser keeps a stable idempotency key for the same checkout payload', () => {
-  assert.match(frontend, /rifas:purchase-idempotency:v1/);
-  assert.match(frontend, /getPurchaseRequestKey\(signature\)/);
-  assert.match(frontend, /fingerprint/);
-  assert.match(frontend, /crypto\.subtle\.digest\('SHA-256'/);
-  assert.doesNotMatch(frontend, /JSON\.stringify\(\{signature, key\}\)/);
-  assert.match(frontend, /sb\.rpc\('create_order_idempotent'/);
-  assert.match(frontend, /sb\.rpc\('raffle_reserved'/);
-  assert.match(frontend, /p_idempotency_key: idempotencyKey/);
-  assert.match(frontend, /clearPurchaseRequestKey\(\)/);
-  assert.match(frontend, /result\.error && result\.error\.code === 'PGRST202'/);
+  assert.match(app, /rifas:purchase-idempotency:v1/);
+  assert.match(app, /getPurchaseRequestKey\(signature\)/);
+  assert.match(app, /fingerprint/);
+  assert.match(app, /crypto\.subtle\.digest\('SHA-256'/);
+  assert.doesNotMatch(app, /JSON\.stringify\(\{signature, key\}\)/);
+  assert.match(app, /sb\.rpc\('create_order_idempotent'/);
+  assert.match(app, /sb\.rpc\('raffle_reserved'/);
+  assert.match(app, /p_idempotency_key: idempotencyKey/);
+  assert.match(app, /clearPurchaseRequestKey\(\)/);
+  assert.match(app, /result\.error && result\.error\.code === 'PGRST202'/);
 });
 
 test('ambiguous proof RPC errors do not cancel a potentially completed order', () => {
-  const start = frontend.indexOf("const ap = await sb.rpc('attach_proof'");
+  const start = app.indexOf("const ap = await sb.rpc('attach_proof'");
   assert.notEqual(start, -1);
-  const end = frontend.indexOf('\n\n        const code =', start);
+  const end = app.indexOf('\n\n        const code =', start);
   assert.notEqual(end, -1);
-  const block = frontend.slice(start, end);
+  const block = app.slice(start, end);
   assert.match(block, /No cancelar ante un error de red/);
   assert.doesNotMatch(block, /set_order_status/);
 });
