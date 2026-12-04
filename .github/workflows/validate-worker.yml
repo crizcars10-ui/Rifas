@@ -15,6 +15,7 @@ on:
       - "index.html"
       - "x7k9m2p4q8w1n5v3.html"
       - "config.js"
+      - "scripts/build-worker-assets.sh"
       - "supabase/migrations/**"
       - ".github/workflows/validate-worker.yml"
       - ".github/workflows/deploy-cloudflare.yml"
