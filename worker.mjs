@@ -32,7 +32,7 @@ function withSecurityHeaders(response, request) {
     headers.set(name, value);
   }
   const pathname = new URL(request.url).pathname;
-  if (pathname === "/" || pathname.endsWith(".html") || pathname === "/manifest.webmanifest") {
+  if (pathname === "/" || pathname.endsWith(".html") || pathname === "/manifest.webmanifest" || pathname === "/service-worker.js") {
     headers.set("Cache-Control", "no-cache, must-revalidate");
   }
   return new Response(response.body, {
