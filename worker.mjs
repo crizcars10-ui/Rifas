@@ -16,7 +16,7 @@ const SECURITY_HEADERS = {
     "frame-ancestors 'none'",
     "form-action 'self'",
     "script-src 'self' https://cdn.jsdelivr.net https://unpkg.com",
-    "script-src-attr 'none',
+    "script-src-attr 'none'",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net",
     "font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:",
     "img-src 'self' data: blob: https://dyzlprijwoxyxvynlkai.supabase.co https://*.supabase.co",
