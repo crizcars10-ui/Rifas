@@ -2643,6 +2643,32 @@ function openCheckout(rf) {
     paint();
 
     let file = D.file || null;
+    let purchaseRequestKey = null;
+    let purchaseRequestSignature = null;
+    const getPurchaseRequestKey = signature => {
+      const storageKey = 'rifas:purchase-idempotency:v1';
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
+        if (saved && saved.signature === signature && saved.key) {
+          purchaseRequestKey = saved.key;
+          purchaseRequestSignature = signature;
+          return saved.key;
+        }
+      } catch (_) {}
+      const key = crypto.randomUUID
+        ? crypto.randomUUID()
+        : ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g, c =>
+            (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+      purchaseRequestKey = key;
+      purchaseRequestSignature = signature;
+      try { sessionStorage.setItem(storageKey, JSON.stringify({signature, key})); } catch (_) {}
+      return key;
+    };
+    const clearPurchaseRequestKey = () => {
+      purchaseRequestKey = null;
+      purchaseRequestSignature = null;
+      try { sessionStorage.removeItem('rifas:purchase-idempotency:v1'); } catch (_) {}
+    };
     const showFile = () => {
       if (!file) return; if (D.url) URL.revokeObjectURL(D.url);
       D.url = URL.createObjectURL(file); $('#pimg').src = D.url; $('#pimg').classList.remove('hid');
@@ -2678,16 +2704,23 @@ function openCheckout(rf) {
         }
 
         if (!D.oid) {
-          working('Verificando referencia…');
-          let referenceCheck = await sb.rpc('order_reference_exists', {p_ref: ref});
-          if (referenceCheck.error && referenceCheck.error.code === 'PGRST202') {
-            referenceCheck = await sb.from('orders').select('id').eq('ref', ref).neq('status', 'cancelado').maybeSingle();
-          }
-          if (referenceCheck.error) throw new Error('No se pudo verificar la referencia. Reintenta.');
-          if (referenceCheck.data) throw new Error('Esta referencia ya fue utilizada en otra compra. Revisa tu comprobante.');
-
           working('Reservando…');
-          const {data: oid, error} = await sb.rpc('create_order', {r: rf.id, ced, nm: D.nm, ph: D.ph, st: '—', q: n, mth: m.name, pick: choose ? nums : null});
+          const request = {r: rf.id, ced, nm: D.nm, ph: D.ph, st: '—', q: n, mth: m.name, pick: choose ? nums : null};
+          const signature = JSON.stringify({
+            raffle_id: rf.id, cedula: ced, name: D.nm, phone: D.ph,
+            quantity: n, method: m.name,
+            pick: choose ? [...nums].sort((a,b) => a-b) : null
+          });
+          const idempotencyKey = getPurchaseRequestKey(signature);
+          let result = await sb.rpc('create_order_idempotent', {
+            p_idempotency_key: idempotencyKey, ...request
+          });
+          // Compatibilidad temporal: permite que el frontend nuevo funcione
+          // antes de aplicar la migración aditiva en Supabase.
+          if (result.error && result.error.code === 'PGRST202') {
+            result = await sb.rpc('create_order', request);
+          }
+          const {data: oid, error} = result;
           if (error || !oid) throw new Error(friendly(error?.message));
           D.oid = oid; D.reservedMethod = m.name;
         } else if (D.reservedMethod && D.reservedMethod !== m.name) {
@@ -2712,13 +2745,14 @@ function openCheckout(rf) {
         working('Validando…');
         const ap = await sb.rpc('attach_proof', {oid: D.oid, rf: ref, url: D.proofPath});
         if (ap.error) {
-          await sb.rpc('set_order_status', {oid: D.oid, st: 'cancelado', reason: 'Fallo al guardar referencia duplicada'});
-          D.oid = null; D.proofPath = null; D.reservedMethod = null;
-          throw new Error(ap.error.message || 'No se pudo enlazar el comprobante.');
+          // No cancelar ante un error de red: el servidor pudo haber confirmado
+          // el comprobante y haberse perdido únicamente la respuesta.
+          throw new Error(ap.error.message || 'No se pudo enlazar el comprobante. Reintenta sin crear otro pedido.');
         }
 
         const code = String(D.oid).slice(0, 8).toUpperCase();
         D.lastOrderAttempt = { ced, qty: n, at: Date.now() };
+        clearPurchaseRequestKey();
         s.picked = []; s.qty = limits(rf).lo || 1;
         Object.assign(D, {oid: null, proofPath: null, file: null, rf: '', sig: null, reservedMethod: null});
         haptic([30, 50, 30]);
