@@ -47,7 +47,7 @@ create or replace function public.create_order_idempotent(
 ) returns uuid
 language plpgsql
 security definer
-set search_path = pg_catalog, public
+set search_path = pg_catalog
 as $$
 declare
   v_hash text;
@@ -113,7 +113,7 @@ create or replace function public.attach_proof(oid uuid, rf text, url text)
 returns void
 language plpgsql
 security definer
-set search_path = pg_catalog, public
+set search_path = pg_catalog
 as $$
 declare
   v_order public.orders%rowtype;
@@ -174,7 +174,7 @@ create or replace function public.claim_purchase_outbox(
 returns table(event_id uuid,event_type text,aggregate_id uuid,payload jsonb,attempts integer)
 language plpgsql
 security definer
-set search_path = pg_catalog, public
+set search_path = pg_catalog
 as $$
 begin
   if nullif(btrim(p_worker_id),'') is null then
@@ -209,7 +209,7 @@ create or replace function public.ack_purchase_outbox(
 ) returns boolean
 language plpgsql
 security definer
-set search_path = pg_catalog, public
+set search_path = pg_catalog
 as $$
 declare v_rows integer;
 begin
@@ -226,7 +226,7 @@ create or replace function public.retry_purchase_outbox(
 ) returns boolean
 language plpgsql
 security definer
-set search_path = pg_catalog, public
+set search_path = pg_catalog
 as $$
 declare v_rows integer;
 begin
