@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Script } from 'node:vm';
 
 const migration = readFileSync(
   new URL('../supabase/migrations/20261203150000_idempotent_purchase_and_outbox.sql', import.meta.url),
@@ -9,6 +8,7 @@ const migration = readFileSync(
 );
 const frontend = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const admin = readFileSync(new URL('../x7k9m2p4q8w1n5v3.html', import.meta.url), 'utf8');
+const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const deployWorkflow = readFileSync(new URL('../.github/workflows/deploy-cloudflare.yml', import.meta.url), 'utf8');
 const sharding = readFileSync(
   new URL('../supabase/migrations/20261203151000_repartition_ticket_inventory_256.sql', import.meta.url),
@@ -98,16 +98,18 @@ test('256-way inventory migration preserves uniqueness and validates the cutover
   assert.equal((sharding.match(/\$function\$;/g) || []).length, 6);
 });
 
-test('inline browser scripts compile after checkout and admin changes', () => {
+test('public and admin pages contain no inline scripts or HTML event handlers', () => {
   for (const [filename, html] of [['index.html', frontend], ['x7k9m2p4q8w1n5v3.html', admin]]) {
-    const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
-    for (let i = 0; i < blocks.length; i++) {
-      const attrs = blocks[i][1] || '';
-      const code = blocks[i][2] || '';
-      if (/\bsrc\s*=|type\s*=\s*["'](?:application\/json|module)/i.test(attrs) || !code.trim()) continue;
-      assert.doesNotThrow(() => new Script(code, { filename: `${filename}#inline-${i}` }));
-    }
+    const blocks = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+    const inline = blocks.filter(match => !/\\bsrc\\s*=/i.test(match[1] || '') && (match[2] || '').trim());
+    assert.equal(inline.length, 0, `${filename} contains inline scripts`);
+    assert.doesNotMatch(html, /\\son(?:click|load|error)\\s*=/i, `${filename} contains inline event handlers`);
   }
+  assert.match(frontend, /src="\\/app\\.js"/);
+  assert.match(admin, /src="\\/admin-app\\.js"/);
+  assert.doesNotMatch(app, /\\son(?:click|error)\\s*=/i);
+  assert.match(app, /data-fallback="reveal"/);
+  assert.match(app, /document\\.addEventListener\\('error'/);
 });
 
 test('production deploy uses the Wrangler version validated by CI', () => {
