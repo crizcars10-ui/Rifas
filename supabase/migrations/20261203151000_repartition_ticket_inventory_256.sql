@@ -54,6 +54,26 @@ set reserved_count=case when s.shard_id=0 then a.reserved_count else 0 end,
 from actual a
 where a.raffle_id=s.raffle_id;
 
+-- Toda rifa creada después del corte recibe sus 256 contadores antes de aceptar compras.
+create or replace function public.initialize_raffle_inventory_shards()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $
+begin
+  insert into public.raffle_inventory_shards(raffle_id,shard_id)
+  select new.id,g from generate_series(0,255) as g
+  on conflict(raffle_id,shard_id) do nothing;
+  return new;
+end;
+$;
+revoke all on function public.initialize_raffle_inventory_shards() from public,anon,authenticated;
+drop trigger if exists raffles_initialize_inventory_shards on public.raffles;
+create trigger raffles_initialize_inventory_shards
+after insert on public.raffles
+for each row execute function public.initialize_raffle_inventory_shards();
+
 do $
 begin
   if exists (
