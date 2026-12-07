@@ -711,6 +711,7 @@ function heroHtml() {
   return `<div class="car-wrap" id="car"><div class="car-track" id="ctrack" style="transform:translateX(-${IDX * 100}%)">
     ${ACTIVES.map((rf, i) => {
       const L = limits(rf), p = Math.min(100, (rf.sold || 0) / rf.total * 100).toFixed(1);
+      const drawPending = rf.draw_at && rf.winner_num == null && new Date(rf.draw_at).getTime() <= Date.now();
       return `<div class="car-slide">
         ${rf.image_url && mediaUrl(rf.image_url)
   ? `
@@ -730,7 +731,7 @@ function heroHtml() {
         }
         <div class="car-grad"></div>
         <div class="car-info">
-          ${L.avail <= 0 ? `<span class="badge-sold">AGOTADA</span>` : `<span class="badge-live">● SORTEO ACTIVO${multi ? ` ${i + 1}/${ACTIVES.length}` : ''}</span>`}
+          ${L.avail <= 0 ? `<span class="badge-sold">AGOTADA</span>` : drawPending ? `<span class="badge-sold">RESULTADO PENDIENTE</span>` : `<span class="badge-live">● SORTEO ACTIVO${multi ? ` ${i + 1}/${ACTIVES.length}` : ''}</span>`}
           <div class="car-title">${esc(rf.title)}</div>
           <div class="car-meta"><span><b>${bs(rf.price_usd * rf.rate)}</b> ($${rf.price_usd})</span>${rf.show_pct !== false ? `<span><b>${p}%</b> vendido</span>` : `<span>Disponible</span>`}</div>
         </div></div>`;
@@ -1095,7 +1096,7 @@ function renderBody() {
   }
 
   rb.innerHTML = `<h1>${esc(rf.title)}</h1>
-  ${rf.draw_at ? `<div class="mu" style="font-weight:600">📅 Sorteo: ${new Date(rf.draw_at).toLocaleString('es-VE')}</div><div class="cd" id="cd"></div>` : ''}
+  ${rf.draw_at ? `<div class="mu" style="font-weight:600">📅 Sorteo: ${new Date(rf.draw_at).toLocaleString('es-VE', { timeZone: 'America/Caracas' })}</div><div class="cd" id="cd"></div>` : ''}
   <div class="card">${progress}
     <div class="row" style="margin-top:16px;justify-content:space-between">
       <div><span class="mu" style="font-weight:600">Valor del boleto</span><div style="font-size:1.4rem;font-weight:900;color:var(--ac);text-shadow:0 0 15px var(--glow)">${bs(rf.price_usd * rf.rate)} <span class="mu" style="font-size:.9rem;text-shadow:none">/ $${rf.price_usd}</span></div></div>
@@ -1282,8 +1283,16 @@ function startCountdown() {
   if (!R || !R.draw_at || !$('#cd')) return;
   const target = new Date(R.draw_at).getTime();
   const tick = () => {
-    const diff = Math.max(0, target - Date.now());
-    const d = Math.floor(diff / 864e5), h = Math.floor(diff % 864e5 / 36e5), m = Math.floor(diff % 36e5 / 6e4), s = Math.floor(diff % 6e4 / 1e3);
+    const diff = target - Date.now();
+    if ($('#cd') && diff <= 0) {
+      const pending = !R || R.winner_num == null;
+      $('#cd').innerHTML = pending
+        ? `<div style="grid-column:1/-1;text-align:center"><b style="font-size:1.05rem">Resultado pendiente</b><span>La fecha ya se cumplió</span></div>`
+        : `<div><b>00</b><span>Días</span></div><div><b>00</b><span>Horas</span></div><div><b>00</b><span>Min</span></div><div><b>00</b><span>Seg</span></div>`;
+      return;
+    }
+    const left = Math.max(0, diff);
+    const d = Math.floor(left / 864e5), h = Math.floor(left % 864e5 / 36e5), m = Math.floor(left % 36e5 / 6e4), s = Math.floor(left % 6e4 / 1e3);
     if ($('#cd')) $('#cd').innerHTML = `<div><b>${String(d).padStart(2, '0')}</b><span>Días</span></div><div><b>${String(h).padStart(2, '0')}</b><span>Horas</span></div><div><b>${String(m).padStart(2, '0')}</b><span>Min</span></div><div><b>${String(s).padStart(2, '0')}</b><span>Seg</span></div>`;
   };
   tick(); CD_TIMER = setInterval(tick, 1000);
