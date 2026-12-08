@@ -445,15 +445,13 @@ async function home() {
     const { data: rs, error: raffleError } = await sb.from('raffles').select('*').order('created_at', { ascending: false });
     if (raffleError) throw raffleError;
     RAFFLES_CACHE = Array.isArray(rs) ? rs : [];
+    // sold_count se mantiene transaccionalmente en create_order/set_order_status.
+    // Evitamos un COUNT + JOIN por cada rifa al abrir el panel.
     await Promise.all(RAFFLES_CACHE.map(async raffle => {
-      const [soldRes, reservedRes] = await Promise.all([
-        sb.rpc('raffle_sold', {r: raffle.id}),
-        sb.rpc('raffle_reserved', {r: raffle.id})
-      ]);
-      raffle.sold = soldRes?.error
-        ? Number(raffle.sold_count ?? raffle.sold ?? 0)
-        : (Number(soldRes.data) || 0);
+      raffle.sold = Number(raffle.sold_count ?? raffle.sold ?? 0);
       raffle.sold_count = raffle.sold;
+      // Las reservas excluyen pedidos vencidos; conservamos la consulta exacta.
+      const reservedRes = await sb.rpc('raffle_reserved', {r: raffle.id});
       raffle.reserved_count = reservedRes?.error
         ? (Number(raffle.reserved_count) || 0)
         : (Number(reservedRes.data) || 0);
