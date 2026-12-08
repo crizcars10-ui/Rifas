@@ -81,6 +81,24 @@ function burstConfetti(x, y) {
 
 document.addEventListener('click', createRipple);
 
+function dispatchOrderEmail(orderId) {
+  // El cambio de estado ya quedó confirmado en Supabase. El correo nunca bloquea la interfaz.
+  void (async () => {
+    try {
+      const {data, error} = await sb.functions.invoke('email-order-notification', {body:{order_id:orderId}});
+      if (error || !data?.ok) {
+        console.warn('[CRISTIANRIFAS] Aviso de correo pendiente:', error?.message || data?.error || data?.message || 'Error de envío');
+        toast('Estado actualizado. El correo quedó pendiente; puedes reintentarlo desde el pedido.', 'error');
+      } else {
+        toast('Correo de confirmación enviado.');
+      }
+    } catch (error) {
+      console.warn('[CRISTIANRIFAS] No se pudo iniciar el aviso de correo:', error?.message || error);
+      toast('Estado actualizado. El correo quedó pendiente; puedes reintentarlo desde el pedido.', 'error');
+    }
+  })();
+}
+
 function toast(msg, type = 'success') {
   const el = document.createElement('div');
   el.className = 'toast ' + (type === 'error' ? 'error' : '');
@@ -1240,9 +1258,8 @@ async function orders(r) {
     b.disabled=true;
     const {error}=await sb.rpc('set_order_status',{oid:b.dataset.a,st:'aprobado'});
     if(error){b.disabled=false;return alert(error.message);}
-    const mail = await sb.functions.invoke('email-order-notification',{body:{order_id:b.dataset.a}});
-    if(mail.error || !mail.data?.ok) toast('Pedido aprobado. El correo no pudo enviarse ahora; puedes reintentarlo desde el pedido.', 'error');
-    else toast('✅ Pedido aprobado y correo enviado');
+    dispatchOrderEmail(b.dataset.a);
+    toast('Pedido aprobado correctamente.');
     home();
   });
   document.querySelectorAll('[data-c]').forEach(b => b.onclick = async () => {
@@ -1252,9 +1269,8 @@ async function orders(r) {
     b.disabled=true;
     const {error}=await sb.rpc('set_order_status',{oid:b.dataset.c,st:'cancelado',reason});
     if(error){b.disabled=false;return alert(error.message);}
-    const mail = await sb.functions.invoke('email-order-notification',{body:{order_id:b.dataset.c}});
-    if(mail.error || !mail.data?.ok) toast('Pedido cancelado. El correo no pudo enviarse ahora; puedes reintentarlo desde el pedido.', 'error');
-    else toast('Pedido cancelado, boletos liberados y correo enviado');
+    dispatchOrderEmail(b.dataset.c);
+    toast('Pedido cancelado y boletos liberados.');
     home();
   });
   document.querySelectorAll('[data-email-retry]').forEach(b => b.onclick = async () => {
@@ -2038,10 +2054,8 @@ orders = async function(r){
         try {
           const res = await sb.rpc('set_order_status', {oid: b.dataset.approve, st: 'aprobado'});
           if (res.error) throw res.error;
-          const mail = await sb.functions.invoke('email-order-notification', {body:{order_id:b.dataset.approve}});
-          if (mail.error || !mail.data?.ok) toast('Pedido aprobado, pero el correo no pudo enviarse. Puedes reintentarlo desde el pedido.', 'error');
-          else toast('Pedido aprobado y correo enviado');
-
+          dispatchOrderEmail(b.dataset.approve);
+          toast('Pedido aprobado correctamente.');
           const rect = b.getBoundingClientRect(); burstConfetti(rect.left + rect.width/2, rect.top + rect.height/2);
           await orders(r);
         } catch (e) {
@@ -2092,7 +2106,7 @@ async function cancelOrder(orderId,r,trigger){
   const close=()=>modal.remove();modal.querySelector('#cancel-back').onclick=close;modal.onclick=e=>{if(e.target===modal)close();};
   reason.oninput=()=>ok.disabled=reason.value.trim().length<4;reason.focus();
   ok.onclick=async()=>{if(reason.value.trim().length<4)return;setBusy(ok,true,'Cancelando…');
-    try{const {error}=await sb.rpc('set_order_status',{oid:orderId,st:'cancelado',reason:reason.value.trim()});if(error)throw error;const mail=await sb.functions.invoke('email-order-notification',{body:{order_id:orderId}});close();if(mail.error||!mail.data?.ok)toast('Pedido cancelado. El correo no pudo enviarse; puedes reintentarlo desde el pedido.','error');else toast('Pedido cancelado y correo enviado');await orders(r);await home();}
+    try{const {error}=await sb.rpc('set_order_status',{oid:orderId,st:'cancelado',reason:reason.value.trim()});if(error)throw error;close();toast('Pedido cancelado y boletos liberados.');dispatchOrderEmail(orderId);await orders(r);await home();}
     catch(e){setBusy(ok,false);modal.querySelector('#cancel-error').textContent=humanError(e,'No se pudo cancelar: el pedido pudo cambiar en otra sesión.');}
   };
   modal.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
