@@ -219,7 +219,7 @@ revoke all on public.tickets_legacy_20261204 from public,anon,authenticated,serv
 
 -- Las funciones SQL conservan planes ligados al OID de la tabla anterior.
 -- Se recrean después del intercambio para que apunten al nuevo padre.
-create or replace function public.get_taken_tickets(r uuid)
+create or replace function private.get_taken_tickets_impl(r uuid)
 returns integer[]
 language sql
 stable security definer
@@ -234,6 +234,21 @@ as $$
       where rf.id=r and rf.pick_mode='choose' and rf.total<=10000
     );
 $$;
+
+create or replace function public.get_taken_tickets(r uuid)
+returns integer[]
+language sql
+stable
+security invoker
+set search_path = pg_catalog
+as $function$
+  select private.get_taken_tickets_impl($1);
+$function$;
+revoke all on function private.get_taken_tickets_impl(uuid) from public;
+grant execute on function private.get_taken_tickets_impl(uuid) to anon, authenticated, service_role;
+revoke all on function public.get_taken_tickets(uuid) from public;
+grant execute on function public.get_taken_tickets(uuid) to anon, authenticated, service_role;
+
 
 create or replace function public.my_orders(ced text, ph text default null)
 returns table(
@@ -275,7 +290,7 @@ as $$
   limit 50;
 $$;
 
-create or replace function public.ticket_owner_public(r uuid,n integer)
+create or replace function private.ticket_owner_public_impl(r uuid,n integer)
 returns table(status text,display_name text)
 language sql
 stable security definer
@@ -289,6 +304,21 @@ as $$
   limit 1;
 $$;
 
+create or replace function public.ticket_owner_public(r uuid,n integer)
+returns table(status text,display_name text)
+language sql
+stable
+security invoker
+set search_path = pg_catalog
+as $function$
+  select * from private.ticket_owner_public_impl($1,$2);
+$function$;
+revoke all on function private.ticket_owner_public_impl(uuid,integer) from public;
+grant execute on function private.ticket_owner_public_impl(uuid,integer) to anon, authenticated, service_role;
+revoke all on function public.ticket_owner_public(uuid,integer) from public;
+grant execute on function public.ticket_owner_public(uuid,integer) to anon, authenticated, service_role;
+
+
 create or replace function public.tickets_available(p_raffle_id uuid)
 returns setof integer
 language sql
@@ -299,7 +329,7 @@ as $$
   select num from public.tickets where raffle_id=p_raffle_id;
 $$;
 
-CREATE OR REPLACE FUNCTION public.create_order(r uuid, ced text, nm text, ph text, st text, q integer, mth text, pick integer[] DEFAULT NULL::integer[])
+create or replace function private.create_order_impl(r uuid, ced text, nm text, ph text, st text, q integer, mth text, pick integer[] DEFAULT NULL::integer[])
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -472,7 +502,23 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.set_order_status(oid uuid, st text, reason text DEFAULT NULL::text)
+create or replace function public.create_order(
+  r uuid, ced text, nm text, ph text, st text,
+  q integer, mth text, pick integer[] default null
+) returns uuid
+language sql
+security invoker
+set search_path = pg_catalog
+as $function$
+  select private.create_order_impl($1,$2,$3,$4,$5,$6,$7,$8);
+$function$;
+revoke all on function private.create_order_impl(uuid,text,text,text,text,integer,text,integer[]) from public;
+grant execute on function private.create_order_impl(uuid,text,text,text,text,integer,text,integer[]) to anon, authenticated, service_role;
+revoke all on function public.create_order(uuid,text,text,text,text,integer,text,integer[]) from public;
+grant execute on function public.create_order(uuid,text,text,text,text,integer,text,integer[]) to anon, authenticated, service_role;
+
+
+create or replace function private.set_order_status_impl(oid uuid, st text, reason text DEFAULT NULL::text)
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -582,7 +628,21 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.reassign_cancelled_order(p_order_id uuid, p_preferred_num integer DEFAULT NULL::integer)
+create or replace function public.set_order_status(oid uuid, st text, reason text default null)
+returns void
+language sql
+security invoker
+set search_path = pg_catalog
+as $function$
+  select private.set_order_status_impl($1,$2,$3);
+$function$;
+revoke all on function private.set_order_status_impl(uuid,text,text) from public;
+grant execute on function private.set_order_status_impl(uuid,text,text) to authenticated, service_role;
+revoke all on function public.set_order_status(uuid,text,text) from public;
+grant execute on function public.set_order_status(uuid,text,text) to authenticated, service_role;
+
+
+create or replace function private.reassign_cancelled_order_impl(p_order_id uuid, p_preferred_num integer DEFAULT NULL::integer)
  RETURNS json
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -768,7 +828,21 @@ begin
 end;
 $function$;
 
-create or replace function public.raffle_sold(r uuid)
+create or replace function public.reassign_cancelled_order(p_order_id uuid, p_preferred_num integer default null)
+returns json
+language sql
+security invoker
+set search_path = pg_catalog
+as $function$
+  select private.reassign_cancelled_order_impl($1,$2);
+$function$;
+revoke all on function private.reassign_cancelled_order_impl(uuid,integer) from public;
+grant execute on function private.reassign_cancelled_order_impl(uuid,integer) to authenticated, service_role;
+revoke all on function public.reassign_cancelled_order(uuid,integer) from public;
+grant execute on function public.reassign_cancelled_order(uuid,integer) to authenticated, service_role;
+
+
+create or replace function private.raffle_sold_impl(r uuid)
 returns integer
 language sql
 stable security definer
@@ -779,7 +853,22 @@ as $function$
   where raffle_id=r;
 $function$;
 
-create or replace function public.raffle_reserved(r uuid)
+create or replace function public.raffle_sold(r uuid)
+returns integer
+language sql
+stable
+security invoker
+set search_path = pg_catalog
+as $function$
+  select private.raffle_sold_impl($1);
+$function$;
+revoke all on function private.raffle_sold_impl(uuid) from public;
+grant execute on function private.raffle_sold_impl(uuid) to anon, authenticated, service_role;
+revoke all on function public.raffle_sold(uuid) from public;
+grant execute on function public.raffle_sold(uuid) to anon, authenticated, service_role;
+
+
+create or replace function private.raffle_reserved_impl(r uuid)
 returns integer
 language sql
 stable security definer
@@ -789,6 +878,21 @@ as $function$
   from public.raffle_inventory_shards
   where raffle_id=r;
 $function$;
+
+create or replace function public.raffle_reserved(r uuid)
+returns integer
+language sql
+stable
+security invoker
+set search_path = pg_catalog
+as $function$
+  select private.raffle_reserved_impl($1);
+$function$;
+revoke all on function private.raffle_reserved_impl(uuid) from public;
+grant execute on function private.raffle_reserved_impl(uuid) to anon, authenticated, service_role;
+revoke all on function public.raffle_reserved(uuid) from public;
+grant execute on function public.raffle_reserved(uuid) to anon, authenticated, service_role;
+
 
 revoke all on function public.raffle_sold(uuid) from public;
 revoke all on function public.raffle_reserved(uuid) from public;

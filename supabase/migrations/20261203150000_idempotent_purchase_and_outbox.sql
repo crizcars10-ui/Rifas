@@ -5,6 +5,10 @@
 set local lock_timeout = '3s';
 set local statement_timeout = '60s';
 
+create schema if not exists private;
+revoke all on schema private from public;
+grant usage on schema private to anon, authenticated, service_role;
+
 do $function$
 begin
   if to_regprocedure('extensions.digest(text,text)') is null then
@@ -48,7 +52,7 @@ revoke all on public.purchase_outbox from public, anon, authenticated;
 
 -- La llave serializa solamente reintentos de la misma operación.
 -- La reserva real sigue ocurriendo en create_order, dentro de esta misma transacción.
-create or replace function public.create_order_idempotent(
+create or replace function private.create_order_idempotent_impl(
   p_idempotency_key uuid,
   r uuid, ced text, nm text, ph text, st text,
   q integer, mth text, pick integer[] default null
@@ -110,19 +114,35 @@ begin
 end;
 $$;
 
-revoke all on function public.create_order_idempotent(uuid,uuid,text,text,text,text,integer,text,integer[])
+revoke all on function private.create_order_idempotent_impl(uuid,uuid,text,text,text,text,integer,text,integer[])
   from public;
+grant execute on function private.create_order_idempotent_impl(uuid,uuid,text,text,text,text,integer,text,integer[])
+  to anon, authenticated, service_role;
+
+create or replace function public.create_order_idempotent(
+  p_idempotency_key uuid,
+  r uuid, ced text, nm text, ph text, st text,
+  q integer, mth text, pick integer[] default null
+) returns uuid
+language sql
+security invoker
+set search_path = pg_catalog
+as $function$
+  select private.create_order_idempotent_impl($1,$2,$3,$4,$5,$6,$7,$8,$9);
+$function$;
+
+revoke all on function public.create_order_idempotent(uuid,uuid,text,text,text,text,integer,text,integer[]) from public;
 grant execute on function public.create_order_idempotent(uuid,uuid,text,text,text,text,integer,text,integer[])
   to anon, authenticated, service_role;
 
 -- Evita duplicar eventos de historial cuando el cliente repite el mismo attach
 -- después de perder la respuesta HTTP.
-create or replace function public.attach_proof(oid uuid, rf text, url text)
+create or replace function private.attach_proof_impl(oid uuid, rf text, url text)
 returns void
 language plpgsql
 security definer
 set search_path = pg_catalog
-as $$
+as $function$
 declare
   v_order public.orders%rowtype;
   v_claimed integer;
@@ -171,7 +191,22 @@ begin
   from public.tickets t
   where t.raffle_id=v_order.raffle_id and t.order_id=oid;
 end;
-$$;
+$function$;
+
+revoke all on function private.attach_proof_impl(uuid,text,text) from public;
+grant execute on function private.attach_proof_impl(uuid,text,text) to anon, authenticated, service_role;
+
+create or replace function public.attach_proof(oid uuid, rf text, url text)
+returns void
+language sql
+security invoker
+set search_path = pg_catalog
+as $function$
+  select private.attach_proof_impl($1,$2,$3);
+$function$;
+
+revoke all on function public.attach_proof(uuid,text,text) from public;
+grant execute on function public.attach_proof(uuid,text,text) to anon, authenticated, service_role;
 
 -- Cola duradera para efectos posteriores a la reserva (notificaciones,
 -- sincronización y tareas administrativas). La asignación de boletos no se

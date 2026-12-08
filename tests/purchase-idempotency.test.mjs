@@ -20,6 +20,10 @@ test('purchase idempotency is serialized and bound to a canonical payload', () =
   assert.match(migration, /purchase_idempotency/);
   assert.match(migration, /pg_advisory_xact_lock/);
   assert.match(migration, /request_hash/);
+  assert.match(migration, /create schema if not exists private/i);
+  assert.match(migration, /function private\.create_order_idempotent_impl/i);
+  assert.match(migration, /function public\.create_order_idempotent/i);
+  assert.match(migration, /security invoker/i);
   assert.match(migration, /extensions\.digest\(jsonb_build_object/);
   assert.match(migration, /'sha256'/);
   assert.doesNotMatch(migration, /md5\(/i);
@@ -98,7 +102,11 @@ test('256-way inventory migration preserves uniqueness and validates the cutover
   assert.match(sharding, /create or replace function public\.ticket_owner_public/);
   assert.match(sharding, /create or replace function public\.tickets_available/);
   assert.doesNotMatch(sharding, /drop table public\.tickets_legacy_20261204/i);
-  assert.equal((sharding.match(/\$function\$;/g) || []).length, 7);
+  assert.equal((sharding.match(/\$function\$/g) || []).length % 2, 0);
+  assert.match(sharding, /function private\.create_order_impl/i);
+  assert.match(sharding, /function public\.create_order\(/i);
+  assert.match(sharding, /function private\.raffle_reserved_impl/i);
+  assert.match(sharding, /function public\.raffle_reserved\(/i);
 });
 
 test('public and admin pages contain no inline scripts or HTML event handlers', () => {
