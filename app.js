@@ -280,6 +280,7 @@ function createRipple(e) {
 // --- 3D TILT EFFECT (Solo Desktop) ---
 if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
   document.addEventListener('mousemove', e => {
+    if (document.body.dataset.themeId === 'apple') return;
     document.querySelectorAll('.card').forEach(card => {
       const rect = card.getBoundingClientRect();
       const x = e.clientX - rect.left;
@@ -390,7 +391,7 @@ function applyThemeAndFx() {
   if (window.applyRifasThemeDOM && SETTINGS) window.applyRifasThemeDOM(SETTINGS);
   const theme = SETTINGS?.theme || 'default';
   const animBg = SETTINGS?.animated_bg !== false;
-  const isLightTheme = theme === 'blanco' || theme === 'arena';
+  const isLightTheme = theme === 'blanco' || theme === 'arena' || theme === 'apple';
 
   document.body.className = document.body.className
     .replace(/\btheme-[a-z0-9-]+\b/g, '')

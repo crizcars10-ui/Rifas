@@ -769,3 +769,171 @@ body.has-custom-theme-background{
 html.theme-preview-mode #app{pointer-events:none!important}
 html.theme-preview-mode #app :is(button,a,input,select,textarea,[role="button"]){pointer-events:none!important}
 html.theme-preview-mode #app :focus{outline:none!important}
+
+
+/* Tema Apple: claro, vidrio y controles en pastilla. Original, sin assets de terceros. */
+body.theme-apple,
+body[data-theme-id="apple"]{
+  color:#1d1d1f;
+  letter-spacing:-.011em;
+  background:
+    radial-gradient(900px 420px at 50% -12%, rgba(0,113,227,.08), transparent 62%),
+    linear-gradient(180deg,#fbfbfd 0%,#f5f5f7 42%,#ececf1 100%) !important;
+  color-scheme:light;
+}
+body.theme-apple::after,
+body[data-theme-id="apple"]::after{opacity:.02}
+body.theme-apple,
+body.theme-apple button,
+body.theme-apple input,
+body.theme-apple select,
+body.theme-apple textarea,
+body[data-theme-id="apple"],
+body[data-theme-id="apple"] button,
+body[data-theme-id="apple"] input,
+body[data-theme-id="apple"] select,
+body[data-theme-id="apple"] textarea{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Inter",system-ui,sans-serif !important;
+}
+body.theme-apple h1,
+body.theme-apple h2,
+body.theme-apple h3,
+body.theme-apple .brand,
+body.theme-apple .car-title,
+body.theme-apple .card-title,
+body[data-theme-id="apple"] h1,
+body[data-theme-id="apple"] h2,
+body[data-theme-id="apple"] h3,
+body[data-theme-id="apple"] .brand,
+body[data-theme-id="apple"] .car-title,
+body[data-theme-id="apple"] .card-title{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Inter",system-ui,sans-serif !important;
+  font-weight:650;
+  letter-spacing:-.022em;
+  background:none !important;
+  -webkit-background-clip:border-box !important;
+  background-clip:border-box !important;
+  -webkit-text-fill-color:#1d1d1f !important;
+  color:#1d1d1f !important;
+  animation:none !important;
+  transform:none !important;
+}
+body.theme-apple .car-title,
+body[data-theme-id="apple"] .car-title{font-size:clamp(1.45rem,5vw,1.9rem);line-height:1.08}
+body.theme-apple .brand-dot,
+body[data-theme-id="apple"] .brand-dot{background:#34c759;box-shadow:none;animation:none}
+body.theme-apple .top,
+body[data-theme-id="apple"] .top{
+  background:rgba(251,251,253,.78);
+  border-bottom:1px solid rgba(0,0,0,.06);
+  box-shadow:none;
+  backdrop-filter:saturate(180%) blur(18px);
+  -webkit-backdrop-filter:saturate(180%) blur(18px);
+}
+body.theme-apple .card,
+body.theme-apple .stat,
+body.theme-apple .order-card,
+body.theme-apple .pay-card,
+body.theme-apple .preview-banner,
+body[data-theme-id="apple"] .card,
+body[data-theme-id="apple"] .stat,
+body[data-theme-id="apple"] .order-card,
+body[data-theme-id="apple"] .pay-card,
+body[data-theme-id="apple"] .preview-banner{
+  background:rgba(255,255,255,.82) !important;
+  border:1px solid rgba(255,255,255,.72) !important;
+  border-radius:22px !important;
+  box-shadow:0 1px 1px rgba(0,0,0,.04), 0 12px 32px rgba(0,0,0,.06) !important;
+  backdrop-filter:saturate(180%) blur(18px);
+  -webkit-backdrop-filter:saturate(180%) blur(18px);
+}
+body.theme-apple .card::before,
+body[data-theme-id="apple"] .card::before{display:none}
+body.theme-apple .card:hover,
+body[data-theme-id="apple"] .card:hover{transform:none}
+body.theme-apple .tabs,
+body[data-theme-id="apple"] .tabs{
+  background:rgba(0,0,0,.05);
+  border-radius:14px;
+  box-shadow:none;
+}
+body.theme-apple .tabs button,
+body[data-theme-id="apple"] .tabs button{
+  color:#1d1d1f;
+  background:transparent;
+  box-shadow:none;
+}
+body.theme-apple .tabs button.on,
+body[data-theme-id="apple"] .tabs button.on{
+  background:#fff;
+  color:#1d1d1f;
+  box-shadow:0 1px 2px rgba(0,0,0,.08), 0 2px 8px rgba(0,0,0,.04);
+}
+body.theme-apple button,
+body[data-theme-id="apple"] button{border-radius:980px !important;font-weight:600;letter-spacing:-.01em}
+body.theme-apple .cta,
+body.theme-apple .ac,
+body.theme-apple .push-consent-accept,
+body[data-theme-id="apple"] .cta,
+body[data-theme-id="apple"] .ac,
+body[data-theme-id="apple"] .push-consent-accept{
+  background:#0071e3 !important;
+  color:#fff !important;
+  box-shadow:none !important;
+}
+body.theme-apple .btn-ghost,
+body[data-theme-id="apple"] .btn-ghost{
+  background:rgba(0,0,0,.045);
+  color:#1d1d1f;
+  border:0;
+}
+body.theme-apple input,
+body.theme-apple select,
+body.theme-apple textarea,
+body[data-theme-id="apple"] input,
+body[data-theme-id="apple"] select,
+body[data-theme-id="apple"] textarea{
+  background:#fff !important;
+  color:#1d1d1f !important;
+  border:1px solid rgba(0,0,0,.12) !important;
+  border-radius:12px !important;
+  box-shadow:none !important;
+}
+body.theme-apple .bot,
+body[data-theme-id="apple"] .bot,
+body[data-interface="public"].theme-apple .bot{
+  background:rgba(251,251,253,.9) !important;
+  border-top:1px solid rgba(0,0,0,.06);
+  backdrop-filter:saturate(180%) blur(18px);
+  -webkit-backdrop-filter:saturate(180%) blur(18px);
+}
+body.theme-apple .footer,
+body[data-interface="public"].theme-apple .footer{
+  background:rgba(255,255,255,.9) !important;
+  color:#1d1d1f;
+  box-shadow:none !important;
+  border:1px solid rgba(0,0,0,.06) !important;
+}
+body.theme-apple .tcell,
+body[data-theme-id="apple"] .tcell{
+  background:rgba(255,255,255,.9);
+  color:#1d1d1f;
+  border-radius:12px;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Inter",system-ui,sans-serif !important;
+}
+body.theme-apple th,
+body[data-theme-id="apple"] th{
+  text-transform:none;
+  letter-spacing:-.01em;
+  font-weight:600;
+  font-size:.78rem;
+}
+body.theme-apple .qty-input,
+body.theme-apple .cd b,
+body.theme-apple .car-count,
+body[data-theme-id="apple"] .qty-input,
+body[data-theme-id="apple"] .cd b,
+body[data-theme-id="apple"] .car-count{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Inter",system-ui,sans-serif !important;
+  font-variant-numeric:tabular-nums;
+}

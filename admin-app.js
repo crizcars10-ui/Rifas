@@ -93,6 +93,7 @@ function toast(msg, type = 'success') {
 
 const PALETTE = ['#ffb703', '#f5c451', '#fb8500', '#ff7b54', '#10b981', '#00f5d4', '#3b82f6', '#a855f7', '#ef4444', '#ec4899', '#b45309', '#e2e8f0'];
 const THEME_PRESETS = {
+  apple:         { ac: '#0071e3', ac2: '#64d2ff', label: 'Apple · Claro, vidrio y tipografía de sistema' },
   default:       { ac: '#ffb703', ac2: '#fb8500', label: 'Default (Oscuro moderno)' },
   oro:           { ac: '#f5c451', ac2: '#d97706', label: '👑 Oro / VIP (Lujo y premios mayores)' },
   esmeralda:     { ac: '#10b981', ac2: '#34d399', label: '🍀 Esmeralda / Fortuna (Dinero y suerte)' },
