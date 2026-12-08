@@ -1228,6 +1228,7 @@ async function orders(r) {
       (o.status !== 'aprobado' ? '<button class="ok" data-permission="payments.review" data-a="' + o.id + '" style="border-radius:10px">✓ Aprobar</button>' : '') +
       (o.status !== 'cancelado' ? '<button class="no" data-permission="payments.review" data-c="' + o.id + '" style="border-radius:10px">✕ Cancelar</button>' : '') +
       (o.status === 'cancelado' ? '<button class="ac" data-permission="tickets.manage" data-regen="' + o.id + '" style="border-radius:10px">♻️ Regenerar libres</button>' : '') +
+      (o.email && ['aprobado','cancelado'].includes(o.status) ? '<button data-email-retry="' + o.id + '" style="border-radius:10px">✉️ Reintentar correo</button>' : '') +
       '</div></div>';
   }).join('') || '<div class="card"><p class="mu" style="margin:0;text-align:center;padding:20px">No hay pedidos en esta categoría.</p></div>';
   host.innerHTML = html;
@@ -1239,7 +1240,10 @@ async function orders(r) {
     b.disabled=true;
     const {error}=await sb.rpc('set_order_status',{oid:b.dataset.a,st:'aprobado'});
     if(error){b.disabled=false;return alert(error.message);}
-    toast('✅ Pedido aprobado'); home();
+    const mail = await sb.functions.invoke('email-order-notification',{body:{order_id:b.dataset.a}});
+    if(mail.error || !mail.data?.ok) toast('Pedido aprobado. El correo no pudo enviarse ahora; puedes reintentarlo desde el pedido.', 'error');
+    else toast('✅ Pedido aprobado y correo enviado');
+    home();
   });
   document.querySelectorAll('[data-c]').forEach(b => b.onclick = async () => {
     if(!confirm('¿Cancelar este pedido? Sus boletos quedan libres y el comprador verá el motivo.')) return;
@@ -1248,7 +1252,17 @@ async function orders(r) {
     b.disabled=true;
     const {error}=await sb.rpc('set_order_status',{oid:b.dataset.c,st:'cancelado',reason});
     if(error){b.disabled=false;return alert(error.message);}
-    toast('Pedido cancelado y boletos liberados'); home();
+    const mail = await sb.functions.invoke('email-order-notification',{body:{order_id:b.dataset.c}});
+    if(mail.error || !mail.data?.ok) toast('Pedido cancelado. El correo no pudo enviarse ahora; puedes reintentarlo desde el pedido.', 'error');
+    else toast('Pedido cancelado, boletos liberados y correo enviado');
+    home();
+  });
+  document.querySelectorAll('[data-email-retry]').forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    const {data,error} = await sb.functions.invoke('email-order-notification',{body:{order_id:b.dataset.emailRetry,retry:true}});
+    b.disabled = false;
+    if(error || !data?.ok) return alert(error?.message || data?.error || data?.message || 'No se pudo reenviar el correo.');
+    toast(data.already_sent ? 'El correo ya consta como enviado.' : '✉️ Correo reenviado correctamente');
   });
   document.querySelectorAll('[data-regen]').forEach(b => b.onclick = async () => {
     if(!confirm('¿Regenerar los boletos libres de este pedido cancelado?')) return;
