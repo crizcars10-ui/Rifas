@@ -590,12 +590,9 @@ body.offline .top{top:38px}
 
 /* Etiquetas y controles del checkout */
 .lb{display:block;font-size:.84rem;margin-bottom:4px}
-.mchips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
-.mchips button{
-  border:1px solid var(--rim-light);background:rgba(255,255,255,.05);
-  color:var(--tx);font-weight:800;font-size:.88rem;cursor:pointer;
-  position:relative;overflow:hidden;transition:all .2s var(--ease-spring)
-}
+.mchips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 12px}
+.mchips button{min-width:0;min-height:44px;padding:10px 12px!important;border:1px solid var(--rim-light);background:rgba(255,255,255,.05);color:var(--tx);font-weight:800;font-size:.82rem;line-height:1.2;cursor:pointer;position:relative;overflow:hidden;transition:all .2s var(--ease-spring);text-align:center}
+@media(min-width:560px){.mchips{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .mchips button.on{
   background:linear-gradient(135deg,var(--ac),var(--ac2));color:#0b0f19;
   border-color:transparent;box-shadow:0 6px 18px var(--ambient-glow)
@@ -930,6 +927,24 @@ body[data-interface="public"] .bot{
 
 /* QR de pago: bloque contenido, centrado y adaptable */
 .payment-qr{margin:16px 0 2px;padding:14px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.035);text-align:center;overflow:hidden}.payment-qr-head{display:flex;flex-direction:column;gap:3px;margin-bottom:10px}.payment-qr-head b{font-size:.92rem}.payment-qr-head span,.payment-qr p{font-size:.74rem;color:var(--mu);margin:0}.payment-qr-image{display:grid;place-items:center;width:min(100%,260px);aspect-ratio:1;margin:0 auto 10px;padding:10px;border-radius:14px;background:#fff;border:1px solid rgba(15,23,42,.12);overflow:hidden}.payment-qr-image img{display:block;width:100%;height:100%;max-width:240px;max-height:240px;object-fit:contain}
+/* Checkout refinado: jerarquía compacta, datos alineados y QR legible */
+.checkout-method-card{padding:14px;margin:10px 0 12px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(0,0,0,.13))}
+.checkout-method-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.checkout-method-head>b{font-size:1rem;letter-spacing:-.02em}
+.checkout-method-head .badge-live{margin:0;flex-shrink:0}
+.payment-qr{margin:8px 0 14px;padding:12px;border:1px solid var(--line);border-radius:15px;background:rgba(255,255,255,.035);text-align:center;overflow:hidden}
+.payment-qr-head{display:flex;flex-direction:column;gap:2px;margin-bottom:9px}
+.payment-qr-head b{font-size:.9rem}
+.payment-qr-head span,.payment-qr p{font-size:.73rem;color:var(--mu);margin:0}
+.payment-qr-image{display:grid;place-items:center;width:min(100%,232px);aspect-ratio:1;margin:0 auto 9px;padding:9px;border-radius:13px;background:#fff;border:1px solid rgba(15,23,42,.13);overflow:hidden}
+.payment-qr-image img{display:block;width:100%;height:100%;max-width:214px;max-height:214px;object-fit:contain}
+.payment-details-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.payment-detail{display:flex;align-items:center;justify-content:space-between;gap:7px;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:11px;background:rgba(0,0,0,.12)}
+.payment-detail-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.payment-detail-copy .mu{font-size:.68rem;font-weight:650}
+.payment-detail-copy b{font-size:.8rem;line-height:1.25;overflow-wrap:anywhere}
+.payment-detail button{flex:0 0 auto;padding:6px 8px!important;font-size:.68rem!important;border-radius:8px!important}
+@media(max-width:390px){.payment-details-grid{grid-template-columns:1fr}.payment-detail{padding:8px 10px}}
 </style>
 <link rel="stylesheet" href="brand-system.css">
 <script src="/theme-catalog.js"></script>
