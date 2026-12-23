@@ -1569,7 +1569,7 @@ function buildCopyFieldsHtml(m, money) {
   const addField = (label, val) => {
     if (!val) return;
     quickLines.push(`${label}: ${val}`);
-    rows.push(`<div class="payment-detail"><div class="payment-detail-copy"><span class="mu">${esc(label)}</span><b>${esc(val)}</b></div><button type="button" class="btn-ghost" data-copy="${esc(val)}" aria-label="Copiar ${esc(label)}">Copiar</button></div>`);
+    rows.push(`<button type="button" class="pay-field" data-copy="${esc(val)}" aria-label="Copiar ${esc(label)}"><span>${esc(label)}</span><b>${esc(val)}</b></button>`);
   };
   if (m.account_name) addField('Titular', m.account_name);
   if (m.fields && typeof m.fields === 'object') {
@@ -1580,11 +1580,11 @@ function buildCopyFieldsHtml(m, money) {
   if (m.details) addField('Datos', m.details);
   if (money?.rawAmount) quickLines.push(`Monto: ${money.rawAmount} ${money.code}`);
 
-  const copyAllBtn = quickLines.length > 1
-    ? `<button type="button" class="cta" style="margin-top:12px;padding:12px;font-size:.9rem;border-radius:12px" data-copy="${esc(quickLines.join('\n'))}">📋 Copiar todos los datos + monto (${esc(money.text)})</button>`
+  const copyAllBtn = quickLines.length
+    ? `<button type="button" class="pay-copyall" data-copy="${esc(quickLines.join('\n'))}">Copiar todo${money?.text ? ` · ${esc(money.text)}` : ''}</button>`
     : '';
 
-  return (rows.join('') || `<div class="mu">Consulta los datos con el organizador.</div>`) + copyAllBtn;
+  return `<div class="pay-fields">${rows.join('') || '<div class="mu">Consulta los datos con el organizador.</div>'}${copyAllBtn}</div>`;
 }
 
 async function compressImg(f) {
@@ -1632,23 +1632,29 @@ async function openCheckout(rf) {
   const sig = `${rf.id}|${n}|${(nums || []).join(',')}`;
   if (D.sig !== sig) { D.sig = sig; D.oid = null; D.proofPath = null; D.reservedMethod = null; }
 
+  d.classList.add('checkout-open');
+  if (!d.dataset.checkoutBound) {
+    d.dataset.checkoutBound = '1';
+    d.addEventListener('close', () => d.classList.remove('checkout-open'));
+  }
+
   const mObj = () => methods.find(m => m.name === D.method) || methods[0];
   const sum = `<div class="sum"><div style="min-width:0"><b>${esc(rf.title)}</b>
-    <div class="mu" style="font-weight:600">${nf(n)} boleto(s)${choose ? ' · ' + nums.slice(0, 8).map(x => fmtNum(x, L.total)).join(', ') + (nums.length > 8 ? ` +${nums.length - 8}` : '') : ' al azar'}</div></div>
-    <b style="color:var(--ac);white-space:nowrap;font-size:1.15rem;text-shadow:0 0 10px var(--glow)">${bs(n * rf.price_usd * rf.rate)}</b></div>`;
-  const stepper = k => `<div class="stepper"><i class="on"></i><i class="${k == 2 ? 'on' : ''}"></i></div><div class="mu" style="margin:-10px 0 12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:.7rem">Paso ${k} de 2</div>`;
-  const bad = (id, t) => { haptic(30); const el = $(id); el.classList.add('bad'); el.focus(); $('#er').textContent = t; };
+    <div class="mu">${nf(n)} boleto(s)${choose ? ' · ' + nums.slice(0, 6).map(x => fmtNum(x, L.total)).join(', ') + (nums.length > 6 ? ` +${nums.length - 6}` : '') : ' al azar'}</div></div>
+    <b class="sum-amt">${bs(n * rf.price_usd * rf.rate)}</b></div>`;
+  const stepper = k => `<div class="co-top"><button type="button" class="back-btn" id="x">${k === 1 ? '← Volver' : '← Datos'}</button><span>Paso ${k} de 2</span></div><div class="stepper" aria-hidden="true"><i class="on"></i><i class="${k == 2 ? 'on' : ''}"></i></div>`;
+  const bad = (id, t) => { haptic(30); const el = $(id); if (el) { el.classList.add('bad'); el.focus(); } $('#er').textContent = t; };
 
   const step1 = () => {
-    d.innerHTML = `<button class="back-btn" id="x">← Volver</button>${stepper(1)}<h2 style="font-size:1.3rem">👤 Tus datos</h2>${sum}
-    <label class="lb" style="font-weight:700;color:var(--tx);margin-top:12px">Cédula o documento</label>
-    <div class="row"><select id="ty" style="width:80px;margin:0" aria-label="Tipo de cédula">${['V', 'E', 'J'].map(t => `<option ${D.ty === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
-    <input id="ce" inputmode="numeric" autocomplete="off" value="${esc(D.ce || '')}" placeholder="Número" style="flex:1;margin:0"></div>
-    <label class="lb" style="font-weight:700;color:var(--tx);margin-top:14px">Nombre y apellido</label><input id="nm" autocomplete="name" value="${esc(D.nm || '')}" placeholder="Como en tu documento">
-    <label class="lb" style="font-weight:700;color:var(--tx);margin-top:14px">WhatsApp</label><input id="ph" inputmode="tel" autocomplete="tel" value="${esc(D.ph || '')}" placeholder="04121234567 · exterior: 57300…">
-    <label class="lb" style="font-weight:700;color:var(--tx);margin-top:14px">Correo (opcional)</label><input id="em" type="email" autocomplete="email" value="${esc(D.em || '')}" placeholder="Para tu respaldo">
+    d.innerHTML = `${stepper(1)}<h2>Tus datos</h2>${sum}
+    <label class="lb">Cédula o documento</label>
+    <div class="row"><select id="ty" aria-label="Tipo de cédula">${['V', 'E', 'J'].map(t => `<option ${D.ty === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    <input id="ce" inputmode="numeric" autocomplete="off" value="${esc(D.ce || '')}" placeholder="Número"></div>
+    <label class="lb">Nombre y apellido</label><input id="nm" autocomplete="name" value="${esc(D.nm || '')}" placeholder="Como en tu documento">
+    <label class="lb">WhatsApp</label><input id="ph" inputmode="tel" autocomplete="tel" value="${esc(D.ph || '')}" placeholder="04121234567 · exterior: 57300…">
+    <label class="lb">Correo (opcional)</label><input id="em" type="email" autocomplete="email" value="${esc(D.em || '')}" placeholder="Para tu respaldo">
     <p id="er" class="err-txt"></p>
-    <button class="cta" id="nx" style="margin-top:20px">Continuar al pago →</button>`;
+    <button class="cta" id="nx">Continuar al pago</button>`;
     $('#x').onclick = (e) => { createRipple(e); d.close(); };
     $('#ce').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 12); e.target.classList.remove('bad'); };
     $('#ph').oninput = e => { e.target.value = e.target.value.replace(/[^\d+]/g, '').slice(0, 16); e.target.classList.remove('bad'); };
@@ -1659,45 +1665,65 @@ async function openCheckout(rf) {
       if (ce.length < 5) return bad('#ce', 'Escribe tu cédula (mínimo 5 dígitos).');
       if (nm.length < 4 || !nm.includes(' ')) return bad('#nm', 'Escribe tu nombre y apellido.');
       if (ph.length < 10 || ph.length > 15) return bad('#ph', 'WhatsApp inválido (10-15 dígitos).');
-      if (em && (!em.includes('@') || !em.includes('.') || /\s/.test(em))) return bad('em', 'Correo inválido.');
+      if (em && (!em.includes('@') || !em.includes('.') || /\s/.test(em))) return bad('#em', 'Correo inválido.');
       Object.assign(D, {ty: $('#ty').value, ce, nm, ph, em}); saveBuyerProfile(); haptic(15); step2();
     };
   };
 
   const step2 = () => {
-    d.innerHTML = `<button class="back-btn" id="x">← Mis datos</button>${stepper(2)}<h2 style="font-size:1.3rem">💳 Pago y comprobante</h2>${sum}
-    <label class="lb" style="font-weight:700;color:var(--tx)">¿Cómo vas a pagar?</label>
-    <div class="mchips" id="mch">${methods.map(m => `<button type="button" data-m="${esc(m.name)}" style="border-radius:12px;padding:12px 18px">${esc(m.name)} <span class="mu" style="font-weight:600">${esc((m.currency || 'VES').replace('OTHER', ''))}</span></button>`).join('')}</div>
+    d.innerHTML = `${stepper(2)}<h2>Pago y comprobante</h2>${sum}
+    <label class="lb">¿Cómo vas a pagar?</label>
+    <div class="mchips" id="mch">${methods.map(m => `<button type="button" data-m="${esc(m.name)}">${esc(m.name)} <span class="mu">${esc((m.currency || 'VES').replace('OTHER', ''))}</span></button>`).join('')}</div>
     <div id="mbox"></div>
-    <label class="lb" style="font-weight:700;color:var(--tx);margin-top:16px">Número de referencia del pago</label>
-    <input id="rf" autocomplete="off" value="${esc(D.rf || '')}" placeholder="Últimos 4-6 dígitos o referencia completa">
-    <label class="lb" style="font-weight:700;color:var(--tx);margin-top:16px">Captura del comprobante</label>
-    <label class="proof" id="pf" style="border-radius:16px;padding:16px"><img id="pimg" class="hid" alt="" style="width:64px;height:64px;border-radius:12px">
-      <div style="flex:1;min-width:0"><b id="ptxt" style="font-size:1rem">📷 Subir captura</b><div class="mu" id="psub" style="font-weight:500">Monto, fecha y referencia visibles.</div></div>
+    <label class="lb">Referencia del pago</label>
+    <input id="rf" autocomplete="off" value="${esc(D.rf || '')}" placeholder="4-6 dígitos o la referencia completa">
+    <label class="proof" id="pf"><img id="pimg" class="hid" alt="">
+      <div style="flex:1;min-width:0"><b id="ptxt">Subir captura</b><div class="mu" id="psub">Monto, fecha y referencia visibles.</div></div>
       <input id="fl" type="file" accept="image/*" class="hid"></label>
     <p id="er" class="err-txt"></p>
-    <button class="cta" id="sd" style="margin-top:20px">Enviar comprobante</button>`;
+    <button class="cta" id="sd">Enviar comprobante</button>`;
 
     const paint = () => {
       const m = mObj(), money = formatMoneyForMethod(n, rf, m);
+      const usd = (n * rf.price_usd).toFixed(2);
+      const equiv = (money.code === 'VES' || money.code === 'BS')
+        ? `$${usd}`
+        : `equivale a ${bs(n * rf.price_usd * rf.rate)}`;
       d.querySelectorAll('#mch button').forEach(b => b.classList.toggle('on', b.dataset.m === m.name));
+      const fields = buildCopyFieldsHtml(m, money);
       const qrHtml = m.qr_url
-        ? `<div class="payment-qr"><div class="payment-qr-head"><b>Escanea para pagar</b><span>QR de ${esc(m.name)}</span></div><a class="payment-qr-image" href="${esc(m.qr_url)}" target="_blank" rel="noopener" aria-label="Abrir código QR en tamaño completo"><img src="${esc(m.qr_url)}" alt="Código QR de ${esc(m.name)}" loading="lazy"></a><p>Abre este código en otro teléfono y escanéalo desde tu aplicación bancaria.</p></div>`
+        ? `<button type="button" class="pay-qr" id="openqr" aria-label="Ampliar código QR para escanear"><img src="${esc(m.qr_url)}" alt="QR de ${esc(m.name)}"><span>Ampliar para escanear</span></button>`
         : '';
-      $('#mbox').innerHTML = `<div class="pay-card checkout-method-card"><div class="checkout-method-head"><b>${esc(m.name)}</b><span class="badge-live">${esc(money.code)}</span></div>${qrHtml}<div class="payment-details-grid">${buildCopyFieldsHtml(m, money)}</div></div>
-        <div class="total-box" style="border-radius:16px;padding:16px;margin:14px 0;background:rgba(0,0,0,.2)">
-          <div class="row" style="justify-content:space-between;align-items:center">
-            <div><span class="mu" style="font-weight:600">Monto exacto</span>
-              <div style="color:var(--ac);font-size:1.6rem;font-weight:900;text-shadow:0 0 15px var(--glow)">${esc(money.text)}</div>
-            </div>
-            <button type="button" class="btn-ghost" style="padding:10px 14px;border-radius:10px" data-copy="${esc(money.rawAmount)}">Copiar</button>
-          </div>
-          <div class="mu" style="font-size:.8rem;margin-top:6px;font-weight:600">Equivale a ${bs(n * rf.price_usd * rf.rate)} · $${(n * rf.price_usd).toFixed(2)}</div>
-        </div>`;
+      const lightbox = m.qr_url
+        ? `<div class="qr-lightbox hid" id="qrlb" role="dialog" aria-label="Código QR ampliado"><button type="button" class="qr-lightbox-x" id="qrx">Cerrar</button><img src="${esc(m.qr_url)}" alt="QR ampliado de ${esc(m.name)}"><p>Muestra este código en otro teléfono y escanéalo desde tu app bancaria.</p></div>`
+        : '';
+      $('#mbox').innerHTML = `<div class="pay-card checkout-method-card"><div class="pay-scan${qrHtml ? '' : ' no-qr'}">${qrHtml}<div class="pay-scan-side"><div class="checkout-method-head"><b>${esc(m.name)}</b><span class="badge-live">${esc(money.code)}</span></div>${fields}</div></div></div>
+        <div class="pay-amount"><div><span>Monto exacto</span><b>${esc(money.text)}</b><em>${equiv}</em></div><button type="button" class="btn-ghost" data-copy="${esc(money.rawAmount)}">Copiar</button></div>${lightbox}`;
+      const flash = (b, ok) => {
+        if (!ok || !b.isConnected) return;
+        if (b.classList.contains('pay-field')) {
+          const label = b.querySelector('span');
+          if (!label) return;
+          const prev = label.textContent;
+          label.textContent = 'Copiado';
+          setTimeout(() => { if (label.isConnected) label.textContent = prev; }, 1100);
+          return;
+        }
+        const prev = b.textContent;
+        b.textContent = '✓ Copiado';
+        setTimeout(() => { if (b.isConnected) b.textContent = prev; }, 1100);
+      };
       d.querySelectorAll('[data-copy]').forEach(b => b.onclick = async (e) => {
-        createRipple(e); const ok = await copyText(b.dataset.copy); const prev = b.textContent;
-        b.textContent = ok ? '✓ Copiado' : 'Error'; if (ok) setTimeout(() => { if (b.isConnected) b.textContent = prev; }, 1500);
+        e.preventDefault();
+        createRipple(e);
+        flash(b, await copyText(b.dataset.copy));
       });
+      const lb = $('#qrlb');
+      if ($('#openqr') && lb) {
+        $('#openqr').onclick = (e) => { createRipple(e); lb.classList.remove('hid'); };
+        $('#qrx').onclick = (e) => { e.stopPropagation(); createRipple(e); lb.classList.add('hid'); };
+        lb.onclick = (e) => { if (e.target === lb) lb.classList.add('hid'); };
+      }
     };
     d.querySelectorAll('#mch button').forEach(b => b.onclick = (e) => {
       createRipple(e);
