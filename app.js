@@ -1601,10 +1601,29 @@ async function compressImg(f) {
 const friendly = m => /ocupad|taken|duplicate|unique|no est[aá] disponible|tomado/i.test(m || '')
   ? 'Alguno de los números acaba de ser tomado. Vuelve, elige otros e intenta de nuevo.' : ('ERROR REAL: ' + (m || 'Desconocido'));
 
-function openCheckout(rf) {
+async function refreshPublicPaymentMethods() {
+  try {
+    const {data, error} = await sb.from('app_settings')
+      .select('payment_methods,updated_at')
+      .eq('id', 1)
+      .abortSignal(AbortSignal.timeout(7000))
+      .maybeSingle();
+    if (error || !Array.isArray(data?.payment_methods)) return false;
+    SETTINGS = {...(SETTINGS || {}), payment_methods: data.payment_methods, updated_at: data.updated_at};
+    try { localStorage.setItem('app_settings_cache', JSON.stringify(SETTINGS)); } catch (_) {}
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+async function openCheckout(rf) {
   const d = $('#dlg'), L = limits(rf), s = S(rf), choose = rf.pick_mode == 'choose', D = DRAFT;
   const nums = choose ? [...s.picked] : null, n = choose ? nums.length : s.qty;
   if (n < L.lo || n > L.maxNow) return;
+
+  // Leer la configuración vigente antes de pintar el método; evita mostrar un caché antiguo sin QR.
+  await refreshPublicPaymentMethods();
 
   let methods = (Array.isArray(SETTINGS?.payment_methods) ? SETTINGS.payment_methods : []).filter(m => m && m.name);
   if (!methods.length) methods = [{name: 'Pago', currency: 'VES', fields: {}, details: rf.payment_info || ''}];
