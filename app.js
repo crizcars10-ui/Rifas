@@ -1665,7 +1665,10 @@ function openCheckout(rf) {
     const paint = () => {
       const m = mObj(), money = formatMoneyForMethod(n, rf, m);
       d.querySelectorAll('#mch button').forEach(b => b.classList.toggle('on', b.dataset.m === m.name));
-      $('#mbox').innerHTML = `<div class="pay-card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><b style="font-size:1.05rem">${esc(m.name)}</b><span class="badge-live" style="margin:0">${esc(money.code)}</span></div>${buildCopyFieldsHtml(m, money)}</div>
+      const qrHtml = m.qr_url
+        ? `<div class="payment-qr"><div class="payment-qr-head"><b>Escanea para pagar</b><span>QR de ${esc(m.name)}</span></div><a class="payment-qr-image" href="${esc(m.qr_url)}" target="_blank" rel="noopener" aria-label="Abrir código QR en tamaño completo"><img src="${esc(m.qr_url)}" alt="Código QR de ${esc(m.name)}" loading="lazy"></a><p>Abre este código en otro teléfono y escanéalo desde tu aplicación bancaria.</p></div>`
+        : '';
+      $('#mbox').innerHTML = `<div class="pay-card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><b style="font-size:1.05rem">${esc(m.name)}</b><span class="badge-live" style="margin:0">${esc(money.code)}</span></div>${buildCopyFieldsHtml(m, money)}${qrHtml}</div>
         <div class="total-box" style="border-radius:16px;padding:16px;margin:14px 0;background:rgba(0,0,0,.2)">
           <div class="row" style="justify-content:space-between;align-items:center">
             <div><span class="mu" style="font-weight:600">Monto exacto</span>
