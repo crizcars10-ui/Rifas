@@ -1694,7 +1694,7 @@ if (bf) {
 }
 
     const newMethods = [];
-    document.querySelectorAll('.pay-card').forEach(card => {
+    for (const card of document.querySelectorAll('.pay-card')) {
       const type = card.querySelector('[data-type]').value;
       const name = card.querySelector('[data-n]').value.trim() || (PAYMENT_TYPES.find(t => t.code === type)?.label || 'Método');
       const currency = card.querySelector('[data-c]').value;
@@ -1708,8 +1708,29 @@ if (bf) {
         country: card.querySelector('[data-f="country"]')?.value.trim() || '',
         note: card.querySelector('[data-f="note"]')?.value.trim() || ''
       };
-      newMethods.push({id: card.dataset.id, type, name, currency, account_name, fields, details: ''});
-    });
+      let qr_url = methods.find(method => method.id === card.dataset.id)?.qr_url || '';
+      if (card.querySelector('[data-qr-remove]')?.checked) qr_url = '';
+      const qrFile = card.querySelector('[data-qr-file]')?.files?.[0];
+      if (qrFile) {
+        if (!['image/png','image/jpeg','image/webp'].includes(qrFile.type)) {
+          $('#msg').textContent = 'El QR debe ser PNG, JPG o WebP.';
+          return;
+        }
+        if (qrFile.size > 8 * 1024 * 1024) {
+          $('#msg').textContent = 'La imagen del QR no puede superar 8 MB.';
+          return;
+        }
+        const ext = qrFile.type === 'image/png' ? 'png' : qrFile.type === 'image/webp' ? 'webp' : 'jpg';
+        const path = `payment-qr/${card.dataset.id || Date.now()}-${Date.now()}.${ext}`;
+        const upload = await sb.storage.from('rifas').upload(path, qrFile, {contentType: qrFile.type, upsert: true});
+        if (upload.error) {
+          $('#msg').textContent = 'No se pudo subir el QR de ' + name + ': ' + upload.error.message;
+          return;
+        }
+        qr_url = sb.storage.from('rifas').getPublicUrl(path).data.publicUrl;
+      }
+      newMethods.push({id: card.dataset.id, type, name, currency, account_name, fields, details: '', qr_url});
+    }
 
     const row = {
       brand_name: $('#bn').value.trim() || 'Rifas',
@@ -1825,6 +1846,7 @@ function renderPayMethods(methods) {
       methods[idx].name = card.querySelector('[data-n]').value;
       methods[idx].currency = card.querySelector('[data-c]').value;
       methods[idx].account_name = card.querySelector('[data-a]').value;
+      methods[idx].qr_url = methods[idx].qr_url || '';
       methods[idx].fields = {
         bank: card.querySelector('[data-f="bank"]')?.value || '',
         phone: card.querySelector('[data-f="phone"]')?.value || '',
@@ -1871,6 +1893,11 @@ function renderPayMethods(methods) {
         <div><label>Titular / Nombre</label><input data-a value="${esc(m.account_name || '')}" placeholder="Nombre de quien recibe"></div>
       </div>
       <div class="dyn-fields">${renderMethodFieldsHtml(m)}</div>
+      <div class="payment-qr-admin">
+        <label>Código QR para este método (opcional)</label>
+        <input data-qr-file type="file" accept="image/png,image/jpeg,image/webp" style="padding:10px">
+        ${m.qr_url ? `<div class="payment-qr-admin-preview"><img src="${esc(m.qr_url)}" alt="QR actual de ${esc(m.name || 'este método')}"><span>QR actual · Se conservará si no seleccionas otra imagen.</span><label class="chk-row"><input data-qr-remove type="checkbox"><span>Eliminar este QR</span></label></div>` : '<p class="mu" style="font-size:.78rem;margin:6px 0 0">Sube una imagen PNG, JPG o WebP. Se mostrará al comprador al elegir este método.</p>'}
+      </div>
     </div>`).join('') || '<p class="mu" style="text-align:center;padding:20px">Aún no hay métodos. Agrega Pago Móvil, Zelle, Binance, etc.</p>';
 
   box.querySelectorAll('[data-type]').forEach(sel => sel.onchange = () => {
