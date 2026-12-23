@@ -1569,10 +1569,7 @@ function buildCopyFieldsHtml(m, money) {
   const addField = (label, val) => {
     if (!val) return;
     quickLines.push(`${label}: ${val}`);
-    rows.push(`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px dashed rgba(255,255,255,.1);font-size:.9rem">
-      <div style="min-width:0"><span class="mu" style="font-weight:600">${esc(label)}:</span> <b style="white-space:pre-line;word-break:break-word">${esc(val)}</b></div>
-      <button type="button" class="btn-ghost" style="padding:6px 12px;font-size:.75rem;border-radius:8px" data-copy="${esc(val)}">Copiar</button>
-    </div>`);
+    rows.push(`<div class="payment-detail"><div class="payment-detail-copy"><span class="mu">${esc(label)}</span><b>${esc(val)}</b></div><button type="button" class="btn-ghost" data-copy="${esc(val)}" aria-label="Copiar ${esc(label)}">Copiar</button></div>`);
   };
   if (m.account_name) addField('Titular', m.account_name);
   if (m.fields && typeof m.fields === 'object') {
@@ -1668,7 +1665,7 @@ function openCheckout(rf) {
       const qrHtml = m.qr_url
         ? `<div class="payment-qr"><div class="payment-qr-head"><b>Escanea para pagar</b><span>QR de ${esc(m.name)}</span></div><a class="payment-qr-image" href="${esc(m.qr_url)}" target="_blank" rel="noopener" aria-label="Abrir código QR en tamaño completo"><img src="${esc(m.qr_url)}" alt="Código QR de ${esc(m.name)}" loading="lazy"></a><p>Abre este código en otro teléfono y escanéalo desde tu aplicación bancaria.</p></div>`
         : '';
-      $('#mbox').innerHTML = `<div class="pay-card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><b style="font-size:1.05rem">${esc(m.name)}</b><span class="badge-live" style="margin:0">${esc(money.code)}</span></div>${buildCopyFieldsHtml(m, money)}${qrHtml}</div>
+      $('#mbox').innerHTML = `<div class="pay-card checkout-method-card"><div class="checkout-method-head"><b>${esc(m.name)}</b><span class="badge-live">${esc(money.code)}</span></div>${qrHtml}<div class="payment-details-grid">${buildCopyFieldsHtml(m, money)}</div></div>
         <div class="total-box" style="border-radius:16px;padding:16px;margin:14px 0;background:rgba(0,0,0,.2)">
           <div class="row" style="justify-content:space-between;align-items:center">
             <div><span class="mu" style="font-weight:600">Monto exacto</span>
